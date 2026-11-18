@@ -8,6 +8,14 @@ py -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
+From the project directory, the easiest way to start the site is:
+
+```powershell
+npm start
+```
+
+`npm start` starts the FastAPI server on port `8000`. If that port is busy, it automatically tries the next available port through `8010` and prints the active URL. Set `PORT` to choose another starting port or `HOST` to change the bind address.
+
 Create the first administrator. This command prompts for the email and password and stores only a PBKDF2 password hash:
 
 ```powershell
