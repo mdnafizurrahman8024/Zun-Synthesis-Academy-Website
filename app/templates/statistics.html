@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="bn">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="robots" content="noindex"><title>পরিসংখ্যান | Zun Synthesis Academy</title>
+<style>
+:root{--navy:#0B2545;--teal:#0E7470;--gold:#C98A1C;--bg:#FCFBF6;--panel:#fff;--panel-2:#F4F1E8;--text:#16202E;--muted:#5A6675;--line:#E2DCCB;--shadow:0 18px 45px rgba(11,37,69,.08)}
+html.dark{--bg:#0A1220;--panel:#111C2E;--panel-2:#16243A;--text:#EAF1FA;--muted:#9FB0C5;--line:#243650;--shadow:0 18px 45px rgba(0,0,0,.4)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Noto Sans Bengali","Hind Siliguri",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;transition:background .2s,color .2s}
+.wrap{max-width:1080px;margin:auto;padding:26px 22px 64px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:800;color:var(--navy);letter-spacing:.06em;font-size:13px;text-decoration:none}
+.brand img{height:34px;width:auto}
+html.dark .brand img{background:#FCFBF6;border-radius:9px;padding:3px 5px;height:40px;box-sizing:border-box}
+html.dark .brand{color:#d9e8ff}
+button,a{font:inherit;color:inherit}
+.controls{display:flex;gap:8px}
+.controls button,.back{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 14px;cursor:pointer;text-decoration:none;font-size:13px;font-weight:600;transition:border-color .15s}
+.controls button:hover,.back:hover{border-color:var(--gold)}
+.hero{margin:46px 0 26px}
+.hero p{color:var(--teal);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:11.5px;margin:0}
+.hero h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(32px,6vw,52px);line-height:1.12;margin:6px 0 10px;color:var(--navy)}
+html.dark .hero h1{color:#EAF1FA}
+.hero small{display:block;max-width:620px;color:var(--muted);font-size:14.5px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card,.table-wrap{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--shadow)}
+.card{border-top:4px solid var(--gold)}
+.card span{display:block;color:var(--muted);font-size:13.5px;font-weight:600}
+.card strong{display:block;color:var(--teal);font-size:38px;line-height:1.1;margin-top:10px;font-variant-numeric:tabular-nums}
+html.dark .card strong{color:#5FD0C8}
+.section{margin-top:28px}
+.section h2{font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--navy);margin:0 0 12px}
+html.dark .section h2{color:#d9e8ff}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:13px 12px;border-bottom:1px solid var(--line)}
+th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+tbody tr:last-child td{border-bottom:none}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td.empty{padding:22px 12px;color:var(--muted);text-align:center}
+footer{margin-top:28px;color:var(--muted);font-size:13px}
+@media(max-width:760px){.cards{grid-template-columns:repeat(2,1fr)}.top{align-items:flex-start;flex-direction:column}.table-wrap{overflow:auto}table{min-width:520px}}
+@media(max-width:420px){.card{padding:16px}.card strong{font-size:30px}}
+</style></head>
+<body><main class="wrap">
+<header class="top">
+  <a class="brand" href="/"><img src="/zsa-mark.png" alt=""><span>ZUN SYNTHESIS ACADEMY</span></a>
+  <nav class="controls" aria-label="Display controls">
+    <button id="language" type="button" aria-label="ভাষা পরিবর্তন করুন">English</button>
+    <button id="theme" type="button" aria-label="থিম পরিবর্তন করুন"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </nav>
+</header>
+<section class="hero">
+  <p data-bn="একাডেমির সারসংক্ষেপ" data-en="Academy overview">একাডেমির সারসংক্ষেপ</p>
+  <h1 data-bn="সমষ্টিগত পরিসংখ্যান" data-en="Aggregate statistics">সমষ্টিগত পরিসংখ্যান</h1>
+  <small data-bn="শুধু সমষ্টিগত সংখ্যা দেখানো হচ্ছে; কোনো শিক্ষার্থীর নাম বা ব্যক্তিগত তথ্য প্রকাশ করা হয় না।" data-en="Aggregate counts only. No participant names or personal details are shown.">শুধু সমষ্টিগত সংখ্যা দেখানো হচ্ছে; কোনো শিক্ষার্থীর নাম বা ব্যক্তিগত তথ্য প্রকাশ করা হয় না।</small>
+</section>
+<section class="cards" aria-label="সমষ্টিগত সংখ্যা">
+  <article class="card"><span data-bn="মোট প্রোগ্রাম" data-en="Total programs">মোট প্রোগ্রাম</span><strong id="programs">—</strong></article>
+  <article class="card"><span data-bn="মোট ভর্তি" data-en="Total enrollments">মোট ভর্তি</span><strong id="enrollments">—</strong></article>
+  <article class="card"><span data-bn="ইস্যু করা সার্টিফিকেট" data-en="Certificates issued">ইস্যু করা সার্টিফিকেট</span><strong id="certificates">—</strong></article>
+  <article class="card"><span data-bn="বৃত্তি / ফি মওকুফ প্রাপক" data-en="Scholarship / fee-waiver recipients">বৃত্তি / ফি মওকুফ প্রাপক</span><strong id="scholarships">—</strong></article>
+</section>
+<section class="section">
+  <h2 data-bn="প্রোগ্রাম অনুযায়ী সংখ্যা" data-en="Counts by program">প্রোগ্রাম অনুযায়ী সংখ্যা</h2>
+  <div class="table-wrap"><table>
+    <thead><tr>
+      <th data-bn="প্রোগ্রাম" data-en="Program">প্রোগ্রাম</th>
+      <th class="num" data-bn="ভর্তি" data-en="Enrollments">ভর্তি</th>
+      <th class="num" data-bn="সার্টিফিকেট" data-en="Certificates">সার্টিফিকেট</th>
+    </tr></thead>
+    <tbody id="programRows"><tr><td class="empty" colspan="3" data-bn="লোড হচ্ছে…" data-en="Loading…">লোড হচ্ছে…</td></tr></tbody>
+  </table></div>
+</section>
+<footer><a class="back" href="/" data-bn="← একাডেমিতে ফিরুন" data-en="← Back to academy">← একাডেমিতে ফিরুন</a></footer>
+</main>
+<script>
+(function () {
+  const labels = [...document.querySelectorAll('[data-bn]')];
+  let language = localStorage.getItem('zsa-language') || 'bn';
+  function setLanguage(value) {
+    language = value;
+    localStorage.setItem('zsa-language', value);
+    document.documentElement.lang = value;
+    document.title = value === 'bn' ? 'পরিসংখ্যান | Zun Synthesis Academy' : 'Statistics | Zun Synthesis Academy';
+    labels.forEach(el => { el.textContent = el.dataset[value]; });
+    document.getElementById('language').textContent = value === 'bn' ? 'English' : 'বাংলা';
+  }
+  document.getElementById('language').addEventListener('click', () => setLanguage(language === 'bn' ? 'en' : 'bn'));
+
+  const states = ['light', 'dark', 'system'];
+  let theme = localStorage.getItem('zsa-theme') || 'light';
+  if (!states.includes(theme)) theme = 'light';
+  const themeButton = document.getElementById('theme');
+  const themeIcons = {
+    light: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    dark: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>',
+    system: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>'
+  };
+  function applyTheme() {
+    const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.toggle('dark', dark);
+    themeButton.innerHTML = themeIcons[theme];
+    themeButton.title = theme;
+  }
+  themeButton.addEventListener('click', () => {
+    theme = states[(states.indexOf(theme) + 1) % states.length];
+    localStorage.setItem('zsa-theme', theme);
+    applyTheme();
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (theme === 'system') applyTheme(); });
+
+  setLanguage(language);
+  applyTheme();
+
+  function renderPrograms(data) {
+    document.getElementById('programs').textContent = data.total_programs;
+    document.getElementById('enrollments').textContent = data.total_enrollments;
+    document.getElementById('certificates').textContent = data.total_certificates_issued;
+    document.getElementById('scholarships').textContent = data.total_scholarship_recipients;
+    const body = document.getElementById('programRows');
+    body.replaceChildren();
+    const rows = data.programs || [];
+    if (!rows.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td'); td.className = 'empty'; td.colSpan = 3;
+      td.textContent = language === 'bn' ? 'এখনও কোনো প্রোগ্রাম নেই।' : 'No programs yet.';
+      td.dataset.bn = 'এখনও কোনো প্রোগ্রাম নেই।'; td.dataset.en = 'No programs yet.';
+      tr.appendChild(td); body.appendChild(tr);
+      labels.push(td);
+      return;
+    }
+    for (const row of rows) {
+      const tr = document.createElement('tr');
+      const name = document.createElement('td'); name.textContent = row.program;
+      const enrollments = document.createElement('td'); enrollments.className = 'num'; enrollments.textContent = row.enrollments;
+      const certs = document.createElement('td'); certs.className = 'num'; certs.textContent = row.certificates_issued;
+      tr.append(name, enrollments, certs); body.appendChild(tr);
+    }
+  }
+  function renderError() {
+    const body = document.getElementById('programRows');
+    body.innerHTML = '';
+    const tr = document.createElement('tr');
+    const td = document.createElement('td'); td.className = 'empty'; td.colSpan = 3;
+    td.textContent = language === 'bn' ? 'পরিসংখ্যান লোড করা যায়নি।' : 'Statistics could not be loaded.';
+    tr.appendChild(td); body.appendChild(tr);
+  }
+  fetch('/api/statistics').then(r => { if (!r.ok) throw new Error('bad status'); return r.json(); }).then(renderPrograms).catch(renderError);
+})();
+</script>
+</body></html>

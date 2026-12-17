@@ -1,6 +1,9 @@
 from datetime import datetime, timedelta, timezone
+import re
+import time
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -10,10 +13,65 @@ from app.models import AdminUser, ContentItem, VisitEvent
 from app.security import require_admin
 from app.schemas.content import AdminLogin, ContentCreate, ContentUpdate, TrackVisit
 from app.services.auth import verify_password
+from app.services.mailer import send_contact_email
 from app.services.tokens import create_access_token
 from app.settings import settings
 
 router = APIRouter(prefix="/api")
+
+# Simple in-memory throttle for the public contact form: max 5 messages per IP
+# every 10 minutes. Keeps the endpoint from being used to spam the owner inbox.
+_CONTACT_WINDOW_SECONDS = 600
+_CONTACT_MAX_PER_WINDOW = 5
+_contact_attempts: dict[str, list[float]] = {}
+
+
+class ContactInput(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    email: str = Field(min_length=5, max_length=320)
+    message: str = Field(min_length=5, max_length=4000)
+
+    @field_validator("name", "email", "message", mode="before")
+    @classmethod
+    def _strip(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("email")
+    @classmethod
+    def _email(cls, value: str) -> str:
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value):
+            raise ValueError("Enter a valid email address")
+        return value.lower()
+
+
+def _client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    if forwarded:
+        return forwarded
+    return request.client.host if request.client else "unknown"
+
+
+@router.post("/contact", status_code=202)
+def send_contact_message(body: ContactInput, request: Request) -> dict:
+    """Forward a visitor's contact form message to the academy owner's inbox.
+
+    The owner's email address stays server-side only — it is never returned to
+    or rendered for the visitor.
+    """
+    ip = _client_ip(request)
+    now = time.monotonic()
+    recent = [stamp for stamp in _contact_attempts.get(ip, []) if now - stamp < _CONTACT_WINDOW_SECONDS]
+    if len(recent) >= _CONTACT_MAX_PER_WINDOW:
+        raise HTTPException(status_code=429, detail="Too many messages sent. Please try again later.")
+    try:
+        result = send_contact_email(body.name, body.email, body.message)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="The message could not be sent right now. Please try again later.")
+    if not result.get("delivered"):
+        raise HTTPException(status_code=503, detail="The message could not be delivered right now. Please try again later.")
+    recent.append(now)
+    _contact_attempts[ip] = recent
+    return {"accepted": True}
 
 
 def serialize_content(item: ContentItem) -> dict:

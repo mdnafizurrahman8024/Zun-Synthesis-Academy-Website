@@ -108,6 +108,52 @@
     .course-rich-content a { color: #0284c7; text-decoration: underline; }
     .course-rich-content img { display: block; max-width: 100%; height: auto; margin: 1rem 0; border-radius: 1rem; }
     .course-rich-content iframe { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; height: auto; margin: 1rem 0; border: 0; border-radius: 1rem; }
+
+    /* Aggregate impact strip — ZSA palette + glassmorphic cards */
+    .impact-strip {
+      position: relative;
+      z-index: 10;
+      padding: 3.25rem 1.5rem;
+      background: linear-gradient(180deg, rgba(11, 37, 69, 0.04), rgba(14, 116, 112, 0.06));
+      border-top: 1px solid rgba(201, 138, 28, 0.25);
+      border-bottom: 1px solid rgba(201, 138, 28, 0.25);
+    }
+    html.dark .impact-strip {
+      background: linear-gradient(180deg, rgba(11, 37, 69, 0.5), rgba(14, 116, 112, 0.16));
+      border-top-color: rgba(201, 138, 28, 0.35);
+      border-bottom-color: rgba(201, 138, 28, 0.35);
+    }
+    .impact-head { max-width: 72rem; margin: 0 auto 1.5rem; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .75rem; }
+    .impact-kicker { color: #0E7470; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: .72rem; }
+    html.dark .impact-kicker { color: #5FD0C8; }
+    .impact-title { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: clamp(1.4rem, 2.6vw, 2rem); color: #0B2545; margin-top: .25rem; }
+    html.dark .impact-title { color: #EAF1FA; }
+    .impact-privacy { color: #5A6675; font-size: .8rem; display: inline-flex; align-items: center; gap: .45rem; }
+    html.dark .impact-privacy { color: #9FB0C5; }
+    .impact-grid { max-width: 72rem; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+    .impact-card {
+      position: relative; overflow: hidden;
+      background: rgba(255, 255, 255, 0.72);
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      border: 1px solid rgba(201, 138, 28, 0.35);
+      border-radius: 1.25rem; padding: 1.35rem 1.4rem;
+      box-shadow: 0 14px 34px rgba(11, 37, 69, 0.10);
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+    .impact-card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, #0B2545, #0E7470 58%, #C98A1C); }
+    .impact-card:hover { transform: translateY(-3px); box-shadow: 0 18px 40px rgba(11, 37, 69, 0.16); }
+    html.dark .impact-card { background: rgba(17, 28, 46, 0.72); border-color: rgba(201, 138, 28, 0.38); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4); }
+    .impact-card .impact-icon { width: 2.5rem; height: 2.5rem; border-radius: .8rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; margin-bottom: .75rem; background: rgba(14, 116, 112, 0.12); color: #0E7470; }
+    html.dark .impact-card .impact-icon { background: rgba(95, 208, 200, 0.14); color: #5FD0C8; }
+    .impact-card:nth-child(4) .impact-icon { background: rgba(201, 138, 28, 0.14); color: #C98A1C; }
+    .impact-value { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: clamp(1.9rem, 4vw, 2.75rem); line-height: 1.1; color: #0B2545; font-variant-numeric: tabular-nums; }
+    html.dark .impact-value { color: #EAF1FA; }
+    .impact-label { margin-top: .4rem; color: #4A5568; font-size: .9rem; font-weight: 600; }
+    html.dark .impact-label { color: #B8C5D6; }
+    .impact-skeleton { display: inline-block; width: 3rem; height: 1.9rem; border-radius: .5rem; background: linear-gradient(90deg, rgba(11,37,69,.08), rgba(11,37,69,.16), rgba(11,37,69,.08)); background-size: 200% 100%; animation: impactShimmer 1.2s ease-in-out infinite; }
+    @keyframes impactShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    @media (max-width: 860px) { .impact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 460px) { .impact-grid { grid-template-columns: 1fr; } .impact-strip { padding: 2.5rem 1.25rem; } }
   </style>
 </head>
 
@@ -134,10 +180,17 @@
         <a href="#services" class="hover:text-primary transition-colors">Programs</a>
         <a href="#contact" class="hover:text-primary transition-colors">Contact</a>
         <a href="#about" class="hover:text-primary transition-colors">About Us</a>
+        <a href="/statistics" class="hover:text-primary transition-colors">Statistics</a>
 
         <!-- Theme Toggle -->
         <button id="themeToggle" class="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-white/10 transition-colors">
           <i class="fas fa-sun text-xl text-amber-500" id="themeIcon"></i>
+        </button>
+
+        <!-- Language Toggle (Bengali default / English) -->
+        <button id="languageToggle" type="button" aria-label="Switch language" title="Switch language"
+          class="px-3 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-sm font-semibold hover:border-primary transition-colors">
+          English
         </button>
 
         <!-- Learner Account Actions -->
@@ -315,7 +368,7 @@
   </div>
 
   <!-- Hero Section -->
-  <section id="home" class="relative min-h-screen flex items-center justify-center pt-20 overflow-hidden">
+  <section id="home" class="relative min-h-[calc(100vh-10.5rem)] flex items-center justify-center pt-20 overflow-hidden">
     <!-- Floating Animated Background Icons -->
     <div class="floating-icons-container" id="bgIcons"></div>
 
@@ -352,15 +405,36 @@
     </div>
   </section>
 
-  <!-- Stats Counter -->
-  <section aria-label="Academy statistics" class="py-16 relative z-10 bg-slate-100/70 dark:bg-dark-800/50 border-y border-slate-200 dark:border-white/5">
-    <div class="max-w-7xl mx-auto px-6">
-      <div id="statsGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
-        <div class="bg-white/80 dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-lg"><p id="statRegisteredStudents" class="text-3xl md:text-4xl font-heading font-bold gradient-text">0</p><p class="mt-2 text-sm md:text-base font-medium text-slate-600 dark:text-slate-300">Registered Learners</p></div>
-        <div class="bg-white/80 dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-lg"><p id="statActiveCourses" class="text-3xl md:text-4xl font-heading font-bold gradient-text">0</p><p class="mt-2 text-sm md:text-base font-medium text-slate-600 dark:text-slate-300">Active Courses</p></div>
-        <div class="bg-white/80 dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-lg"><p id="statEnrollments" class="text-3xl md:text-4xl font-heading font-bold gradient-text">0</p><p class="mt-2 text-sm md:text-base font-medium text-slate-600 dark:text-slate-300">Course Enrollments</p></div>
-        <div class="bg-white/80 dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-lg"><p id="statVisits" class="text-3xl md:text-4xl font-heading font-bold gradient-text">0</p><p class="mt-2 text-sm md:text-base font-medium text-slate-600 dark:text-slate-300">Visits (24h)</p></div>
+  <!-- Aggregate Impact Strip (numbers only, privacy-safe) -->
+  <section class="impact-strip" id="impact" aria-label="Academy impact numbers" data-bn="একাডেমির প্রভাব" data-en="Academy impact">
+    <div class="impact-head">
+      <div>
+        <p class="impact-kicker" data-bn="সমষ্টিগত প্রভাব" data-en="Aggregate impact">সমষ্টিগত প্রভাব</p>
+        <h2 class="impact-title" data-bn="সংখ্যায় জুন সিন্থেসিস একাডেমি" data-en="Zun Synthesis Academy in numbers">সংখ্যায় জুন সিন্থেসিস একাডেমি</h2>
       </div>
+      <p class="impact-privacy"><i class="fas fa-shield-halved" aria-hidden="true"></i><span data-bn="শুধু সমষ্টিগত সংখ্যা — কোনো ব্যক্তিগত তথ্য নয়" data-en="Aggregate numbers only — no personal data">শুধু সমষ্টিগত সংখ্যা — কোনো ব্যক্তিগত তথ্য নয়</span></p>
+    </div>
+    <div class="impact-grid" id="impactGrid">
+      <article class="impact-card">
+        <span class="impact-icon"><i class="fas fa-layer-group" aria-hidden="true"></i></span>
+        <p class="impact-value" id="impactPrograms" data-stat="total_programs"><span class="impact-skeleton" aria-hidden="true"></span></p>
+        <p class="impact-label" data-bn="মোট প্রোগ্রাম" data-en="Total Programs">মোট প্রোগ্রাম</p>
+      </article>
+      <article class="impact-card">
+        <span class="impact-icon"><i class="fas fa-user-graduate" aria-hidden="true"></i></span>
+        <p class="impact-value" id="impactEnrollments" data-stat="total_enrollments"><span class="impact-skeleton" aria-hidden="true"></span></p>
+        <p class="impact-label" data-bn="মোট ভর্তি" data-en="Total Enrollments">মোট ভর্তি</p>
+      </article>
+      <article class="impact-card">
+        <span class="impact-icon"><i class="fas fa-certificate" aria-hidden="true"></i></span>
+        <p class="impact-value" id="impactCertificates" data-stat="total_certificates_issued"><span class="impact-skeleton" aria-hidden="true"></span></p>
+        <p class="impact-label" data-bn="ইস্যু করা সার্টিফিকেট" data-en="Total Certificates Issued">ইস্যু করা সার্টিফিকেট</p>
+      </article>
+      <article class="impact-card">
+        <span class="impact-icon"><i class="fas fa-hand-holding-heart" aria-hidden="true"></i></span>
+        <p class="impact-value" id="impactScholarships" data-stat="total_scholarship_recipients"><span class="impact-skeleton" aria-hidden="true"></span></p>
+        <p class="impact-label" data-bn="বৃত্তি / ফি মওকুফ প্রাপক" data-en="Scholarship / Fee-Waiver Recipients">বৃত্তি / ফি মওকুফ প্রাপক</p>
+      </article>
     </div>
   </section>
 
@@ -528,13 +602,16 @@
               </div>
               <div>
                 <p class="text-sm text-slate-500">Email</p>
-                <a href="mailto:mdnafizurrahman8024@gmail.com" class="font-semibold hover:text-primary transition-colors">mdnafizurrahman8024@gmail.com</a>
+                <a href="#contactForm" class="font-semibold hover:text-primary transition-colors">Send a message using the form</a>
               </div>
             </div>
           </div>
 
           <!-- Social Links -->
           <div class="flex flex-wrap gap-3">
+            <a href="https://mdnafizurrahman8024.github.io/" target="_blank" rel="noopener noreferrer" title="Portfolio"
+              class="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-white hover:bg-primary hover:text-white dark:hover:bg-primary transition-all"><i
+                class="fas fa-globe"></i></a>
             <a href="https://www.facebook.com/mdnafizurrahman8024" target="_blank"
               class="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-white hover:bg-blue-600 hover:text-white dark:hover:bg-blue-600 transition-all"><i
                 class="fab fa-facebook-f"></i></a>
@@ -565,27 +642,28 @@
         <!-- Contact Form -->
         <div
           class="bg-white/80 dark:bg-slate-800/80 backdrop-blur-md p-8 rounded-2xl shadow-xl border border-slate-200 dark:border-white/10">
-          <form class="space-y-4">
+          <form id="contactForm" class="space-y-4" novalidate>
             <div>
-              <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Name</label>
-              <input type="text"
+              <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1" for="contactName">Name</label>
+              <input id="contactName" name="name" type="text" required maxlength="120" autocomplete="name"
                 class="w-full bg-slate-50 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10 rounded-lg px-4 py-3 text-slate-800 dark:text-white focus:outline-none focus:border-primary transition-colors"
                 placeholder="Your name">
             </div>
             <div>
-              <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Email</label>
-              <input type="email"
+              <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1" for="contactEmail">Email</label>
+              <input id="contactEmail" name="email" type="email" required maxlength="320" autocomplete="email"
                 class="w-full bg-slate-50 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10 rounded-lg px-4 py-3 text-slate-800 dark:text-white focus:outline-none focus:border-primary transition-colors"
                 placeholder="your@email.com">
             </div>
             <div>
-              <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Message</label>
-              <textarea rows="4"
+              <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1" for="contactMessage">Message</label>
+              <textarea id="contactMessage" name="message" rows="4" required maxlength="4000"
                 class="w-full bg-slate-50 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10 rounded-lg px-4 py-3 text-slate-800 dark:text-white focus:outline-none focus:border-primary transition-colors"
                 placeholder="How can we help you?"></textarea>
             </div>
-            <button type="button"
-              class="w-full py-3 bg-gradient-to-r from-primary to-secondary text-white rounded-lg font-bold hover:shadow-lg transition-all">Send
+            <p id="contactFormMessage" class="hidden text-sm" role="status" aria-live="polite"></p>
+            <button id="contactSubmit" type="submit"
+              class="w-full py-3 bg-gradient-to-r from-primary to-secondary text-white rounded-lg font-bold hover:shadow-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed">Send
               Message</button>
           </form>
         </div>
@@ -920,16 +998,92 @@
         const response = await fetch('/api/stats');
         if (!response.ok) return;
         const stats = await response.json();
-        document.getElementById('statRegisteredStudents').textContent = stats.registered_students ?? 0;
-        document.getElementById('statActiveCourses').textContent = stats.active_courses ?? 0;
-        document.getElementById('statEnrollments').textContent = stats.course_enrollments ?? 0;
-        document.getElementById('statVisits').textContent = stats.visits_last_24_hours ?? 0;
+        const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+        set('statRegisteredStudents', stats.registered_students ?? 0);
+        set('statActiveCourses', stats.active_courses ?? 0);
+        set('statEnrollments', stats.course_enrollments ?? 0);
+        set('statVisits', stats.visits_last_24_hours ?? 0);
       } catch (_) {
         // The counters retain their zero values until the API is available.
       }
     }
     refreshLiveStats();
     window.setInterval(refreshLiveStats, 30000);
+
+    // Aggregate impact strip (numbers only, privacy-safe) — Bengali default with English toggle.
+    (function () {
+      const impactLabels = [...document.querySelectorAll('#impact [data-bn]')];
+      const languageToggle = document.getElementById('languageToggle');
+      let language = localStorage.getItem('zsa-language') === 'en' ? 'en' : 'bn';
+      function applyLanguage(value) {
+        language = value === 'en' ? 'en' : 'bn';
+        localStorage.setItem('zsa-language', language);
+        impactLabels.forEach(el => { el.textContent = el.dataset[language]; });
+        const impact = document.getElementById('impact');
+        if (impact) impact.setAttribute('aria-label', impact.dataset[language]);
+        if (languageToggle) {
+          languageToggle.textContent = language === 'bn' ? 'English' : 'বাংলা';
+          languageToggle.setAttribute('aria-label', language === 'bn' ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন');
+        }
+      }
+      if (languageToggle) {
+        languageToggle.addEventListener('click', () => applyLanguage(language === 'bn' ? 'en' : 'bn'));
+      }
+      applyLanguage(language);
+
+      async function refreshImpact() {
+        try {
+          const response = await fetch('/api/statistics');
+          if (!response.ok) return;
+          const stats = await response.json();
+          ['total_programs', 'total_enrollments', 'total_certificates_issued', 'total_scholarship_recipients'].forEach(key => {
+            const el = document.querySelector(`#impact [data-stat="${key}"]`);
+            if (el) el.textContent = Number(stats[key] || 0).toLocaleString('en-US');
+          });
+        } catch (_) {
+          // Keep skeletons until the statistics API is reachable.
+        }
+      }
+      refreshImpact();
+      window.setInterval(refreshImpact, 60000);
+    })();
+
+    // Contact form: deliver messages to the academy owner's private inbox.
+    (function () {
+      const form = document.getElementById('contactForm');
+      if (!form) return;
+      const message = document.getElementById('contactFormMessage');
+      const submit = document.getElementById('contactSubmit');
+      function show(text, isError) {
+        message.textContent = text;
+        message.className = `text-sm ${isError ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400'}`;
+        message.classList.remove('hidden');
+      }
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const name = document.getElementById('contactName').value.trim();
+        const email = document.getElementById('contactEmail').value.trim();
+        const body = document.getElementById('contactMessage').value.trim();
+        if (name.length < 2) return show('Please enter your name.', true);
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return show('Please enter a valid email address.', true);
+        if (body.length < 5) return show('Please write a short message.', true);
+        submit.disabled = true;
+        const original = submit.textContent;
+        submit.textContent = 'Sending…';
+        try {
+          const response = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, email, message: body }) });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.detail || 'The message could not be sent. Please try again.');
+          form.reset();
+          show('Thank you! Your message has been sent to the academy.', false);
+        } catch (error) {
+          show(error.message || 'The message could not be sent. Please try again.', true);
+        } finally {
+          submit.disabled = false;
+          submit.textContent = original;
+        }
+      });
+    })();
 
     let currentProgram = { slug: '', title: '', description: '' };
     let programCourses = [];
@@ -1379,12 +1533,12 @@
         certificates.forEach(certificate => {
           const card = dashboardCard();
           const heading = document.createElement('h3'); heading.className = 'text-lg font-bold text-slate-900 dark:text-white'; heading.textContent = certificate.course_title;
-          const issueDate = document.createElement('p'); issueDate.className = 'text-sm text-slate-500 mt-1'; issueDate.textContent = `Issued ${new Date(certificate.issued_at).toLocaleDateString()} · Verification ${certificate.verification_code}`;
+          const issueDate = document.createElement('p'); issueDate.className = 'text-sm text-slate-500 mt-1'; issueDate.textContent = `Issued ${new Date(certificate.issued_at).toLocaleDateString()}${certificate.credential_id ? ` · Credential ${certificate.credential_id}` : ' · Unverified certificate'}`;
           const actions = document.createElement('div'); actions.className = 'flex flex-wrap gap-4 mt-5';
-          const view = document.createElement('a'); view.href = certificate.verify_url; view.target = '_blank'; view.rel = 'noopener noreferrer'; view.className = 'text-primary font-semibold hover:underline'; view.textContent = 'View / Verify';
-          const download = document.createElement('button'); download.className = 'text-primary font-semibold hover:underline'; download.textContent = 'Download certificate'; download.addEventListener('click', () => downloadStudentFile(`/api/students/me/certificates/${certificate.id}/download`, `ZSA-Certificate-${certificate.id}.svg`));
-          const share = document.createElement('button'); share.className = 'text-primary font-semibold hover:underline'; share.textContent = 'Share'; share.addEventListener('click', async () => { const url = new URL(certificate.verify_url, location.origin).href; try { await navigator.clipboard.writeText(url); share.textContent = 'Link copied'; } catch (_) { window.prompt('Copy this certificate link', url); } });
-          actions.append(view, download, share); card.append(heading, issueDate, actions); panel.appendChild(card);
+          if (certificate.verify_url) { const view = document.createElement('a'); view.href = certificate.verify_url; view.target = '_blank'; view.rel = 'noopener noreferrer'; view.className = 'text-primary font-semibold hover:underline'; view.textContent = 'View / Verify'; actions.appendChild(view); }
+          ['pdf', 'png', 'svg'].forEach(format => { const download = document.createElement('button'); download.className = 'text-primary font-semibold hover:underline'; download.textContent = `Download ${format.toUpperCase()}`; download.addEventListener('click', () => downloadStudentFile(`/api/students/me/certificates/${certificate.id}/download?format=${format}`, `ZSA-Certificate-${certificate.id}.${format}`)); actions.appendChild(download); });
+          if (certificate.verify_url) { const share = document.createElement('button'); share.className = 'text-primary font-semibold hover:underline'; share.textContent = 'Share'; share.addEventListener('click', async () => { const url = new URL(certificate.verify_url, location.origin).href; try { await navigator.clipboard.writeText(url); share.textContent = 'Link copied'; } catch (_) { window.prompt('Copy this certificate link', url); } }); actions.appendChild(share); }
+          card.append(heading, issueDate, actions); panel.appendChild(card);
         });
       } else if (tab === 'aid') {
         const requests = studentDashboardData.financial_aid || [];

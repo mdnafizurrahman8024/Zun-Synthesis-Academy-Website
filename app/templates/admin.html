@@ -5,14 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Academy Admin | Zun Synthesis</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>tailwind.config={darkMode:'class',theme:{extend:{colors:{primary:'#0ea5e9',secondary:'#10b981',dark:{900:'#0f172a',800:'#1e293b'}}}}}</script>
+  <script>tailwind.config={darkMode:'class',theme:{extend:{colors:{primary:'#0ea5e9',secondary:'#10b981',navy:'#0B2545',zsaTeal:'#0E7470',gold:'#C98A1C',dark:{900:'#0f172a',800:'#1e293b'}}}}}</script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script>
+    // Apply the shared theme preference before first paint to avoid a flash.
+    (function () {
+      var states = ['light', 'dark', 'system'];
+      var pref = localStorage.getItem('zsa-theme') || 'light';
+      if (states.indexOf(pref) === -1) pref = 'light';
+      var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.classList.toggle('dark', dark);
+    })();
+  </script>
 </head>
 <body class="min-h-screen bg-slate-50 dark:bg-dark-900 text-slate-800 dark:text-slate-200 font-sans">
   <main class="max-w-7xl mx-auto px-5 py-8 md:px-8">
     <header class="flex flex-wrap items-center justify-between gap-4 mb-8">
       <div><p class="text-xs font-bold tracking-[.2em] uppercase text-primary">Zun Synthesis Academy</p><h1 class="text-3xl md:text-4xl font-bold mt-1">Admin Dashboard</h1></div>
-      <div class="flex gap-3"><a href="/" class="px-4 py-2 rounded-full border border-slate-300 dark:border-white/10 hover:border-primary">View site</a><button id="logoutButton" class="hidden px-4 py-2 rounded-full bg-slate-900 dark:bg-white text-white dark:text-dark-900 font-semibold">Log out</button></div>
+      <div class="flex gap-3 items-center"><button id="languageToggle" type="button" aria-label="Switch language" title="Switch language" class="px-3 py-1.5 rounded-full border border-slate-300 dark:border-white/10 hover:border-gold text-sm font-semibold">English</button><button id="themeToggle" type="button" aria-label="Change theme" title="light" class="w-10 h-10 rounded-full border border-slate-300 dark:border-white/10 hover:border-primary inline-flex items-center justify-center"><i class="fas fa-sun text-amber-500"></i></button><a href="/" class="px-4 py-2 rounded-full border border-slate-300 dark:border-white/10 hover:border-primary">View site</a><button id="logoutButton" class="hidden px-4 py-2 rounded-full bg-slate-900 dark:bg-white text-white dark:text-dark-900 font-semibold">Log out</button></div>
     </header>
 
     <section id="loginPanel" class="max-w-md mx-auto mt-14 bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-3xl p-8 shadow-xl">
@@ -70,6 +80,7 @@
             <div><label class="block text-sm mb-1" for="courseStatus">Lifecycle status</label><select id="courseStatus" class="w-full rounded-xl px-3 py-2.5 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"><option value="upcoming">Upcoming</option><option value="active">Current / Active</option><option value="closed">Previous / Closed</option></select></div>
             <div><label class="block text-sm mb-1" for="courseInstructor">Instructor</label><input id="courseInstructor" class="w-full rounded-xl px-3 py-2.5 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>
           </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="block text-sm mb-1" for="courseCategory">Certificate category</label><select id="courseCategory" class="w-full rounded-xl px-3 py-2.5 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"><option value="course">Course</option><option value="training">Training</option><option value="seminar">Seminar</option><option value="workshop">Workshop</option><option value="internship">Internship</option></select></div><div><label class="block text-sm mb-1" for="certificateDescription">Certificate description</label><input id="certificateDescription" maxlength="1000" class="w-full rounded-xl px-3 py-2.5 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10" placeholder="Short completion description"></div></div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label class="block text-sm mb-1" for="courseSchedule">Schedule</label><input id="courseSchedule" class="w-full rounded-xl px-3 py-2.5 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>
             <div><label class="block text-sm mb-1" for="courseCurrency">Currency</label><input id="courseCurrency" value="USD" maxlength="3" pattern="[A-Z]{3}" class="w-full rounded-xl px-3 py-2.5 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>
@@ -86,8 +97,97 @@
       </section>
 
       <section class="bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-3xl p-6 shadow-sm">
-        <div class="mb-5"><h2 class="text-2xl font-bold">Learner progress &amp; certificates</h2><p class="text-sm text-slate-500 mt-1">Set a learner's completion percentage. Reaching 100% issues a verifiable certificate.</p></div>
+        <div class="mb-5"><h2 class="text-2xl font-bold">Learner progress &amp; certificates</h2><p class="text-sm text-slate-500 mt-1">Set completion percentages. Reaching 100% issues a certificate; paid certificates are publicly verifiable.</p></div>
         <div id="enrollmentAdminList" class="space-y-3"></div>
+      </section>
+
+      <!-- Certificates & Program Breakdown -->
+      <section id="breakdownSection" class="bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-3xl p-6 shadow-sm" aria-label="Certificates and program breakdown">
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
+          <div>
+            <p class="text-xs font-bold tracking-[.18em] uppercase text-zsaTeal dark:text-teal-300" data-admin-bn="সনদ ও প্রোগ্রাম বিশ্লেষণ" data-admin-en="Certificates &amp; Program Breakdown">সনদ ও প্রোগ্রাম বিশ্লেষণ</p>
+            <h2 class="text-2xl font-bold mt-1" data-admin-bn="সনদ ও প্রোগ্রাম বিশ্লেষণ" data-admin-en="Certificates &amp; Program Breakdown">সনদ ও প্রোগ্রাম বিশ্লেষণ</h2>
+            <p class="text-sm text-slate-500 mt-1" data-admin-bn="প্রতি প্রোগ্রাম অনুযায়ী ভর্তি, ইস্যু করা সনদ ও বৃত্তির সংখ্যা (শুধু সংখ্যা, কোনো ব্যক্তিগত তথ্য নয়)।" data-admin-en="Per-program enrollments, issued certificates and scholarships (counts only — no personal data).">প্রতি প্রোগ্রাম অনুযায়ী ভর্তি, ইস্যু করা সনদ ও বৃত্তির সংখ্যা (শুধু সংখ্যা, কোনো ব্যক্তিগত তথ্য নয়)।</p>
+          </div>
+          <button id="refreshBreakdownButton" type="button" class="px-4 py-2 rounded-full border border-slate-300 dark:border-white/10 text-sm font-semibold hover:border-gold"><i class="fas fa-rotate mr-2"></i><span data-admin-bn="রিফ্রেশ" data-admin-en="Refresh">রিফ্রেশ</span></button>
+        </div>
+
+        <div id="breakdownTotals" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+          <article class="relative overflow-hidden rounded-2xl border border-gold/40 bg-gradient-to-br from-navy/5 to-zsaTeal/10 dark:from-navy/40 dark:to-zsaTeal/20 p-4"><span class="text-xs font-semibold text-slate-500" data-admin-bn="মোট প্রোগ্রাম" data-admin-en="Total programs">মোট প্রোগ্রাম</span><p id="breakdownTotalPrograms" class="text-3xl font-bold text-navy dark:text-white mt-1">—</p></article>
+          <article class="relative overflow-hidden rounded-2xl border border-gold/40 bg-gradient-to-br from-navy/5 to-zsaTeal/10 dark:from-navy/40 dark:to-zsaTeal/20 p-4"><span class="text-xs font-semibold text-slate-500" data-admin-bn="মোট ভর্তি" data-admin-en="Total enrollments">মোট ভর্তি</span><p id="breakdownTotalEnrollments" class="text-3xl font-bold text-navy dark:text-white mt-1">—</p></article>
+          <article class="relative overflow-hidden rounded-2xl border border-gold/40 bg-gradient-to-br from-navy/5 to-zsaTeal/10 dark:from-navy/40 dark:to-zsaTeal/20 p-4"><span class="text-xs font-semibold text-slate-500" data-admin-bn="মোট সনদ" data-admin-en="Total certificates">মোট সনদ</span><p id="breakdownTotalCertificates" class="text-3xl font-bold text-navy dark:text-white mt-1">—</p></article>
+          <article class="relative overflow-hidden rounded-2xl border border-gold/40 bg-gradient-to-br from-navy/5 to-zsaTeal/10 dark:from-navy/40 dark:to-zsaTeal/20 p-4"><span class="text-xs font-semibold text-slate-500" data-admin-bn="বৃত্তি / ফি মওকুফ" data-admin-en="Scholarships">বৃত্তি / ফি মওকুফ</span><p id="breakdownTotalScholarships" class="text-3xl font-bold text-navy dark:text-white mt-1">—</p></article>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/10">
+          <table id="breakdownTable" class="w-full text-sm min-w-[720px]">
+            <thead class="bg-slate-50 dark:bg-dark-900/60 text-slate-500 text-xs uppercase tracking-wider">
+              <tr>
+                <th class="text-left px-4 py-3" data-admin-bn="প্রোগ্রাম" data-admin-en="Program">প্রোগ্রাম</th>
+                <th class="text-left px-4 py-3" data-admin-bn="ধরন" data-admin-en="Category">ধরন</th>
+                <th class="text-right px-4 py-3" data-admin-bn="ভর্তি" data-admin-en="Enrollments">ভর্তি</th>
+                <th class="text-right px-4 py-3" data-admin-bn="সনদ" data-admin-en="Certificates">সনদ</th>
+                <th class="text-right px-4 py-3" data-admin-bn="যাচাইকৃত / বাতিল" data-admin-en="Verified / Revoked">যাচাইকৃত / বাতিল</th>
+                <th class="text-right px-4 py-3" data-admin-bn="বৃত্তি" data-admin-en="Scholarships">বৃত্তি</th>
+              </tr>
+            </thead>
+            <tbody id="breakdownTableBody"></tbody>
+          </table>
+        </div>
+        <p id="breakdownEmpty" class="hidden text-sm text-slate-500 py-4 text-center" data-admin-bn="এখনও কোনো প্রোগ্রাম নেই।" data-admin-en="No programs yet.">এখনও কোনো প্রোগ্রাম নেই।</p>
+
+        <div class="border-t border-slate-200 dark:border-white/10 mt-6 pt-5">
+          <h3 class="font-bold mb-1" data-admin-bn="অফলাইন / সেমিনার ব্যাচে সনদ ইস্যু" data-admin-en="Offline / seminar batch issuance">অফলাইন / সেমিনার ব্যাচে সনদ ইস্যু</h3>
+          <p class="text-sm text-slate-500 mb-3" data-admin-bn="অফলাইন কর্মশালা বা সেমিনারের অংশগ্রহণকারীদের জন্য একসাথে সনদ ইস্যু করুন। প্রতি লাইনে একজন: নাম, ইমেইল (ঐচ্ছিক)।" data-admin-en="Issue certificates together for offline workshop or seminar attendees. One per line: name, email (optional).">অফলাইন কর্মশালা বা সেমিনারের অংশগ্রহণকারীদের জন্য একসাথে সনদ ইস্যু করুন। প্রতি লাইনে একজন: নাম, ইমেইল (ঐচ্ছিক)।</p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label for="batchCourseSelect" class="block text-sm mb-1" data-admin-bn="প্রোগ্রাম" data-admin-en="Program">প্রোগ্রাম</label>
+              <select id="batchCourseSelect" class="w-full rounded-xl px-3 py-2.5 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></select>
+            </div>
+            <div>
+              <label for="batchSignatorySelect" class="block text-sm mb-1" data-admin-bn="স্বাক্ষরকারী (ঐচ্ছিক, সর্বোচ্চ ৩)" data-admin-en="Signatories (optional, up to 3)">স্বাক্ষরকারী (ঐচ্ছিক, সর্বোচ্চ ৩)</label>
+              <select id="batchSignatorySelect" multiple size="3" class="w-full rounded-xl px-3 py-2 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></select>
+            </div>
+          </div>
+          <div class="mt-3">
+            <label for="batchAttendees" class="block text-sm mb-1" data-admin-bn="অংশগ্রহণকারী (প্রতি লাইনে: নাম, ইমেইল)" data-admin-en="Attendees (one per line: name, email)">অংশগ্রহণকারী (প্রতি লাইনে: নাম, ইমেইল)</label>
+            <textarea id="batchAttendees" rows="4" placeholder="Rahima Begum, rahima@example.com&#10;Karim Uddin" class="w-full rounded-xl px-3 py-2.5 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 mt-3">
+            <label class="flex items-center gap-2 text-sm"><input id="batchVerified" type="checkbox"> <span data-admin-bn="যাচাইকৃত / পেইড সনদ (QR + ক্রেডেনশিয়াল আইডি)" data-admin-en="Verified / paid certificates (QR + credential ID)">যাচাইকৃত / পেইড সনদ (QR + ক্রেডেনশিয়াল আইডি)</span></label>
+            <button id="batchIssueButton" type="button" class="px-5 py-2.5 rounded-full bg-gradient-to-r from-navy to-zsaTeal text-white font-bold"><i class="fas fa-certificate mr-2"></i><span data-admin-bn="ব্যাচে সনদ ইস্যু করুন" data-admin-en="Issue batch certificates">ব্যাচে সনদ ইস্যু করুন</span></button>
+          </div>
+          <p id="batchIssueMessage" class="hidden text-sm mt-3" role="status"></p>
+          <div id="batchIssueResults" class="hidden mt-3 max-h-64 overflow-y-auto rounded-xl border border-slate-200 dark:border-white/10 p-3 space-y-1 text-sm"></div>
+        </div>
+      </section>
+
+      <section class="bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-3xl p-6 shadow-sm">
+        <div class="mb-5"><h2 class="text-2xl font-bold">Certificate signatories &amp; branding</h2><p class="text-sm text-slate-500 mt-1">Save up to three default signatories for automatic issuance. Each signer can use a transparent PNG signature or cursive text. Certificates without a signature image fall back to the cursive text (or the signer's name).</p></div>
+        <form id="signatoryForm" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+          <div><label for="signatoryName" class="block text-sm mb-1">Full name</label><input id="signatoryName" required maxlength="160" class="w-full rounded-xl px-3 py-2.5 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>
+          <div><label for="signatoryTitle" class="block text-sm mb-1">Title / designation</label><input id="signatoryTitle" maxlength="200" class="w-full rounded-xl px-3 py-2.5 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10" placeholder="e.g. Director of Training"></div>
+          <div><label for="signatoryText" class="block text-sm mb-1">Cursive signature text <span class="text-slate-400">(optional)</span></label><input id="signatoryText" maxlength="160" class="w-full rounded-xl px-3 py-2.5 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10" placeholder="Defaults to the name"></div>
+          <div><label for="signatoryImage" class="block text-sm mb-1">Signature image <span class="text-slate-400">(PNG, optional)</span></label><input id="signatoryImage" type="file" accept="image/png" class="w-full text-sm"></div>
+          <label class="flex gap-2 items-center text-sm md:pb-2.5"><input id="signatoryDefault" type="checkbox"> Use as default signer on new certificates</label>
+          <button class="justify-self-start md:justify-self-end px-5 py-2.5 rounded-full bg-primary text-white font-bold">Add signatory</button>
+        </form>
+        <div id="signatoryList" class="mt-5 grid md:grid-cols-2 gap-3"></div>
+        <div class="border-t border-slate-200 dark:border-white/10 mt-6 pt-5">
+          <h3 class="font-bold mb-1">Certificate branding</h3>
+          <p class="text-sm text-slate-500 mb-3">Add 0–3 partner logos for the top-left "IN COLLABORATION WITH" block (upload PNGs or paste image URLs, one per line) and an optional official seal PNG rendered with multiply blending.</p>
+          <label class="block text-sm mb-1" for="partnerLogos">Partner logo URLs (one per line, up to 3)</label>
+          <textarea id="partnerLogos" rows="2" placeholder="One image URL per line (up to 3)" class="w-full rounded-xl px-3 py-2.5 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea>
+          <div class="flex flex-wrap gap-2 mt-2 items-center">
+            <input id="partnerUpload" type="file" accept="image/png" multiple class="text-sm">
+            <button id="uploadPartnerButton" type="button" class="px-4 py-2 rounded-full border border-slate-300 dark:border-white/10 text-sm">Upload partner logo(s)</button>
+            <span id="partnerUploadStatus" class="text-xs text-slate-500"></span>
+          </div>
+          <div class="mt-3"><label class="block text-sm mb-1" for="sealUrl">Official seal PNG URL</label>
+            <div class="flex flex-wrap gap-2"><input id="sealUrl" placeholder="Seal image URL" class="flex-1 min-w-52 rounded-xl px-3 py-2.5 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"><input id="sealUpload" type="file" accept="image/png" class="text-sm"><button id="saveBranding" type="button" class="px-4 py-2.5 rounded-full bg-primary text-white font-semibold">Save branding</button></div>
+            <p class="text-xs text-slate-500 mt-2">Uploading a seal PNG below and saving fills the URL automatically.</p>
+          </div>
+        </div>
       </section>
 
       <section id="manageAdminsSection" class="hidden bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-3xl p-6 shadow-sm">
@@ -111,6 +211,42 @@
   </main>
 
   <script>
+    // Shared three-state theme toggle (light / dark / system), consistent with the public site.
+    (function () {
+      const states = ['light', 'dark', 'system'];
+      let pref = localStorage.getItem('zsa-theme') || 'light';
+      if (!states.includes(pref)) pref = 'light';
+      const button = document.getElementById('themeToggle');
+      const icons = { light: 'fas fa-sun text-amber-500', dark: 'fas fa-moon text-amber-500', system: 'fas fa-desktop text-slate-600 dark:text-slate-300' };
+      function apply() {
+        const dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
+        button.innerHTML = `<i class="${icons[pref]}"></i>`;
+        button.title = pref;
+        button.setAttribute('aria-label', `Theme: ${pref}. Click to change theme.`);
+      }
+      button.addEventListener('click', () => { pref = states[(states.indexOf(pref) + 1) % states.length]; localStorage.setItem('zsa-theme', pref); apply(); });
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (pref === 'system') apply(); });
+      apply();
+    })();
+
+    // Shared language preference (Bengali default / English toggle) for the admin breakdown section.
+    (function () {
+      const labels = () => [...document.querySelectorAll('[data-admin-bn]')];
+      const button = document.getElementById('languageToggle');
+      let language = localStorage.getItem('zsa-language') === 'en' ? 'en' : 'bn';
+      function applyLanguage(value) {
+        language = value === 'en' ? 'en' : 'bn';
+        localStorage.setItem('zsa-language', language);
+        labels().forEach(el => { el.textContent = el.dataset[language === 'en' ? 'adminEn' : 'adminBn']; });
+        button.textContent = language === 'bn' ? 'English' : 'বাংলা';
+        button.setAttribute('aria-label', language === 'bn' ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন');
+      }
+      button.addEventListener('click', () => applyLanguage(language === 'bn' ? 'en' : 'bn'));
+      applyLanguage(language);
+      window.applyAdminLanguage = () => labels().forEach(el => { el.textContent = el.dataset[language === 'en' ? 'adminEn' : 'adminBn']; });
+    })();
+
     const tokenKey = 'zsa-admin-token';
     const loginPanel = document.getElementById('loginPanel');
     const dashboard = document.getElementById('dashboard');
@@ -142,8 +278,8 @@
     document.getElementById('logoutButton').addEventListener('click', () => { sessionStorage.removeItem(tokenKey); showDashboard(false); });
 
     async function refreshDashboard() {
-      const [stats, analytics, courses, enrollments, aidRequests, currentAdmin] = await Promise.all([
-        api('/api/stats'), api('/api/admin/analytics'), api('/api/admin/courses'), api('/api/admin/enrollments'), api('/api/admin/financial-aid'), api('/api/admin/me')
+      const [stats, analytics, courses, enrollments, aidRequests, currentAdmin, signatories, branding, breakdown] = await Promise.all([
+        api('/api/stats'), api('/api/admin/analytics'), api('/api/admin/courses'), api('/api/admin/enrollments'), api('/api/admin/financial-aid'), api('/api/admin/me'), api('/api/admin/certificate-signatories'), api('/api/admin/certificate-branding'), api('/api/admin/certificate-breakdown')
       ]);
       const isSuperAdmin = currentAdmin.role === 'super_admin';
       document.getElementById('manageAdminsSection').classList.toggle('hidden', !isSuperAdmin);
@@ -151,11 +287,101 @@
       document.getElementById('analyticsCourses').textContent = stats.active_courses;
       document.getElementById('analyticsEnrollments').textContent = stats.course_enrollments;
       document.getElementById('analyticsVisits').textContent = analytics.visits_last_24_hours;
+      renderSignatories(signatories);
       renderCourses(courses);
-      renderEnrollments(enrollments);
+      renderEnrollments(enrollments, signatories);
       renderAidRequests(aidRequests);
+      renderBreakdown(breakdown);
+      populateBatchSelects(courses, signatories);
+      document.getElementById('partnerLogos').value = (branding.partner_logos || []).map(item => item.url).join('\n');
+      document.getElementById('sealUrl').value = branding.seal_url || '';
       if (isSuperAdmin) renderAdmins(await api('/api/admin/users'), currentAdmin);
     }
+
+    function renderBreakdown(data) {
+      const totals = data?.totals || {};
+      document.getElementById('breakdownTotalPrograms').textContent = totals.programs ?? 0;
+      document.getElementById('breakdownTotalEnrollments').textContent = totals.enrollments ?? 0;
+      document.getElementById('breakdownTotalCertificates').textContent = totals.certificates_issued ?? 0;
+      document.getElementById('breakdownTotalScholarships').textContent = totals.scholarships ?? 0;
+      const body = document.getElementById('breakdownTableBody');
+      body.replaceChildren();
+      const programs = data?.programs || [];
+      document.getElementById('breakdownEmpty').classList.toggle('hidden', programs.length > 0);
+      programs.forEach(program => {
+        const tr = document.createElement('tr');
+        tr.className = 'border-t border-slate-200 dark:border-white/10 hover:bg-slate-50/70 dark:hover:bg-white/[.03]';
+        const nameCell = document.createElement('td'); nameCell.className = 'px-4 py-3 font-semibold text-slate-800 dark:text-slate-100';
+        nameCell.textContent = program.program;
+        const categoryCell = document.createElement('td'); categoryCell.className = 'px-4 py-3 text-slate-500';
+        categoryCell.textContent = String(program.category || 'course').replace(/^./, c => c.toUpperCase());
+        const numberCell = value => { const td = document.createElement('td'); td.className = 'px-4 py-3 text-right font-semibold tabular-nums'; td.textContent = value; return td; };
+        const verifiedCell = document.createElement('td'); verifiedCell.className = 'px-4 py-3 text-right tabular-nums text-slate-500';
+        verifiedCell.textContent = `${program.certificates_verified ?? 0} / ${program.certificates_revoked ?? 0}`;
+        tr.append(nameCell, categoryCell, numberCell(program.enrollments), numberCell(program.certificates_issued), verifiedCell, numberCell(program.scholarships));
+        body.appendChild(tr);
+      });
+    }
+
+    function populateBatchSelects(courses, signatories) {
+      const courseSelect = document.getElementById('batchCourseSelect');
+      const previousCourse = courseSelect.value;
+      courseSelect.replaceChildren();
+      courses.forEach(course => {
+        const option = document.createElement('option'); option.value = course.id; option.textContent = `${course.title}${course.category ? ` · ${course.category}` : ''}`; courseSelect.appendChild(option);
+      });
+      if (previousCourse && [...courseSelect.options].some(o => o.value === previousCourse)) courseSelect.value = previousCourse;
+      const signerSelect = document.getElementById('batchSignatorySelect');
+      const selected = new Set([...signerSelect.selectedOptions].map(o => o.value));
+      signerSelect.replaceChildren();
+      signatories.forEach(signer => {
+        const option = document.createElement('option'); option.value = signer.id; option.textContent = `${signer.name}${signer.title ? ` · ${signer.title}` : ''}`; option.selected = selected.has(String(signer.id)) || signer.is_default; signerSelect.appendChild(option);
+      });
+    }
+
+    document.getElementById('refreshBreakdownButton').addEventListener('click', async () => {
+      try { renderBreakdown(await api('/api/admin/certificate-breakdown')); } catch (error) { alert(error.message); }
+    });
+
+    function parseBatchAttendees(raw) {
+      return raw.split('\n').map(line => line.trim()).filter(Boolean).map(line => {
+        const [namePart, ...rest] = line.split(',');
+        const name = (namePart || '').trim();
+        const email = rest.join(',').trim();
+        return { name, email };
+      }).filter(item => item.name.length >= 2);
+    }
+
+    document.getElementById('batchIssueButton').addEventListener('click', async () => {
+      const message = document.getElementById('batchIssueMessage');
+      const results = document.getElementById('batchIssueResults');
+      message.classList.add('hidden');
+      const attendees = parseBatchAttendees(document.getElementById('batchAttendees').value);
+      if (!attendees.length) { message.textContent = 'Add at least one attendee (name per line).'; message.className = 'text-sm mt-3 text-red-500'; message.classList.remove('hidden'); return; }
+      const courseId = Number(document.getElementById('batchCourseSelect').value);
+      if (!courseId) { message.textContent = 'Choose a program first.'; message.className = 'text-sm mt-3 text-red-500'; message.classList.remove('hidden'); return; }
+      const signatoryIds = [...document.getElementById('batchSignatorySelect').selectedOptions].map(o => Number(o.value)).slice(0, 3);
+      const verified = document.getElementById('batchVerified').checked;
+      try {
+        message.textContent = 'Issuing certificates…'; message.className = 'text-sm mt-3 text-slate-500'; message.classList.remove('hidden');
+        const data = await api('/api/admin/certificates/batch-issue', { method: 'POST', body: JSON.stringify({ course_id: courseId, attendees, signatory_ids: signatoryIds, verified }) });
+        message.textContent = `Issued ${data.issued} certificate(s) for ${data.program}.`; message.className = 'text-sm mt-3 text-emerald-600'; message.classList.remove('hidden');
+        results.replaceChildren(); results.classList.remove('hidden');
+        (data.results || []).forEach(item => {
+          const row = document.createElement('p'); row.className = 'flex flex-wrap items-center justify-between gap-2';
+          const label = document.createElement('span');
+          label.textContent = item.status === 'issued' ? `${item.name} · ${item.verified ? 'Verified' : 'Free'}${item.credential_id ? ` · ${item.credential_id}` : ''}` : `${item.name} · ${item.detail || 'error'}`;
+          row.appendChild(label);
+          if (item.certificate_id) {
+            const actions = document.createElement('span'); actions.className = 'flex gap-2 text-xs';
+            [['SVG', 'svg'], ['PNG', 'png'], ['PDF', 'pdf']].forEach(([text, format]) => { const button = document.createElement('button'); button.type = 'button'; button.className = 'text-primary underline'; button.textContent = text; button.addEventListener('click', () => openCertificateFile(item.certificate_id, format)); actions.appendChild(button); });
+            row.appendChild(actions);
+          }
+          results.appendChild(row);
+        });
+        renderBreakdown(await api('/api/admin/certificate-breakdown'));
+      } catch (error) { message.textContent = error.message; message.className = 'text-sm mt-3 text-red-500'; message.classList.remove('hidden'); }
+    });
     function renderCourses(courses) {
       const list = document.getElementById('courseAdminList');
       list.replaceChildren();
@@ -178,23 +404,90 @@
         actions.append(edit, status, remove); row.append(info, actions); list.appendChild(row);
       });
     }
-    function renderEnrollments(enrollments) {
+    async function uploadPng(file) {
+      const form = new FormData(); form.append('file', file);
+      const response = await fetch('/api/admin/media/png', { method: 'POST', headers: { Authorization: `Bearer ${token()}` }, body: form });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || 'Image upload failed');
+      return data.url;
+    }
+    async function openCertificateFile(certificateId, format) {
+      const response = await fetch(`/api/admin/certificates/${certificateId}/preview?format=${format}`, { headers: { Authorization: `Bearer ${token()}` } });
+      if (!response.ok) { const data = await response.json().catch(() => ({})); alert(data.detail || 'Certificate preview could not be opened.'); return; }
+      const url = URL.createObjectURL(await response.blob());
+      if (format === 'svg') { window.open(url, '_blank', 'noopener'); setTimeout(() => URL.revokeObjectURL(url), 60000); return; }
+      const link = document.createElement('a'); link.href = url; link.download = `ZSA-Certificate-${certificateId}.${format}`; document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+    function renderEnrollments(enrollments, signatories = []) {
       const list = document.getElementById('enrollmentAdminList'); list.replaceChildren();
       if (!enrollments.length) { list.innerHTML = '<p class="text-sm text-slate-500 py-3">No learner enrollments yet.</p>'; return; }
       enrollments.forEach(enrollment => {
         const row = document.createElement('div'); row.className = 'flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-2xl bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/5';
         const info = document.createElement('div');
         const name = document.createElement('p'); name.className = 'font-bold'; name.textContent = `${enrollment.student.full_name} · ${enrollment.course.title}`;
-        const detail = document.createElement('p'); detail.className = 'text-xs text-slate-500 mt-1'; detail.textContent = `${enrollment.student.email} · ${enrollment.progress_percent}% complete`;
+        const detail = document.createElement('p'); detail.className = 'text-xs text-slate-500 mt-1'; detail.textContent = `${enrollment.student.email} · ${enrollment.progress_percent}% complete · ${enrollment.amount_paid_cents > 0 ? 'Paid (verified certificate)' : 'Free (unverified certificate)'}`;
         info.append(name, detail);
         const actions = document.createElement('div'); actions.className = 'flex gap-2';
         const percent = document.createElement('select'); percent.className = 'rounded-full px-3 py-2 bg-white dark:bg-dark-800 border border-slate-300 dark:border-white/10';
         [0, 25, 50, 75, 100].forEach(value => { const option = document.createElement('option'); option.value = value; option.textContent = `${value}%`; option.selected = value === enrollment.progress_percent; percent.appendChild(option); });
         const save = document.createElement('button'); save.className = 'px-4 py-2 rounded-full bg-primary text-white text-sm font-semibold'; save.textContent = 'Save progress';
         save.addEventListener('click', async () => { await api(`/api/admin/enrollments/${enrollment.id}/progress`, { method: 'PATCH', body: JSON.stringify({ progress_percent: Number(percent.value) }) }); await refreshDashboard(); });
-        actions.append(percent, save); row.append(info, actions); list.appendChild(row);
+        actions.append(percent, save); row.append(info, actions);
+        if (enrollment.completed) {
+          const config = document.createElement('details'); config.className = 'basis-full p-4 rounded-xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10';
+          const summary = document.createElement('summary'); summary.className = 'cursor-pointer font-semibold'; summary.textContent = enrollment.certificate_id ? 'Edit certificate signatories & preview' : 'Issue certificate';
+          const select = document.createElement('select'); select.multiple = true; select.size = Math.min(3, Math.max(1, signatories.length)); select.className = 'mt-3 w-full rounded-xl p-2 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10';
+          signatories.forEach(signer => { const option = document.createElement('option'); option.value = signer.id; option.textContent = `${signer.name}${signer.title ? ` · ${signer.title}` : ''}`; option.selected = signer.is_default; select.appendChild(option); });
+          const selectHint = document.createElement('p'); selectHint.className = 'text-xs text-slate-500 mt-1'; selectHint.textContent = 'Hold Ctrl/Cmd to select up to 3 saved signatories (left to right in selection order).';
+          const guestName = document.createElement('input'); guestName.placeholder = 'One-time guest signer name'; guestName.className = 'mt-3 w-full rounded-xl px-3 py-2 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10';
+          const guestTitle = document.createElement('input'); guestTitle.placeholder = 'Guest signer title'; guestTitle.className = 'mt-2 w-full rounded-xl px-3 py-2 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10';
+          const guestText = document.createElement('input'); guestText.placeholder = 'Cursive signature text (optional — used when no PNG is uploaded)'; guestText.className = 'mt-2 w-full rounded-xl px-3 py-2 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10';
+          const guestFile = document.createElement('input'); guestFile.type = 'file'; guestFile.accept = 'image/png'; guestFile.className = 'mt-2 text-sm';
+          const guestFileHint = document.createElement('p'); guestFileHint.className = 'text-xs text-slate-500'; guestFileHint.textContent = 'Optional transparent PNG signature — uploaded automatically when you save.';
+          const issue = document.createElement('button'); issue.className = 'mt-3 px-4 py-2 rounded-full bg-primary text-white text-sm font-semibold'; issue.textContent = enrollment.certificate_id ? 'Save certificate' : 'Issue certificate';
+          const links = document.createElement('div'); links.className = 'hidden flex flex-wrap gap-3 mt-3 text-sm';
+          const previewImage = document.createElement('img'); previewImage.alt = 'Certificate preview'; previewImage.className = 'hidden w-full max-w-3xl rounded-lg border border-slate-200 dark:border-white/10 mt-3';
+          const revokeBar = document.createElement('div'); revokeBar.className = 'hidden mt-3 p-3 rounded-xl bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10';
+          function attachRevocation(certificateId, revoked, reason) {
+            revokeBar.replaceChildren(); revokeBar.classList.remove('hidden');
+            const line = document.createElement('p'); line.className = 'text-sm font-semibold ' + (revoked ? 'text-red-600' : 'text-slate-600 dark:text-slate-300');
+            line.textContent = revoked ? `Revoked${reason ? ' · ' + reason : ''}` : 'Certificate is active';
+            const actions = document.createElement('div'); actions.className = 'flex flex-wrap gap-2 mt-2';
+            const reasonInput = document.createElement('input'); reasonInput.placeholder = 'Revocation reason (optional)'; reasonInput.maxLength = 300; reasonInput.className = 'flex-1 min-w-48 rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10';
+            const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'text-sm px-3 py-1.5 rounded-full font-semibold ' + (revoked ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'); toggle.textContent = revoked ? 'Restore certificate' : 'Revoke certificate';
+            toggle.addEventListener('click', async () => { try { const result = await api(`/api/admin/certificates/${certificateId}/revoke`, { method: 'POST', body: JSON.stringify({ revoke: !revoked, reason: revoked ? '' : reasonInput.value.trim() }) }); attachRevocation(certificateId, result.revoked, result.revocation_reason); } catch (error) { alert(error.message); } });
+            actions.append(reasonInput, toggle); revokeBar.append(line, actions);
+          }
+          if (enrollment.certificate_id) attachRevocation(enrollment.certificate_id, Boolean(enrollment.certificate_revoked), enrollment.certificate_revocation_reason || '');
+          function attachLinks(certificateId) {
+            links.replaceChildren();
+            const items = [['Open SVG preview', 'svg'], ['Download PNG', 'png'], ['Download PDF', 'pdf']];
+            items.forEach(([label, format]) => { const button = document.createElement('button'); button.type = 'button'; button.className = 'text-primary underline'; button.textContent = label; button.addEventListener('click', () => openCertificateFile(certificateId, format)); links.appendChild(button); });
+            links.classList.remove('hidden');
+            fetch(`/api/admin/certificates/${certificateId}/preview?format=svg`, { headers: { Authorization: `Bearer ${token()}` } }).then(r => r.ok ? r.blob() : null).then(blob => { if (blob) { if (previewImage.dataset.objectUrl) URL.revokeObjectURL(previewImage.dataset.objectUrl); const objectUrl = URL.createObjectURL(blob); previewImage.dataset.objectUrl = objectUrl; previewImage.src = objectUrl; previewImage.classList.remove('hidden'); } }).catch(() => {});
+          }
+          if (enrollment.certificate_id) attachLinks(enrollment.certificate_id);
+          issue.addEventListener('click', async () => { try {
+            const savedIds = [...select.selectedOptions].map(option => Number(option.value));
+            const guests = [];
+            if (guestName.value.trim()) { const signatureUrl = guestFile.files[0] ? await uploadPng(guestFile.files[0]) : ''; guests.push({ name: guestName.value.trim(), title: guestTitle.value.trim(), signature_text: guestText.value.trim(), signature_url: signatureUrl }); }
+            const result = await api(`/api/admin/enrollments/${enrollment.id}/issue-certificate`, { method: 'POST', body: JSON.stringify({ signatory_ids: savedIds, guest_signers: guests }) });
+            attachLinks(result.id); summary.textContent = 'Certificate saved'; issue.textContent = 'Save certificate';
+            const status = document.createElement('p'); status.className = 'text-xs text-slate-500 mt-2'; status.textContent = result.verified ? 'Paid certificate: credential ID and QR verification are included.' : 'Free certificate: QR code and credential ID are omitted; issue date is shown on the right.'; config.appendChild(status);
+          } catch (error) { alert(error.message); } });
+          config.append(summary, select, selectHint, guestName, guestTitle, guestText, guestFile, guestFileHint, issue, links, revokeBar, previewImage); row.appendChild(config);
+        }
+        list.appendChild(row);
       });
     }
+    function renderSignatories(signatories) {
+      const list = document.getElementById('signatoryList'); list.replaceChildren();
+      signatories.forEach(signer => { const row = document.createElement('article'); row.className = 'flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/5'; const info = document.createElement('div'); const name = document.createElement('strong'); name.textContent = signer.name; const title = document.createElement('p'); title.className = 'text-xs text-slate-500'; title.textContent = `${signer.title || 'Authorized signatory'}${signer.is_default ? ' · Default' : ''}`; info.append(name, title); if (signer.signature_url) { const image = document.createElement('img'); image.src = signer.signature_url; image.alt = `Signature of ${signer.name}`; image.className = 'h-8 max-w-28 object-contain'; info.appendChild(image); } else { const cursive = document.createElement('span'); cursive.className = 'font-serif italic'; cursive.textContent = signer.signature_text || signer.name; info.appendChild(cursive); } const actions = document.createElement('div'); actions.className = 'flex gap-2'; const toggle = document.createElement('button'); toggle.className = 'text-xs px-3 py-1 rounded-full border border-slate-300 dark:border-white/10'; toggle.textContent = signer.is_default ? 'Remove default' : 'Make default'; toggle.addEventListener('click', async () => { try { await api(`/api/admin/certificate-signatories/${signer.id}`, { method: 'PUT', body: JSON.stringify({ name: signer.name, title: signer.title, signature_url: signer.signature_url, signature_text: signer.signature_text, is_default: !signer.is_default }) }); await refreshDashboard(); } catch (error) { alert(error.message); } }); const remove = document.createElement('button'); remove.className = 'text-xs px-3 py-1 rounded-full bg-red-50 text-red-600'; remove.textContent = 'Delete'; remove.addEventListener('click', async () => { await api(`/api/admin/certificate-signatories/${signer.id}`, { method: 'DELETE' }); await refreshDashboard(); }); actions.append(toggle, remove); row.append(info, actions); list.appendChild(row); });
+    }
+    document.getElementById('signatoryForm').addEventListener('submit', async event => { event.preventDefault(); try { const file = document.getElementById('signatoryImage').files[0]; const signatureUrl = file ? await uploadPng(file) : ''; await api('/api/admin/certificate-signatories', { method: 'POST', body: JSON.stringify({ name: document.getElementById('signatoryName').value, title: document.getElementById('signatoryTitle').value, signature_text: document.getElementById('signatoryText').value, signature_url: signatureUrl, is_default: document.getElementById('signatoryDefault').checked }) }); event.target.reset(); await refreshDashboard(); } catch (error) { alert(error.message); } });
+    document.getElementById('uploadPartnerButton').addEventListener('click', async () => { const status = document.getElementById('partnerUploadStatus'); const files = [...document.getElementById('partnerUpload').files].slice(0, 3); if (!files.length) { status.textContent = 'Choose one or more PNG files first.'; return; } try { status.textContent = 'Uploading…'; const urls = []; for (const file of files) urls.push(await uploadPng(file)); const existing = document.getElementById('partnerLogos').value.split('\n').map(url => url.trim()).filter(Boolean); const merged = [...existing, ...urls].filter((url, index, all) => all.indexOf(url) === index).slice(0, 3); document.getElementById('partnerLogos').value = merged.join('\n'); document.getElementById('partnerUpload').value = ''; status.textContent = `Uploaded ${urls.length} logo(s). Click “Save branding” to apply.`; } catch (error) { status.textContent = error.message; } });
+    document.getElementById('saveBranding').addEventListener('click', async () => { try { const file = document.getElementById('sealUpload').files[0]; if (file) document.getElementById('sealUrl').value = await uploadPng(file); const partner_logos = document.getElementById('partnerLogos').value.split('\n').map(url => url.trim()).filter(Boolean).slice(0, 3).map(url => ({ url })); await api('/api/admin/certificate-branding', { method: 'PUT', body: JSON.stringify({ partner_logos, seal_url: document.getElementById('sealUrl').value.trim() }) }); document.getElementById('sealUpload').value = ''; alert('Certificate branding saved.'); } catch (error) { alert(error.message); } });
     function fillCourseForm(course) {
       document.getElementById('courseId').value = course.id;
       document.getElementById('courseSlug').value = course.slug;
@@ -204,6 +497,8 @@
       document.getElementById('courseDescription').value = course.description;
       document.getElementById('courseDescriptionEditor').innerHTML = course.description;
       document.getElementById('courseStatus').value = course.status;
+      document.getElementById('courseCategory').value = course.category || 'course';
+      document.getElementById('certificateDescription').value = course.certificate_description || '';
       document.getElementById('courseInstructor').value = course.instructor;
       document.getElementById('courseSchedule').value = course.schedule;
       document.getElementById('courseRegularPrice').value = (course.regular_price_cents / 100).toFixed(2);
@@ -235,6 +530,8 @@
         program_slug: document.getElementById('programSlug').value,
         title: document.getElementById('courseTitle').value,
         description: document.getElementById('courseDescriptionEditor').innerHTML,
+        category: document.getElementById('courseCategory').value,
+        certificate_description: document.getElementById('certificateDescription').value,
         status: document.getElementById('courseStatus').value,
         instructor: document.getElementById('courseInstructor').value,
         schedule: document.getElementById('courseSchedule').value,

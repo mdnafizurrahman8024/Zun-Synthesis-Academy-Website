@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
+from fastapi.responses import HTMLResponse
 
 from app.settings import settings
 
@@ -15,3 +15,8 @@ async def home(request: Request) -> HTMLResponse:
         name="index.html",
         context={},
     )
+
+
+@router.get("/statistics", response_class=HTMLResponse)
+async def statistics(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(request=request, name="statistics.html", context={})

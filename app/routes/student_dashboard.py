@@ -1,17 +1,21 @@
 from html import escape
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse
+from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
-from app.models import Certificate, Enrollment, FinancialAidRequest, PaymentHistory, StudentUser, UserProfile
+from app.models import Certificate, ContentItem, Enrollment, FinancialAidRequest, PaymentHistory, StudentUser, UserProfile
 from app.schemas.courses import UserProfileUpdate
 from app.security import require_student
+from app.services.certificate import CATEGORY_BENGALI, CATEGORY_LABELS, render_certificate
+from app.settings import settings
 
 router = APIRouter(prefix="/api/students/me", tags=["student dashboard"])
 public_router = APIRouter(tags=["certificate verification"])
+templates = Jinja2Templates(directory=str(settings.templates_dir))
 
 
 @router.get("/dashboard")
@@ -74,9 +78,12 @@ def dashboard(student: StudentUser = Depends(require_student), db: Session = Dep
             {
                 "id": item.id,
                 "course_title": item.course.title,
-                "verification_code": item.verification_code,
+                "category": item.category,
+                "verified": item.verified,
+                "revoked": bool(getattr(item, "revoked", False)),
+                "credential_id": item.verification_code if item.verified else None,
                 "issued_at": item.issued_at.isoformat(),
-                "verify_url": f"/api/certificates/{item.verification_code}",
+                "verify_url": f"/verify/{item.verification_code}" if item.verified and not getattr(item, "revoked", False) else None,
             }
             for item in certificates
         ],
@@ -138,6 +145,8 @@ def download_invoice(
 @router.get("/certificates/{certificate_id}/download")
 def download_certificate(
     certificate_id: int,
+    request: Request,
+    format: str = Query(default="svg", pattern="^(svg|png|pdf)$"),
     student: StudentUser = Depends(require_student),
     db: Session = Depends(get_db),
 ) -> Response:
@@ -148,42 +157,62 @@ def download_certificate(
     )
     if not certificate:
         raise HTTPException(status_code=404, detail="Certificate not found")
-    student_name = escape(student.full_name)
-    course_title = escape(certificate.course.title)
-    issued = escape(certificate.issued_at.strftime("%B %d, %Y"))
-    code = escape(certificate.verification_code)
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="990" viewBox="0 0 1400 990">
-      <rect width="1400" height="990" fill="#f8fafc"/><rect x="36" y="36" width="1328" height="918" rx="28" fill="white" stroke="#0ea5e9" stroke-width="8"/>
-      <rect x="58" y="58" width="1284" height="874" rx="18" fill="none" stroke="#10b981" stroke-width="2"/>
-      <text x="700" y="210" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" fill="#0ea5e9" letter-spacing="8">ZUN SYNTHESIS ACADEMY</text>
-      <text x="700" y="355" text-anchor="middle" font-family="Georgia,serif" font-size="58" fill="#0f172a">Certificate of Completion</text>
-      <text x="700" y="455" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#475569">This certifies that</text>
-      <text x="700" y="545" text-anchor="middle" font-family="Georgia,serif" font-size="52" font-weight="bold" fill="#0ea5e9">{student_name}</text>
-      <text x="700" y="625" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" fill="#475569">has successfully completed</text>
-      <text x="700" y="700" text-anchor="middle" font-family="Arial,sans-serif" font-size="35" font-weight="bold" fill="#0f172a">{course_title}</text>
-      <text x="700" y="790" text-anchor="middle" font-family="Arial,sans-serif" font-size="23" fill="#475569">Issued {issued}</text>
-      <text x="700" y="875" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" fill="#64748b">Verification code: {code}</text>
-    </svg>'''
+    branding = db.scalar(select(ContentItem).where(ContentItem.kind == "certificate", ContentItem.slug == "branding"))
+    try:
+        rendered = render_certificate(certificate, student, certificate.course, branding.payload if branding else {}, str(request.base_url), format)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    mime = {"svg": "image/svg+xml", "png": "image/png", "pdf": "application/pdf"}[format]
     return Response(
-        content=svg,
-        media_type="image/svg+xml",
-        headers={"Content-Disposition": f'attachment; filename="ZSA-Certificate-{certificate.id}.svg"'},
+        content=rendered,
+        media_type=mime,
+        headers={"Content-Disposition": f'attachment; filename="ZSA-Certificate-{certificate.id}.{format}"'},
     )
 
 
-@public_router.get("/api/certificates/{verification_code}", response_class=HTMLResponse)
-def verify_certificate(verification_code: str, db: Session = Depends(get_db)) -> HTMLResponse:
+@public_router.get("/verify/{verification_code}", response_class=HTMLResponse)
+@public_router.get("/api/certificates/{verification_code}", response_class=HTMLResponse, include_in_schema=False)
+def verify_certificate(verification_code: str, request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     certificate = db.scalar(
         select(Certificate)
         .where(Certificate.verification_code == verification_code)
         .options(selectinload(Certificate.student), selectinload(Certificate.course))
     )
-    if not certificate:
-        raise HTTPException(status_code=404, detail="Certificate could not be verified")
-    return HTMLResponse(
-        f"<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width'><title>Verified Certificate</title>"
-        f"<body style='font:16px Arial,sans-serif;background:#f1f5f9;padding:5vw;color:#0f172a'><main style='max-width:760px;margin:auto;background:white;padding:48px;border-radius:24px;border:3px solid #0ea5e9;text-align:center'>"
-        f"<p style='color:#0ea5e9;font-weight:bold;letter-spacing:.15em'>ZUN SYNTHESIS ACADEMY</p><h1>Certificate Verified</h1>"
-        f"<p>This certificate was issued to <strong>{escape(certificate.student.full_name)}</strong> for completing <strong>{escape(certificate.course.title)}</strong>.</p>"
-        f"<p>Issued {escape(certificate.issued_at.strftime('%B %d, %Y'))}</p><small>Verification code: {escape(certificate.verification_code)}</small></main></body></html>"
-    )
+    context = {"request": request, "verified": False, "revoked": False, "credential_id": verification_code}
+    if certificate is not None and getattr(certificate, "revoked", False):
+        # A revoked credential is reported as revoked (and never as valid).
+        context["revoked"] = True
+        context["revocation_reason"] = getattr(certificate, "revocation_reason", "") or ""
+    verified = bool(certificate and certificate.verified and not context["revoked"])
+    if verified:
+        category = (certificate.category or "course").lower()
+        # Only public, non-sensitive fields are exposed on the verification page:
+        # recipient name, category, program title, issue date and signatories.
+        signatories = []
+        for signer in (certificate.signatories or []):
+            if not isinstance(signer, dict):
+                continue
+            entry = {
+                "name": str(signer.get("name") or "").strip(),
+                "title": str(signer.get("title") or "").strip(),
+                "signature_url": str(signer.get("signature_url") or "").strip(),
+                "signature_text": str(signer.get("signature_text") or "").strip(),
+            }
+            if entry["name"] or entry["signature_url"]:
+                signatories.append(entry)
+        context.update({
+            "verified": True,
+            "recipient_name": certificate.student.full_name if certificate.student else "",
+            "program_title": certificate.course.title if certificate.course else "",
+            "category": category,
+            "category_bn": CATEGORY_BENGALI.get(category, category.title()),
+            "category_en": (CATEGORY_LABELS.get(category, category) or category).title(),
+            "issue_date": certificate.issued_at.strftime("%d %B %Y") if certificate.issued_at else "",
+            "signatories": signatories[:3],
+            "credential_id": certificate.verification_code,
+        })
+    response = templates.TemplateResponse(request=request, name="verify.html", context=context)
+    if not verified:
+        response.status_code = 404
+    response.headers["Cache-Control"] = "no-store"
+    return response

@@ -554,35 +554,6 @@
     </div>
   </section>
 
-  <!-- Stats Counter -->
-  <section aria-label="Academy statistics"
-    class="py-16 relative z-10 bg-slate-100/70 dark:bg-dark-800/50 border-y border-slate-200 dark:border-white/5">
-    <div class="max-w-7xl mx-auto px-6">
-      <div id="statsGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
-        <div
-          class="bg-white/80 dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-lg">
-          <p id="statRegisteredStudents" class="text-3xl md:text-4xl font-heading font-bold gradient-text">0</p>
-          <p class="mt-2 text-sm md:text-base font-medium text-slate-600 dark:text-slate-300">Registered Learners</p>
-        </div>
-        <div
-          class="bg-white/80 dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-lg">
-          <p id="statActiveCourses" class="text-3xl md:text-4xl font-heading font-bold gradient-text">0</p>
-          <p class="mt-2 text-sm md:text-base font-medium text-slate-600 dark:text-slate-300">Active Courses</p>
-        </div>
-        <div
-          class="bg-white/80 dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-lg">
-          <p id="statEnrollments" class="text-3xl md:text-4xl font-heading font-bold gradient-text">0</p>
-          <p class="mt-2 text-sm md:text-base font-medium text-slate-600 dark:text-slate-300">Course Enrollments</p>
-        </div>
-        <div
-          class="bg-white/80 dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-lg">
-          <p id="statVisits" class="text-3xl md:text-4xl font-heading font-bold gradient-text">0</p>
-          <p class="mt-2 text-sm md:text-base font-medium text-slate-600 dark:text-slate-300">Visits (24h)</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <!-- Latest Updates & News -->
   <section id="news" class="py-16 relative z-10 overflow-hidden">
     <div class="max-w-7xl mx-auto px-6">
@@ -767,14 +738,17 @@
               </div>
               <div>
                 <p class="text-sm text-slate-500">Email</p>
-                <a href="mailto:mdnafizurrahman8024@gmail.com"
-                  class="font-semibold hover:text-primary transition-colors">mdnafizurrahman8024@gmail.com</a>
+                <a href="#contactForm"
+                  class="font-semibold hover:text-primary transition-colors">Send a message using the form</a>
               </div>
             </div>
           </div>
 
           <!-- Social Links -->
           <div class="flex flex-wrap gap-3">
+            <a href="https://mdnafizurrahman8024.github.io/" target="_blank" rel="noopener noreferrer" title="Portfolio"
+              class="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-white hover:bg-primary hover:text-white dark:hover:bg-primary transition-all"><i
+                class="fas fa-globe"></i></a>
             <a href="https://www.facebook.com/mdnafizurrahman8024" target="_blank"
               class="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-white hover:bg-blue-600 hover:text-white dark:hover:bg-blue-600 transition-all"><i
                 class="fab fa-facebook-f"></i></a>
@@ -805,27 +779,28 @@
         <!-- Contact Form -->
         <div
           class="bg-white/80 dark:bg-slate-800/80 backdrop-blur-md p-8 rounded-2xl shadow-xl border border-slate-200 dark:border-white/10">
-          <form class="space-y-4">
+          <form id="contactForm" class="space-y-4" novalidate>
             <div>
-              <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Name</label>
-              <input type="text"
+              <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1" for="contactName">Name</label>
+              <input id="contactName" name="name" type="text" required maxlength="120" autocomplete="name"
                 class="w-full bg-slate-50 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10 rounded-lg px-4 py-3 text-slate-800 dark:text-white focus:outline-none focus:border-primary transition-colors"
                 placeholder="Your name">
             </div>
             <div>
-              <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Email</label>
-              <input type="email"
+              <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1" for="contactEmail">Email</label>
+              <input id="contactEmail" name="email" type="email" required maxlength="320" autocomplete="email"
                 class="w-full bg-slate-50 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10 rounded-lg px-4 py-3 text-slate-800 dark:text-white focus:outline-none focus:border-primary transition-colors"
                 placeholder="your@email.com">
             </div>
             <div>
-              <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Message</label>
-              <textarea rows="4"
+              <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1" for="contactMessage">Message</label>
+              <textarea id="contactMessage" name="message" rows="4" required maxlength="4000"
                 class="w-full bg-slate-50 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10 rounded-lg px-4 py-3 text-slate-800 dark:text-white focus:outline-none focus:border-primary transition-colors"
                 placeholder="How can we help you?"></textarea>
             </div>
-            <button type="button"
-              class="w-full py-3 bg-gradient-to-r from-primary to-secondary text-white rounded-lg font-bold hover:shadow-lg transition-all">Send
+            <p id="contactFormMessage" class="hidden text-sm" role="status" aria-live="polite"></p>
+            <button id="contactSubmit" type="submit"
+              class="w-full py-3 bg-gradient-to-r from-primary to-secondary text-white rounded-lg font-bold hover:shadow-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed">Send
               Message</button>
           </form>
         </div>
@@ -1383,10 +1358,11 @@
         const response = await fetch('/api/stats');
         if (!response.ok) return;
         const stats = await response.json();
-        document.getElementById('statRegisteredStudents').textContent = stats.registered_students ?? 0;
-        document.getElementById('statActiveCourses').textContent = stats.active_courses ?? 0;
-        document.getElementById('statEnrollments').textContent = stats.course_enrollments ?? 0;
-        document.getElementById('statVisits').textContent = stats.visits_last_24_hours ?? 0;
+        const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+        set('statRegisteredStudents', stats.registered_students ?? 0);
+        set('statActiveCourses', stats.active_courses ?? 0);
+        set('statEnrollments', stats.course_enrollments ?? 0);
+        set('statVisits', stats.visits_last_24_hours ?? 0);
       } catch (_) {
         // The counters retain their zero values until the API is available.
       }
@@ -2040,6 +2016,43 @@
       body: JSON.stringify({ page_path: window.location.pathname }),
       keepalive: true
     }).catch(() => { }).finally(refreshLiveStats);
+
+    // Contact form: deliver messages to the academy owner's private inbox.
+    (function () {
+      const form = document.getElementById('contactForm');
+      if (!form) return;
+      const message = document.getElementById('contactFormMessage');
+      const submit = document.getElementById('contactSubmit');
+      function show(text, isError) {
+        message.textContent = text;
+        message.className = `text-sm ${isError ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400'}`;
+        message.classList.remove('hidden');
+      }
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const name = document.getElementById('contactName').value.trim();
+        const email = document.getElementById('contactEmail').value.trim();
+        const body = document.getElementById('contactMessage').value.trim();
+        if (name.length < 2) return show('Please enter your name.', true);
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return show('Please enter a valid email address.', true);
+        if (body.length < 5) return show('Please write a short message.', true);
+        submit.disabled = true;
+        const original = submit.textContent;
+        submit.textContent = 'Sending…';
+        try {
+          const response = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, email, message: body }) });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.detail || 'The message could not be sent. Please try again.');
+          form.reset();
+          show('Thank you! Your message has been sent to the academy.', false);
+        } catch (error) {
+          show(error.message || 'The message could not be sent. Please try again.', true);
+        } finally {
+          submit.disabled = false;
+          submit.textContent = original;
+        }
+      });
+    })();
   </script>
 </body>
 

@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
-from app.models import Certificate, Course, CourseProgress, Enrollment, FinancialAidRequest, PaymentHistory, StudentUser, VisitEvent
+from app.models import Certificate, ContentItem, Course, CourseProgress, Enrollment, FinancialAidRequest, PaymentHistory, Signatory, StudentUser, VisitEvent
 from app.schemas.courses import (
     CourseCreate,
     CourseStatusUpdate,
@@ -34,6 +34,8 @@ def serialize_course(course: Course) -> dict:
         "program_slug": course.program_slug,
         "title": course.title,
         "description": sanitize_course_html(course.description),
+        "category": course.category or "course",
+        "certificate_description": course.certificate_description or "",
         "status": course.status,
         "syllabus": course.syllabus or [],
         "instructor": course.instructor,
@@ -78,6 +80,41 @@ def live_stats(db: Session = Depends(get_db)) -> dict:
         "active_courses": db.scalar(select(func.count()).select_from(Course).where(Course.status == "active")) or 0,
         "course_enrollments": db.scalar(select(func.count()).select_from(Enrollment).where(Enrollment.status == "enrolled")) or 0,
         "visits_last_24_hours": db.scalar(select(func.count()).select_from(VisitEvent).where(VisitEvent.occurred_at >= since)) or 0,
+    }
+
+
+@router.get("/statistics")
+def aggregate_statistics(db: Session = Depends(get_db)) -> dict:
+    """Aggregate counts only: no participant names, lists or personal details."""
+    program_rows = db.scalars(select(Course).order_by(Course.id)).all()
+    enrollments_by_course = dict(
+        db.execute(
+            select(Enrollment.course_id, func.count(Enrollment.id))
+            .where(Enrollment.status == "enrolled")
+            .group_by(Enrollment.course_id)
+        ).all()
+    )
+    certificates_by_course = dict(
+        db.execute(select(Certificate.course_id, func.count(Certificate.id)).group_by(Certificate.course_id)).all()
+    )
+    total_enrollments = sum(enrollments_by_course.values())
+    total_certificates = sum(certificates_by_course.values())
+    total_scholarships = db.scalar(
+        select(func.count(Enrollment.id)).where(Enrollment.status == "enrolled", Enrollment.aid_amount_cents > 0)
+    ) or 0
+    return {
+        "total_programs": len(program_rows),
+        "total_enrollments": total_enrollments,
+        "total_certificates_issued": total_certificates,
+        "total_scholarship_recipients": total_scholarships,
+        "programs": [
+            {
+                "program": course.title,
+                "enrollments": int(enrollments_by_course.get(course.id, 0)),
+                "certificates_issued": int(certificates_by_course.get(course.id, 0)),
+            }
+            for course in program_rows
+        ],
     }
 
 
@@ -397,6 +434,10 @@ def admin_list_enrollments(_: object = Depends(require_admin), db: Session = Dep
             "amount_paid_cents": row.amount_paid_cents,
             "progress_percent": row.progress.progress_percent if row.progress else 0,
             "completed": bool(row.progress and row.progress.progress_percent >= 100),
+            "certificate_id": row.certificate.id if row.certificate else None,
+            "certificate_verified": bool(row.certificate.verified) if row.certificate else False,
+            "certificate_revoked": bool(getattr(row.certificate, "revoked", False)) if row.certificate else False,
+            "certificate_revocation_reason": (getattr(row.certificate, "revocation_reason", "") or "") if row.certificate else "",
             "created_at": row.created_at.isoformat(),
         }
         for row in rows
@@ -425,11 +466,19 @@ def admin_update_course_progress(
         enrollment.progress.completed_at = enrollment.progress.completed_at or datetime.now(timezone.utc)
         certificate = db.scalar(select(Certificate.id).where(Certificate.enrollment_id == enrollment.id))
         if certificate is None:
+            signers = db.scalars(select(Signatory).where(Signatory.is_default.is_(True)).order_by(Signatory.id).limit(3)).all()
+            branding = db.scalar(select(ContentItem).where(ContentItem.kind == "certificate", ContentItem.slug == "branding"))
+            description = enrollment.course.certificate_description or enrollment.course.description
             db.add(Certificate(
                 enrollment_id=enrollment.id,
                 student_id=enrollment.student_id,
                 course_id=enrollment.course_id,
                 verification_code=secrets.token_urlsafe(24),
+                category=enrollment.course.category,
+                description=description,
+                verified=enrollment.amount_paid_cents > 0,
+                signatories=[{"name": s.name, "title": s.title, "signature_url": s.signature_url, "signature_text": s.signature_text} for s in signers],
+                seal_url=(branding.payload or {}).get("seal_url", "") if branding else "",
             ))
     elif db.scalar(select(Certificate.id).where(Certificate.enrollment_id == enrollment.id)):
         raise HTTPException(status_code=409, detail="Completed courses with issued certificates cannot be moved back to incomplete")

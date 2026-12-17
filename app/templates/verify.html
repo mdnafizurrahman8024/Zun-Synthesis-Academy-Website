@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="bn">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex">
+  <title>{% if verified %}সার্টিফিকেট যাচাইকৃত{% elif revoked %}সার্টিফিকেট বাতিল{% else %}সার্টিফিকেট পাওয়া যায়নি{%
+    endif %} | Zun Synthesis Academy
+  </title>
+  <style>
+    :root {
+      --navy: #0B2545;
+      --teal: #0E7470;
+      --gold: #C98A1C;
+      --bg: #FCFBF6;
+      --panel: #FFFFFF;
+      --panel-2: #F4F1E8;
+      --text: #16202E;
+      --muted: #5A6675;
+      --line: #E2DCCB;
+      --ok: #0E7470;
+      --ok-bg: #E6F2F1;
+      --bad: #B42318;
+      --bad-bg: #FBEAE8;
+      --shadow: 0 18px 45px rgba(11, 37, 69, .10);
+    }
+
+    html.dark {
+      --bg: #0A1220;
+      --panel: #111C2E;
+      --panel-2: #16243A;
+      --text: #EAF1FA;
+      --muted: #9FB0C5;
+      --line: #243650;
+      --ok: #5FD0C8;
+      --ok-bg: #0F2C2E;
+      --bad: #FF8A80;
+      --bad-bg: #341A1A;
+      --shadow: 0 18px 45px rgba(0, 0, 0, .45);
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      margin: 0
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.65 "Noto Sans Bengali", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+      transition: background .2s ease, color .2s ease;
+    }
+
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 26px 20px 64px
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--navy);
+      font-weight: 800;
+      letter-spacing: .06em;
+      font-size: 13px
+    }
+
+    html.dark .brand {
+      color: #D9E8FF
+    }
+
+    .brand img {
+      height: 34px;
+      width: auto;
+      display: block
+    }
+
+    html.dark .brand img {
+      background: #FCFBF6;
+      border-radius: 9px;
+      padding: 3px 5px;
+      height: 40px;
+      box-sizing: border-box
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center
+    }
+
+    .controls button,
+    .controls a {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 14px;
+      cursor: pointer;
+      text-decoration: none;
+      line-height: 1.1;
+      transition: border-color .15s, background .15s;
+    }
+
+    .controls button:hover,
+    .controls a:hover {
+      border-color: var(--gold)
+    }
+
+    .hero {
+      margin: 44px 0 22px;
+      text-align: center
+    }
+
+    .hero .eyebrow {
+      color: var(--teal);
+      font-weight: 700;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      font-size: 11.5px;
+      margin: 0 0 8px
+    }
+
+    .hero h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(28px, 5vw, 42px);
+      line-height: 1.15;
+      margin: 0;
+      color: var(--navy)
+    }
+
+    html.dark .hero h1 {
+      color: #EAF1FA
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 34px 30px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 5px;
+      background: linear-gradient(90deg, var(--navy), var(--teal) 55%, var(--gold));
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 13.5px;
+      border-radius: 999px;
+      padding: 7px 14px;
+      margin-bottom: 22px
+    }
+
+    .status.ok {
+      color: var(--ok);
+      background: var(--ok-bg)
+    }
+
+    .status.bad {
+      color: var(--bad);
+      background: var(--bad-bg)
+    }
+
+    .status svg {
+      width: 16px;
+      height: 16px;
+      flex: none
+    }
+
+    .recipient {
+      text-align: center;
+      padding: 6px 0 24px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 24px
+    }
+
+    .recipient .label {
+      font-size: 12px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 6px
+    }
+
+    .recipient .name {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: clamp(28px, 5vw, 40px);
+      color: var(--navy);
+      margin: 0;
+      line-height: 1.2
+    }
+
+    html.dark .recipient .name {
+      color: #EAF1FA
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px
+    }
+
+    .field {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 16px
+    }
+
+    .field dt {
+      font-size: 11.5px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 4px
+    }
+
+    .field dd {
+      margin: 0;
+      font-weight: 700;
+      font-size: 16.5px;
+      color: var(--text);
+      word-break: break-word
+    }
+
+    .field.wide {
+      grid-column: 1/-1
+    }
+
+    .signers {
+      margin-top: 24px
+    }
+
+    .signers h2 {
+      font-size: 13px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 12px;
+      font-weight: 700
+    }
+
+    .signers ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 10px
+    }
+
+    .signers li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 11px 14px
+    }
+
+    .signers .sig {
+      height: 38px;
+      max-width: 120px;
+      object-fit: contain;
+      flex: none
+    }
+
+    .signers .cursive {
+      font-family: "Segoe Script", "Brush Script MT", cursive;
+      font-size: 20px;
+      color: var(--navy);
+      flex: none
+    }
+
+    html.dark .signers .cursive {
+      color: #D9E8FF
+    }
+
+    .signers .who strong {
+      display: block;
+      font-size: 15px
+    }
+
+    .signers .who span {
+      display: block;
+      font-size: 12.5px;
+      color: var(--muted)
+    }
+
+    .meta {
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--muted)
+    }
+
+    .meta code {
+      font-size: 12px;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 3px 8px;
+      word-break: break-all
+    }
+
+    .note {
+      margin: 22px 0 0;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted)
+    }
+
+    footer {
+      margin-top: 26px;
+      text-align: center
+    }
+
+    footer a {
+      color: var(--muted);
+      font-size: 13px;
+      text-decoration: none
+    }
+
+    footer a:hover {
+      color: var(--gold)
+    }
+
+    @media (max-width:560px) {
+      .grid {
+        grid-template-columns: 1fr
+      }
+
+      .card {
+        padding: 26px 18px;
+        border-radius: 18px
+      }
+
+      .hero {
+        margin: 30px 0 18px
+      }
+
+      .top {
+        justify-content: center
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="wrap">
+    <header class="top">
+      <a class="brand" href="/">
+        <img src="/zsa-mark.png" alt="Zun Synthesis Academy">
+        <span>ZUN SYNTHESIS ACADEMY</span>
+      </a>
+      <nav class="controls" aria-label="Display controls">
+        <button id="language" type="button" aria-label="ভাষা পরিবর্তন করুন">English</button>
+        <button id="theme" type="button" aria-label="থিম পরিবর্তন করুন" title="light"><svg viewBox="0 0 24 24"
+            width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+          </svg></button>
+      </nav>
+    </header>
+
+    {% if verified %}
+    <section class="hero">
+      <p class="eyebrow" data-bn="যাচাইকৃত সনদ" data-en="Verified credential">যাচাইকৃত সনদ</p>
+      <h1 data-bn="সার্টিফিকেট যাচাইকৃত" data-en="Certificate verified">সার্টিফিকেট যাচাইকৃত</h1>
+    </section>
+
+    <article class="card">
+      <span class="status ok">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 6 9 17l-5-5" />
+        </svg>
+        <span data-bn="এই সনদটি জুন সিন্থেসিস একাডেমি দ্বারা ইস্যু ও যাচাই করা হয়েছে"
+          data-en="This certificate was issued and verified by Zun Synthesis Academy">এই সনদটি জুন সিন্থেসিস একাডেমি
+          দ্বারা ইস্যু ও যাচাই করা হয়েছে</span>
+      </span>
+
+      <div class="recipient">
+        <p class="label" data-bn="প্রাপক" data-en="Recipient">প্রাপক</p>
+        <p class="name">{{ recipient_name }}</p>
+      </div>
+
+      <dl class="grid">
+        <div class="field wide">
+          <dt data-bn="প্রোগ্রাম / বিষয়" data-en="Program / Topic">প্রোগ্রাম / বিষয়</dt>
+          <dd>{{ program_title }}</dd>
+        </div>
+        <div class="field">
+          <dt data-bn="ধরন" data-en="Category">ধরন</dt>
+          <dd id="category" data-category="{{ category }}" data-bn="{{ category_bn }}" data-en="{{ category_en }}">{{
+            category_bn }}</dd>
+        </div>
+        <div class="field">
+          <dt data-bn="ইস্যুর তারিখ" data-en="Issue date">ইস্যুর তারিখ</dt>
+          <dd>{{ issue_date }}</dd>
+        </div>
+      </dl>
+
+      {% if signatories %}
+      <div class="signers">
+        <h2 data-bn="অনুমোদিত স্বাক্ষরকারী" data-en="Authorized signatories">অনুমোদিত স্বাক্ষরকারী</h2>
+        <ul>
+          {% for signer in signatories %}
+          <li>
+            {% if signer.signature_url %}
+            <img class="sig" src="{{ signer.signature_url }}" alt="">
+            {% elif signer.signature_text %}
+            <span class="cursive" aria-hidden="true">{{ signer.signature_text }}</span>
+            {% endif %}
+            <div class="who">
+              <strong>{{ signer.name }}</strong>
+              {% if signer.title %}<span>{{ signer.title }}</span>{% endif %}
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <div class="meta">
+        <span data-bn="ক্রেডেনশিয়াল আইডি" data-en="Credential ID">ক্রেডেনশিয়াল আইডি</span>
+        <code>{{ credential_id }}</code>
+      </div>
+    </article>
+
+    <p class="note" data-bn="গোপনীয়তার জন্য কোনো ব্যক্তিগত যোগাযোগের তথ্য এখানে দেখানো হয় না।"
+      data-en="No personal contact details are shown here, for privacy.">গোপনীয়তার জন্য কোনো ব্যক্তিগত যোগাযোগের তথ্য
+      এখানে দেখানো হয় না।</p>
+    {% else %}
+    {% if revoked %}
+    <section class="hero">
+      <p class="eyebrow" data-bn="বাতিল সনদ" data-en="Revoked credential">বাতিল সনদ</p>
+      <h1 data-bn="এই সার্টিফিকেট বাতিল করা হয়েছে" data-en="This certificate has been revoked">এই সার্টিফিকেট বাতিল করা
+        হয়েছে</h1>
+    </section>
+    <article class="card">
+      <span class="status bad">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+        <span data-bn="এই ক্রেডেনশিয়াল আর বৈধ নয়" data-en="This credential is no longer valid">এই ক্রেডেনশিয়াল আর বৈধ
+          নয়</span>
+      </span>
+      <p style="margin:0;color:var(--muted)"
+        data-bn="পরিচালনা কর্তৃপক্ষ এই সনদটি বাতিল করেছে। আরও জানতে একাডেমির সাথে যোগাযোগ করুন।"
+        data-en="This certificate was revoked by the academy administration. Contact the academy for more information.">
+        পরিচালনা কর্তৃপক্ষ এই সনদটি বাতিল করেছে। আরও জানতে একাডেমির সাথে যোগাযোগ করুন।
+      </p>
+      {% if revocation_reason %}
+      <p style="margin:12px 0 0;color:var(--muted);font-size:13.5px"><strong data-bn="কারণ"
+          data-en="Reason">কারণ</strong>: {{ revocation_reason }}</p>
+      {% endif %}
+    </article>
+    {% else %}
+    <section class="hero">
+      <p class="eyebrow" data-bn="যাচাই" data-en="Verification">যাচাই</p>
+      <h1 data-bn="সার্টিফিকেট পাওয়া যায়নি" data-en="Certificate not found">সার্টিফিকেট পাওয়া যায়নি</h1>
+    </section>
+    <article class="card">
+      <span class="status bad">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+        <span data-bn="এই ক্রেডেনশিয়াল আইডি যাচাই করা যায়নি" data-en="This credential could not be verified">এই
+          ক্রেডেনশিয়াল আইডি যাচাই করা যায়নি</span>
+      </span>
+      <p style="margin:0;color:var(--muted)"
+        data-bn="লিংকটি সঠিক কিনা যাচাই করুন, অথবা শুধুমাত্র যাচাইকৃত (পেইড) সনদের ক্রেডেনশিয়াল আইডি দিয়ে পুনরায় চেষ্টা করুন।"
+        data-en="Check that the link is correct, or try again with the credential ID of a verified (paid) certificate.">
+        লিংকটি সঠিক কিনা যাচাই করুন, অথবা শুধুমাত্র যাচাইকৃত (পেইড) সনদের ক্রেডেনশিয়াল আইডি দিয়ে পুনরায় চেষ্টা করুন।
+      </p>
+    </article>
+    {% endif %}
+    {% endif %}
+
+    <footer><a href="/" data-bn="← একাডেমির ওয়েবসাইটে ফিরুন" data-en="← Back to the academy website">← একাডেমির
+        ওয়েবসাইটে ফিরুন</a></footer>
+  </main>
+
+  <script>
+    (function () {
+      const labels = [...document.querySelectorAll('[data-bn]')];
+      const category = document.getElementById('category');
+      let language = localStorage.getItem('zsa-language') || 'bn';
+      function setLanguage(value) {
+        language = value;
+        localStorage.setItem('zsa-language', value);
+        document.documentElement.lang = value;
+        labels.forEach(el => { el.textContent = el.dataset[value]; });
+        if (category) category.textContent = category.dataset[value];
+        document.getElementById('language').textContent = value === 'bn' ? 'English' : 'বাংলা';
+        document.title = value === 'bn' ? 'সার্টিফিকেট যাচাই | Zun Synthesis Academy' : 'Certificate verification | Zun Synthesis Academy';
+      }
+      document.getElementById('language').addEventListener('click', () => setLanguage(language === 'bn' ? 'en' : 'bn'));
+
+      const states = ['light', 'dark', 'system'];
+      let theme = localStorage.getItem('zsa-theme') || 'light';
+      if (!states.includes(theme)) theme = 'light';
+      const themeButton = document.getElementById('theme');
+      const themeIcons = {
+        light: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+        dark: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>',
+        system: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>'
+      };
+      function applyTheme() {
+        const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
+        themeButton.innerHTML = themeIcons[theme];
+        themeButton.title = theme;
+      }
+      themeButton.addEventListener('click', () => {
+        theme = states[(states.indexOf(theme) + 1) % states.length];
+        localStorage.setItem('zsa-theme', theme);
+        applyTheme();
+      });
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (theme === 'system') applyTheme(); });
+
+      setLanguage(language);
+      applyTheme();
+    })();
+  </script>
+</body>
+
+</html>

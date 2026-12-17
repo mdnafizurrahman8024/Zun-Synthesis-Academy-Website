@@ -15,6 +15,8 @@ class Course(Base):
     program_slug: Mapped[str] = mapped_column(String(100), index=True)
     title: Mapped[str] = mapped_column(String(200))
     description: Mapped[str] = mapped_column(Text, default="")
+    category: Mapped[str] = mapped_column(String(20), default="course")
+    certificate_description: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String(20), default="upcoming", index=True)
     syllabus: Mapped[list] = mapped_column(JSON, default=list)
     instructor: Mapped[str] = mapped_column(String(160), default="")

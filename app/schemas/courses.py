@@ -3,6 +3,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 CourseStatus = Literal["upcoming", "active", "closed"]
+ProgramCategory = Literal["course", "training", "seminar", "workshop", "internship"]
 
 
 class CourseCreate(BaseModel):
@@ -10,6 +11,8 @@ class CourseCreate(BaseModel):
     program_slug: str = Field(min_length=1, max_length=100)
     title: str = Field(min_length=2, max_length=200)
     description: str = Field(default="", max_length=100000)
+    category: ProgramCategory = "course"
+    certificate_description: str = Field(default="", max_length=1000)
     status: CourseStatus = "upcoming"
     syllabus: list[str] = Field(default_factory=list, max_length=100)
     instructor: str = Field(default="", max_length=160)
@@ -24,6 +27,8 @@ class CourseUpdate(BaseModel):
     program_slug: str | None = Field(default=None, min_length=1, max_length=100)
     title: str | None = Field(default=None, min_length=2, max_length=200)
     description: str | None = Field(default=None, max_length=100000)
+    category: ProgramCategory | None = None
+    certificate_description: str | None = Field(default=None, max_length=1000)
     status: CourseStatus | None = None
     syllabus: list[str] | None = Field(default=None, max_length=100)
     instructor: str | None = Field(default=None, max_length=160)

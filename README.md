@@ -346,6 +346,55 @@ prices are separately available in course responses.
 | `ALLOWED_HOSTS` | `*` | Comma-separated hostnames → enables `TrustedHostMiddleware` |
 | `FORCE_HTTPS` | `false` | `true` → enables `HTTPSRedirectMiddleware` |
 | `JWT_EXPIRE_MINUTES` | `30` | Token lifetime |
+| `CHROMIUM_PATH` | *(auto-detected)* | Path to a Chrome/Chromium/Edge executable used to rasterise certificate SVG to PNG/PDF |
+| `BACKUP_DIR` | `backups/` | Where automatic pre-migration SQLite backups are written |
+| `CONTACT_RECIPIENT_EMAIL` | `mdnafizurrahman8024@gmail.com` | Private inbox that receives contact-form messages (never shown to visitors) |
+| `SMTP_HOST` / `SMTP_PORT` | *(unset)* / `587` | SMTP server for the contact form (e.g. `smtp.gmail.com`) |
+| `SMTP_USERNAME` / `SMTP_PASSWORD` | *(unset)* | SMTP login (for Gmail use an App Password) |
+| `SMTP_FROM_EMAIL` | `SMTP_USERNAME` | From header on outgoing contact emails |
+| `SMTP_USE_TLS` | `true` | STARTTLS on the SMTP connection |
+| `CONTACT_INBOX_FILE` | `contact_inbox.txt` | Local fallback inbox file used when SMTP is not configured |
+
+### ✉️ Contact form
+
+The public contact form (`#contactForm`) posts to `POST /api/contact` with `{ name, email, message }`.
+The visitor never sees the owner's address: the recipient is configured server-side via
+`CONTACT_RECIPIENT_EMAIL` (default `mdnafizurrahman8024@gmail.com`). When SMTP is configured the
+message is emailed there; otherwise it is appended to `CONTACT_INBOX_FILE` so nothing is lost. The
+endpoint validates input, escapes HTML in the email body, and throttles repeated submissions per IP.
+
+### 🧾 Certificates, verification & statistics
+
+- **Master template** — landscape A4 SVG (`1600×1131`) with the DNA double-helix border,
+academy logo, optional 0–3 partner logos (top-left), dynamic title/name/program/description,
+1–3 signatures (PNG, cursive text or name fallback) and an optional seal (`mix-blend-mode: multiply`).
+- **Paid vs. free** — paid/verified certificates show **CREDENTIAL ID + ISSUE DATE** and a scannable QR
+code to `/verify/<credential_id>`. Free/unverified certificates omit the credential ID and QR block
+and show only the issue date.
+- **Formats** — `/api/admin/certificates/{id}/preview?format=svg|png|pdf` and
+`/api/students/me/certificates/{id}/download?format=svg|png|pdf`. PNG/PDF rendering prefers
+headless Chrome/Edge (auto-detected, or set `CHROMIUM_PATH`) and falls back to CairoSVG.
+- **Revocation** — `POST /api/admin/certificates/{id}/revoke` with `{ "revoke": true, "reason": "..." }`
+(and `revoke: false` to restore). A revoked certificate stops verifying (404 with a distinct "revoked"
+message), is watermarked on render, and is excluded from the student's verify link.
+- **Verification** — `/verify/<credential_id>` shows only recipient name, category, program title,
+issue date and signatories; no email, phone or other personal contact details are ever exposed.
+- **Aggregate statistics** — `GET /api/statistics` and `/statistics` show counts only (total programs,
+total/per-program enrollments, total/per-program certificates, total scholarship/fee-waiver
+recipients) — no participant names or records.
+- **Home aggregate strip** — the landing page has a glassmorphic "Aggregate impact" strip below the
+hero that fetches `/api/statistics` and shows only the four numeric totals (Total Programs, Total
+Enrollments, Total Certificates Issued, Scholarship/Fee-Waiver Recipients). It is Bengali-default
+with an English toggle in the navbar and follows the shared light/dark/system theme.
+- **Admin breakdown & batch issuance** — the admin dashboard has a **Certificates & Program
+Breakdown** section showing per-program enrollments, issued/verified/revoked certificates and
+scholarships (`GET /api/admin/certificate-breakdown`, admin only) plus an **offline/seminar batch
+issuance** form (`POST /api/admin/certificates/batch-issue` with `course_id`, `attendees`
+(`name`, optional `email`), optional `signatory_ids`, and `verified`). Batch results expose
+SVG/PNG/PDF preview links; attendees without an email get a private placeholder account.
+- **Safe migrations & backups** — on startup `init_db()` copies an existing SQLite database to
+`BACKUP_DIR` before applying additive column migrations. For a manual backup, copy `academy.db`
+(or use `python -c "from app.database import backup_sqlite_database; print(backup_sqlite_database('manual'))"`).
 
 ### 🔒 Production checklist
 
@@ -358,8 +407,11 @@ For a public deployment:
 4. Set `MEDIA_UPLOAD_DIR` to **persistent storage**.
 5. Set `FORCE_HTTPS=true` when the app directly receives HTTPS **or** your reverse proxy forwards the
    original HTTPS scheme correctly.
-6. **Terminate TLS at the edge**, restrict database access, and keep the JWT secret and database
+6. Set `CHROMIUM_PATH` (or ensure Chrome/Chromium/Edge is installed) so certificate PNG/PDF
+   rendering works in production.
+7. **Terminate TLS at the edge**, restrict database access, and keep the JWT secret and database
    credentials in the hosting provider's **secret manager**.
+8. Back up the database before upgrades (`BACKUP_DIR`, or `backup_sqlite_database()`).
 
 > 🌐 The API is **same-origin** with the site and does **not** enable permissive cross-origin access.
 
@@ -420,7 +472,7 @@ University of Rajshahi, Rajshahi-6205, Bangladesh
 <br/>
 
 [![CV](https://img.shields.io/badge/📄_Curriculum_Vitae-View-1B4D8C?style=for-the-badge&logo=googledrive&logoColor=white)](https://drive.google.com/file/d/106-eTtiqsvXZ9PIY_shcyWJX9kR66uq9/view?usp=drive_link)
-[![Portfolio](https://img.shields.io/badge/🌐_Portfolio-Explore-5AA9E6?style=for-the-badge&logo=googlechrome&logoColor=white)](https://sites.google.com/view/md-nafizur-rahman/home)
+[![Portfolio](https://img.shields.io/badge/🌐_Portfolio-Explore-5AA9E6?style=for-the-badge&logo=githubpages&logoColor=white)](https://mdnafizurrahman8024.github.io/)
 [![Facebook](https://img.shields.io/badge/Facebook-mdnafizurrahman8024-1877F2?style=for-the-badge&logo=facebook&logoColor=white)](https://www.facebook.com/mdnafizurrahman8024/)
 
 <br/>

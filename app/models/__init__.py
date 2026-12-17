@@ -9,5 +9,6 @@ from app.models.financial_aid import FinancialAidRequest
 from app.models.payment import PaymentHistory
 from app.models.profile import UserProfile
 from app.models.student import StudentUser
+from app.models.signatory import Signatory
 
-__all__ = ["AdminUser", "Certificate", "ContentItem", "Course", "CourseProgress", "Enrollment", "FinancialAidRequest", "PaymentHistory", "StudentUser", "UserProfile", "VisitEvent"]
+__all__ = ["AdminUser", "Certificate", "ContentItem", "Course", "CourseProgress", "Enrollment", "FinancialAidRequest", "PaymentHistory", "Signatory", "StudentUser", "UserProfile", "VisitEvent"]
