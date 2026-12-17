@@ -6,6 +6,42 @@ import secrets
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
+def _load_dotenv(path: Path) -> None:
+    """Load ``KEY=VALUE`` lines from a .env file (zero-dependency).
+
+    Existing process environment variables always win, so hosting-provider
+    config overrides the file. Quoted values are unquoted and ``#`` comments
+    (whole-line or trailing after whitespace) are ignored.
+    """
+    if not path.is_file():
+        return
+    try:
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+    except OSError:
+        return
+    for raw in lines:
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[len("export "):].strip()
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if not key:
+            continue
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+            value = value[1:-1]
+        elif " #" in value:
+            value = value.split(" #", 1)[0].rstrip()
+        os.environ.setdefault(key, value)
+
+
+_load_dotenv(PROJECT_ROOT / ".env")
+
+
 class Settings:
     app_name = "Zun Synthesis Academy"
     templates_dir = PROJECT_ROOT / "app" / "templates"
