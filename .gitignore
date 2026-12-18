@@ -2,7 +2,10 @@
 __pycache__/
 *.py[cod]
 .env
+.env.*
+!.env.example
 *.db
 *.sqlite3
 backups/
 contact_inbox.txt
+app/static/uploads/

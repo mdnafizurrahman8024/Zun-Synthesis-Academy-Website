@@ -20,6 +20,7 @@ Environment variables (all optional except SMTP credentials in production):
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from email import policy
 from email.message import EmailMessage
 from email.utils import formataddr
 from html import escape
@@ -28,7 +29,19 @@ from pathlib import Path
 import smtplib
 
 
+# Serialize with SMTP policy so every line ends in CRLF (RFC 5322). Without
+# this, Python's default policy emits bare LF line endings and Gmail/Outlook
+# can flag or reject the message (the red "malformed" warning).
+_MAIL_POLICY = policy.SMTP
+
+
 def _env(name: str, default: str = "") -> str:
+    # Importing ``app.settings`` loads the project-root .env file as a side
+    # effect. Do it here (lazily, inside ``_env``) so the mailer sees SMTP
+    # credentials even when it is imported/run before anything else touched
+    # the settings module.
+    import app.settings  # noqa: F401
+
     return (os.getenv(name) or default).strip()
 
 
@@ -43,16 +56,17 @@ def smtp_configured() -> bool:
 def _build_message(name: str, email: str, message: str, ip_hint: str = "") -> EmailMessage:
     recipient = contact_recipient()
     sender = _env("SMTP_FROM_EMAIL") or _env("SMTP_USERNAME") or recipient
-    mail = EmailMessage()
+    mail = EmailMessage(policy=_MAIL_POLICY)
     mail["Subject"] = f"[Zun Synthesis Academy] Contact message from {name}"
     mail["From"] = formataddr(("Zun Synthesis Academy Website", sender))
     mail["To"] = recipient
     mail["Reply-To"] = formataddr((name, email))
+    received = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     plain = (
         "New message from the Zun Synthesis Academy website contact form.\n\n"
         f"Name: {name}\n"
         f"Email: {email}\n"
-        f"Received: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}\n"
+        f"Received: {received}\n"
         + (f"Source: {ip_hint}\n" if ip_hint else "")
         + f"\nMessage:\n{message}\n"
     )
@@ -62,7 +76,7 @@ def _build_message(name: str, email: str, message: str, ip_hint: str = "") -> Em
         "<h2 style=\"color:#0E7470\">New website contact message</h2>"
         f"<p><strong>Name:</strong> {escape(name)}<br>"
         f"<strong>Email:</strong> {escape(email)}<br>"
-        f"<strong>Received:</strong> {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}</p>"
+        f"<strong>Received:</strong> {received}</p>"
         f"<div style=\"white-space:pre-wrap;border-left:4px solid #C98A1C;padding-left:12px\">{escape(message)}</div>"
         "</body></html>",
         subtype="html",
