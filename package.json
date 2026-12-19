@@ -5,5 +5,8 @@
   "scripts": {
     "dev": "node start-server.js",
     "start": "node start-server.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.1"
   }
 }
