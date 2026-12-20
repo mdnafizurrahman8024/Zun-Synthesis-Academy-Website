@@ -1,14 +1,12 @@
 <!doctype html>
-<html lang="bn">
+<html lang="en">
 
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="robots" content="noindex">
-  <title>{% if verified %}সার্টিফিকেট যাচাইকৃত{% elif revoked %}সার্টিফিকেট বাতিল{% else %}সার্টিফিকেট পাওয়া যায়নি{%
-    endif %} | Zun Synthesis Academy
-  </title>
+  <title>{% if verified %}Certificate verified{% elif revoked %}Certificate revoked{% else %}Certificate not found{% endif %} | Zun Synthesis Academy</title>
   <style>
     :root {
       --navy: #0B2545;
@@ -54,7 +52,7 @@
       min-height: 100vh;
       background: var(--bg);
       color: var(--text);
-      font: 16px/1.65 "Noto Sans Bengali", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+      font: 16px/1.65 Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
       transition: background .2s ease, color .2s ease;
     }
 
@@ -393,8 +391,7 @@
         <span>ZUN SYNTHESIS ACADEMY</span>
       </a>
       <nav class="controls" aria-label="Display controls">
-        <button id="language" type="button" aria-label="ভাষা পরিবর্তন করুন">English</button>
-        <button id="theme" type="button" aria-label="থিম পরিবর্তন করুন" title="light"><svg viewBox="0 0 24 24"
+        <button id="theme" type="button" aria-label="Change theme" title="light"><svg viewBox="0 0 24 24"
             width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
             stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="4" />
@@ -406,8 +403,8 @@
 
     {% if verified %}
     <section class="hero">
-      <p class="eyebrow" data-bn="যাচাইকৃত সনদ" data-en="Verified credential">যাচাইকৃত সনদ</p>
-      <h1 data-bn="সার্টিফিকেট যাচাইকৃত" data-en="Certificate verified">সার্টিফিকেট যাচাইকৃত</h1>
+      <p class="eyebrow">Verified credential</p>
+      <h1>Certificate verified</h1>
     </section>
 
     <article class="card">
@@ -416,35 +413,32 @@
           stroke-linejoin="round" aria-hidden="true">
           <path d="M20 6 9 17l-5-5" />
         </svg>
-        <span data-bn="এই সনদটি জুন সিন্থেসিস একাডেমি দ্বারা ইস্যু ও যাচাই করা হয়েছে"
-          data-en="This certificate was issued and verified by Zun Synthesis Academy">এই সনদটি জুন সিন্থেসিস একাডেমি
-          দ্বারা ইস্যু ও যাচাই করা হয়েছে</span>
+        <span>This certificate was issued and verified by Zun Synthesis Academy</span>
       </span>
 
       <div class="recipient">
-        <p class="label" data-bn="প্রাপক" data-en="Recipient">প্রাপক</p>
+        <p class="label">Recipient</p>
         <p class="name">{{ recipient_name }}</p>
       </div>
 
       <dl class="grid">
         <div class="field wide">
-          <dt data-bn="প্রোগ্রাম / বিষয়" data-en="Program / Topic">প্রোগ্রাম / বিষয়</dt>
+          <dt>Program / Topic</dt>
           <dd>{{ program_title }}</dd>
         </div>
         <div class="field">
-          <dt data-bn="ধরন" data-en="Category">ধরন</dt>
-          <dd id="category" data-category="{{ category }}" data-bn="{{ category_bn }}" data-en="{{ category_en }}">{{
-            category_bn }}</dd>
+          <dt>Category</dt>
+          <dd id="category" data-category="{{ category }}">{{ category_en }}</dd>
         </div>
         <div class="field">
-          <dt data-bn="ইস্যুর তারিখ" data-en="Issue date">ইস্যুর তারিখ</dt>
+          <dt>Issue date</dt>
           <dd>{{ issue_date }}</dd>
         </div>
       </dl>
 
       {% if signatories %}
       <div class="signers">
-        <h2 data-bn="অনুমোদিত স্বাক্ষরকারী" data-en="Authorized signatories">অনুমোদিত স্বাক্ষরকারী</h2>
+        <h2>Authorized signatories</h2>
         <ul>
           {% for signer in signatories %}
           <li>
@@ -464,20 +458,17 @@
       {% endif %}
 
       <div class="meta">
-        <span data-bn="ক্রেডেনশিয়াল আইডি" data-en="Credential ID">ক্রেডেনশিয়াল আইডি</span>
+        <span>Credential ID</span>
         <code>{{ credential_id }}</code>
       </div>
     </article>
 
-    <p class="note" data-bn="গোপনীয়তার জন্য কোনো ব্যক্তিগত যোগাযোগের তথ্য এখানে দেখানো হয় না।"
-      data-en="No personal contact details are shown here, for privacy.">গোপনীয়তার জন্য কোনো ব্যক্তিগত যোগাযোগের তথ্য
-      এখানে দেখানো হয় না।</p>
+    <p class="note">No personal contact details are shown here, for privacy.</p>
     {% else %}
     {% if revoked %}
     <section class="hero">
-      <p class="eyebrow" data-bn="বাতিল সনদ" data-en="Revoked credential">বাতিল সনদ</p>
-      <h1 data-bn="এই সার্টিফিকেট বাতিল করা হয়েছে" data-en="This certificate has been revoked">এই সার্টিফিকেট বাতিল করা
-        হয়েছে</h1>
+      <p class="eyebrow">Revoked credential</p>
+      <h1>This certificate has been revoked</h1>
     </section>
     <article class="card">
       <span class="status bad">
@@ -485,23 +476,17 @@
           stroke-linejoin="round" aria-hidden="true">
           <path d="M18 6 6 18M6 6l12 12" />
         </svg>
-        <span data-bn="এই ক্রেডেনশিয়াল আর বৈধ নয়" data-en="This credential is no longer valid">এই ক্রেডেনশিয়াল আর বৈধ
-          নয়</span>
+        <span>This credential is no longer valid</span>
       </span>
-      <p style="margin:0;color:var(--muted)"
-        data-bn="পরিচালনা কর্তৃপক্ষ এই সনদটি বাতিল করেছে। আরও জানতে একাডেমির সাথে যোগাযোগ করুন।"
-        data-en="This certificate was revoked by the academy administration. Contact the academy for more information.">
-        পরিচালনা কর্তৃপক্ষ এই সনদটি বাতিল করেছে। আরও জানতে একাডেমির সাথে যোগাযোগ করুন।
-      </p>
+      <p style="margin:0;color:var(--muted)">This certificate was revoked by the academy administration. Contact the academy for more information.</p>
       {% if revocation_reason %}
-      <p style="margin:12px 0 0;color:var(--muted);font-size:13.5px"><strong data-bn="কারণ"
-          data-en="Reason">কারণ</strong>: {{ revocation_reason }}</p>
+      <p style="margin:12px 0 0;color:var(--muted);font-size:13.5px"><strong>Reason</strong>: {{ revocation_reason }}</p>
       {% endif %}
     </article>
     {% else %}
     <section class="hero">
-      <p class="eyebrow" data-bn="যাচাই" data-en="Verification">যাচাই</p>
-      <h1 data-bn="সার্টিফিকেট পাওয়া যায়নি" data-en="Certificate not found">সার্টিফিকেট পাওয়া যায়নি</h1>
+      <p class="eyebrow">Verification</p>
+      <h1>Certificate not found</h1>
     </section>
     <article class="card">
       <span class="status bad">
@@ -509,38 +494,18 @@
           stroke-linejoin="round" aria-hidden="true">
           <path d="M18 6 6 18M6 6l12 12" />
         </svg>
-        <span data-bn="এই ক্রেডেনশিয়াল আইডি যাচাই করা যায়নি" data-en="This credential could not be verified">এই
-          ক্রেডেনশিয়াল আইডি যাচাই করা যায়নি</span>
+        <span>This credential could not be verified</span>
       </span>
-      <p style="margin:0;color:var(--muted)"
-        data-bn="লিংকটি সঠিক কিনা যাচাই করুন, অথবা শুধুমাত্র যাচাইকৃত (পেইড) সনদের ক্রেডেনশিয়াল আইডি দিয়ে পুনরায় চেষ্টা করুন।"
-        data-en="Check that the link is correct, or try again with the credential ID of a verified (paid) certificate.">
-        লিংকটি সঠিক কিনা যাচাই করুন, অথবা শুধুমাত্র যাচাইকৃত (পেইড) সনদের ক্রেডেনশিয়াল আইডি দিয়ে পুনরায় চেষ্টা করুন।
-      </p>
+      <p style="margin:0;color:var(--muted)">Check that the link is correct, or try again with the credential ID of a verified (paid) certificate.</p>
     </article>
     {% endif %}
     {% endif %}
 
-    <footer><a href="/" data-bn="← একাডেমির ওয়েবসাইটে ফিরুন" data-en="← Back to the academy website">← একাডেমির
-        ওয়েবসাইটে ফিরুন</a></footer>
+    <footer><a href="/">← Back to the academy website</a></footer>
   </main>
 
   <script>
     (function () {
-      const labels = [...document.querySelectorAll('[data-bn]')];
-      const category = document.getElementById('category');
-      let language = localStorage.getItem('zsa-language') || 'bn';
-      function setLanguage(value) {
-        language = value;
-        localStorage.setItem('zsa-language', value);
-        document.documentElement.lang = value;
-        labels.forEach(el => { el.textContent = el.dataset[value]; });
-        if (category) category.textContent = category.dataset[value];
-        document.getElementById('language').textContent = value === 'bn' ? 'English' : 'বাংলা';
-        document.title = value === 'bn' ? 'সার্টিফিকেট যাচাই | Zun Synthesis Academy' : 'Certificate verification | Zun Synthesis Academy';
-      }
-      document.getElementById('language').addEventListener('click', () => setLanguage(language === 'bn' ? 'en' : 'bn'));
-
       const states = ['light', 'dark', 'system'];
       let theme = localStorage.getItem('zsa-theme') || 'light';
       if (!states.includes(theme)) theme = 'light';
@@ -563,7 +528,6 @@
       });
       matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (theme === 'system') applyTheme(); });
 
-      setLanguage(language);
       applyTheme();
     })();
   </script>

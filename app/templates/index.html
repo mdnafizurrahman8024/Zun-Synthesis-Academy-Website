@@ -187,11 +187,7 @@
           <i class="fas fa-sun text-xl text-amber-500" id="themeIcon"></i>
         </button>
 
-        <!-- Language Toggle (Bengali default / English) -->
-        <button id="languageToggle" type="button" aria-label="Switch language" title="Switch language"
-          class="px-3 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-sm font-semibold hover:border-primary transition-colors">
-          English
-        </button>
+
 
         <!-- Learner Account Actions -->
         <button id="joinNavButton" onclick="toggleJoinModal()"
@@ -406,34 +402,34 @@
   </section>
 
   <!-- Aggregate Impact Strip (numbers only, privacy-safe) -->
-  <section class="impact-strip" id="impact" aria-label="Academy impact numbers" data-bn="একাডেমির প্রভাব" data-en="Academy impact">
+  <section class="impact-strip" id="impact" aria-label="Academy impact numbers">
     <div class="impact-head">
       <div>
-        <p class="impact-kicker" data-bn="সমষ্টিগত প্রভাব" data-en="Aggregate impact">সমষ্টিগত প্রভাব</p>
-        <h2 class="impact-title" data-bn="সংখ্যায় জুন সিন্থেসিস একাডেমি" data-en="Zun Synthesis Academy in numbers">সংখ্যায় জুন সিন্থেসিস একাডেমি</h2>
+        <p class="impact-kicker">AGGREGATE IMPACT</p>
+        <h2 class="impact-title">Zun Synthesis Academy in Numbers</h2>
       </div>
-      <p class="impact-privacy"><i class="fas fa-shield-halved" aria-hidden="true"></i><span data-bn="শুধু সমষ্টিগত সংখ্যা — কোনো ব্যক্তিগত তথ্য নয়" data-en="Aggregate numbers only — no personal data">শুধু সমষ্টিগত সংখ্যা — কোনো ব্যক্তিগত তথ্য নয়</span></p>
+      <p class="impact-privacy"><i class="fas fa-shield-halved" aria-hidden="true"></i><span>Aggregate figures only — no personal data</span></p>
     </div>
     <div class="impact-grid" id="impactGrid">
       <article class="impact-card">
         <span class="impact-icon"><i class="fas fa-layer-group" aria-hidden="true"></i></span>
         <p class="impact-value" id="impactPrograms" data-stat="total_programs"><span class="impact-skeleton" aria-hidden="true"></span></p>
-        <p class="impact-label" data-bn="মোট প্রোগ্রাম" data-en="Total Programs">মোট প্রোগ্রাম</p>
+        <p class="impact-label">Total Programs</p>
       </article>
       <article class="impact-card">
         <span class="impact-icon"><i class="fas fa-user-graduate" aria-hidden="true"></i></span>
         <p class="impact-value" id="impactEnrollments" data-stat="total_enrollments"><span class="impact-skeleton" aria-hidden="true"></span></p>
-        <p class="impact-label" data-bn="মোট ভর্তি" data-en="Total Enrollments">মোট ভর্তি</p>
+        <p class="impact-label">Total Enrollments</p>
       </article>
       <article class="impact-card">
         <span class="impact-icon"><i class="fas fa-certificate" aria-hidden="true"></i></span>
         <p class="impact-value" id="impactCertificates" data-stat="total_certificates_issued"><span class="impact-skeleton" aria-hidden="true"></span></p>
-        <p class="impact-label" data-bn="ইস্যু করা সার্টিফিকেট" data-en="Total Certificates Issued">ইস্যু করা সার্টিফিকেট</p>
+        <p class="impact-label">Certificates Issued</p>
       </article>
       <article class="impact-card">
         <span class="impact-icon"><i class="fas fa-hand-holding-heart" aria-hidden="true"></i></span>
         <p class="impact-value" id="impactScholarships" data-stat="total_scholarship_recipients"><span class="impact-skeleton" aria-hidden="true"></span></p>
-        <p class="impact-label" data-bn="বৃত্তি / ফি মওকুফ প্রাপক" data-en="Scholarship / Fee-Waiver Recipients">বৃত্তি / ফি মওকুফ প্রাপক</p>
+        <p class="impact-label">Scholarship / Fee Waiver Recipients</p>
       </article>
     </div>
   </section>
@@ -1011,27 +1007,8 @@
     refreshLiveStats();
     window.setInterval(refreshLiveStats, 30000);
 
-    // Aggregate impact strip (numbers only, privacy-safe) — Bengali default with English toggle.
+    // Aggregate impact strip (numbers only, privacy-safe).
     (function () {
-      const impactLabels = [...document.querySelectorAll('#impact [data-bn]')];
-      const languageToggle = document.getElementById('languageToggle');
-      let language = localStorage.getItem('zsa-language') === 'en' ? 'en' : 'bn';
-      function applyLanguage(value) {
-        language = value === 'en' ? 'en' : 'bn';
-        localStorage.setItem('zsa-language', language);
-        impactLabels.forEach(el => { el.textContent = el.dataset[language]; });
-        const impact = document.getElementById('impact');
-        if (impact) impact.setAttribute('aria-label', impact.dataset[language]);
-        if (languageToggle) {
-          languageToggle.textContent = language === 'bn' ? 'English' : 'বাংলা';
-          languageToggle.setAttribute('aria-label', language === 'bn' ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন');
-        }
-      }
-      if (languageToggle) {
-        languageToggle.addEventListener('click', () => applyLanguage(language === 'bn' ? 'en' : 'bn'));
-      }
-      applyLanguage(language);
-
       async function refreshImpact() {
         try {
           const response = await fetch('/api/statistics');

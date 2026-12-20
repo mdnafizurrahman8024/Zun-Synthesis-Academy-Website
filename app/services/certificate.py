@@ -48,14 +48,6 @@ CATEGORY_LABELS = {
     "internship": "INTERNSHIP",
 }
 
-CATEGORY_BENGALI = {
-    "course": "কোর্স",
-    "training": "প্রশিক্ষণ",
-    "seminar": "সেমিনার",
-    "workshop": "কর্মশালা",
-    "internship": "ইন্টার্নশিপ",
-}
-
 # Title / intro / body copy per program category. The central block adapts
 # its wording to the program category rather than hardcoding "course".
 CATEGORY_COPY = {

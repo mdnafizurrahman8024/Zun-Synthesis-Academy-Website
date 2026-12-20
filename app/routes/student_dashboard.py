@@ -10,7 +10,7 @@ from app.database import get_db
 from app.models import Certificate, ContentItem, Enrollment, FinancialAidRequest, PaymentHistory, StudentUser, UserProfile
 from app.schemas.courses import UserProfileUpdate
 from app.security import require_student
-from app.services.certificate import CATEGORY_BENGALI, CATEGORY_LABELS, render_certificate
+from app.services.certificate import CATEGORY_LABELS, render_certificate
 from app.settings import settings
 
 router = APIRouter(prefix="/api/students/me", tags=["student dashboard"])
@@ -219,7 +219,6 @@ def verify_certificate(verification_code: str, request: Request, db: Session = D
             "recipient_name": certificate.student.full_name if certificate.student else "",
             "program_title": certificate.course.title if certificate.course else "",
             "category": category,
-            "category_bn": CATEGORY_BENGALI.get(category, category.title()),
             "category_en": (CATEGORY_LABELS.get(category, category) or category).title(),
             "issue_date": certificate.issued_at.strftime("%d %B %Y") if certificate.issued_at else "",
             "signatories": signatories[:3],

@@ -399,8 +399,8 @@ total/per-program enrollments, total/per-program certificates, total scholarship
 recipients) — no participant names or records.
 - **Home aggregate strip** — the landing page has a glassmorphic "Aggregate impact" strip below the
 hero that fetches `/api/statistics` and shows only the four numeric totals (Total Programs, Total
-Enrollments, Total Certificates Issued, Scholarship/Fee-Waiver Recipients). It is Bengali-default
-with an English toggle in the navbar and follows the shared light/dark/system theme.
+Enrollments, Total Certificates Issued, Scholarship/Fee-Waiver Recipients). The interface is
+English-only and follows the shared light/dark/system theme.
 - **Admin breakdown & batch issuance** — the admin dashboard has a **Certificates & Program
 Breakdown** section showing per-program enrollments, issued/verified/revoked certificates and
 scholarships (`GET /api/admin/certificate-breakdown`, admin only) plus an **offline/seminar batch
