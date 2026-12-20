@@ -291,7 +291,7 @@
     var user = currentSession.user;
     var res = await client
       .from('profiles')
-      .select('id, full_name, email, phone, institution, role, avatar_url, updated_at')
+      .select('id, full_name, email, phone, institution, role, avatar_url, receive_launch_emails, updated_at')
       .eq('id', user.id)
       .maybeSingle();
 
@@ -304,6 +304,7 @@
       institution: '',
       role: 'student',
       avatar_url: '',
+      receive_launch_emails: true,
     };
     return currentProfile;
   }
@@ -409,6 +410,13 @@
       '<label for="profileInstitution" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Institution / Organization</label>' +
       '<input id="profileInstitution" name="institution" type="text" maxlength="160" placeholder="e.g. University of Rajshahi" class="w-full rounded-xl px-4 py-2.5 bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/40">' +
       '</div>' +
+      '<div class="md:col-span-2 pt-2 border-t border-slate-200/80 dark:border-white/10">' +
+      '<label class="flex items-start gap-3 cursor-pointer">' +
+      '<input id="profileLaunchEmails" type="checkbox" class="mt-1 rounded border-slate-300 text-primary focus:ring-primary">' +
+      '<span><span class="block text-sm font-medium text-slate-800 dark:text-slate-100">Receive new program &amp; workshop launch emails</span>' +
+      '<span class="block text-xs text-slate-500 dark:text-slate-400">Get notified when Zun Synthesis Academy opens new free workshops, courses, or scholarship cohorts.</span></span>' +
+      '</label>' +
+      '</div>' +
       '<div class="md:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-2">' +
       '<div class="flex items-center gap-3">' +
       '<button id="profileSaveBtn" type="submit" class="px-6 py-2.5 rounded-full bg-gradient-to-r from-primary to-secondary text-white text-sm font-semibold shadow-sm hover:opacity-95 transition-opacity">Save Changes</button>' +
@@ -423,6 +431,7 @@
     $('profileEmail').value = (currentSession && currentSession.user && currentSession.user.email) || profile.email || '';
     $('profilePhone').value = profile.phone || '';
     $('profileInstitution').value = profile.institution || '';
+    $('profileLaunchEmails').checked = profile.receive_launch_emails !== false;
 
     $('dashboardLogoutBtn').addEventListener('click', handleSignOut);
     $('zsaProfileForm').addEventListener('submit', async function (event) {
@@ -433,6 +442,7 @@
         full_name: $('profileFullName').value.trim(),
         phone: $('profilePhone').value.trim(),
         institution: $('profileInstitution').value.trim(),
+        receive_launch_emails: $('profileLaunchEmails').checked,
       };
       if (updates.full_name.length < 2) {
         status.textContent = 'Full name must be at least 2 characters.';
@@ -448,7 +458,7 @@
           .from('profiles')
           .update(updates)
           .eq('id', currentSession.user.id)
-          .select('id, full_name, email, phone, institution, role, avatar_url, updated_at')
+          .select('id, full_name, email, phone, institution, role, avatar_url, receive_launch_emails, updated_at')
           .single();
         if (res.error) throw res.error;
         currentProfile = res.data;
@@ -521,6 +531,127 @@
     }
   }
 
+  async function renderEnrollmentsTab(panel) {
+    panel.innerHTML = '<div class="lg:col-span-2 bg-white/80 dark:bg-slate-800/70 rounded-3xl border border-slate-200 dark:border-white/10 p-8 text-center text-slate-500">Loading your enrollments…</div>';
+    try {
+      var list = global.ZSA && global.ZSA.checkout ? await global.ZSA.checkout.getMyEnrollments() : [];
+      panel.innerHTML = '';
+      if (!list.length) {
+        panel.innerHTML =
+          '<div class="lg:col-span-2 bg-white/80 dark:bg-slate-800/70 backdrop-blur-xl rounded-3xl border border-dashed border-slate-300 dark:border-white/15 p-8 text-center">' +
+          '<p class="text-slate-700 dark:text-slate-200 font-semibold">No program enrollments yet.</p>' +
+          '<p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Enroll in any free or paid program from the Programs section to track your status here.</p>' +
+          '<a href="#services" onclick="closeStudentDashboard()" class="inline-flex mt-4 px-5 py-2.5 rounded-full border border-slate-300 dark:border-white/15 text-sm font-semibold hover:border-primary transition-colors">Explore Programs</a>' +
+          '</div>';
+        return;
+      }
+
+      list.forEach(function (row) {
+        var isWaiver = row.payment_method === 'waiver';
+        var isFree = row.payment_method === 'free';
+        var methodBadge = isFree ? 'Free' : isWaiver ? 'Scholarship / Waiver' : 'Paid · ' + String(row.payment_method || '').toUpperCase();
+        var methodCls = isFree
+          ? 'bg-teal-500/15 text-teal-800 dark:text-teal-300'
+          : isWaiver
+            ? 'bg-indigo-500/15 text-indigo-800 dark:text-indigo-300'
+            : 'bg-amber-500/15 text-amber-800 dark:text-amber-300';
+
+        var statusLabel = 'Pending Verification';
+        var statusCls = 'bg-amber-500/15 text-amber-800 dark:text-amber-300';
+        if (row.status === 'approved') {
+          statusLabel = isWaiver ? 'Scholarship Approved' : 'Approved / Enrolled';
+          statusCls = 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300';
+        } else if (row.status === 'rejected') {
+          statusLabel = 'Rejected';
+          statusCls = 'bg-red-500/15 text-red-700 dark:text-red-300';
+        } else if (isWaiver) {
+          statusLabel = 'Under Review';
+        }
+
+        var card = document.createElement('article');
+        card.className = 'bg-white/85 dark:bg-slate-800/80 backdrop-blur-xl rounded-3xl border border-slate-200 dark:border-white/10 p-6 shadow-sm space-y-3';
+
+        var top = document.createElement('div');
+        top.className = 'flex flex-wrap items-center justify-between gap-2';
+        var leftBadges = document.createElement('div');
+        leftBadges.className = 'flex flex-wrap gap-1.5';
+        var mb = document.createElement('span');
+        mb.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide ' + methodCls;
+        mb.textContent = methodBadge;
+        var sb = document.createElement('span');
+        sb.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ' + statusCls;
+        sb.textContent = statusLabel;
+        leftBadges.append(mb, sb);
+        var dateEl = document.createElement('span');
+        dateEl.className = 'text-xs text-slate-500 dark:text-slate-400';
+        dateEl.textContent = formatDateShort(row.created_at);
+        top.append(leftBadges, dateEl);
+
+        var title = document.createElement('h3');
+        title.className = 'text-lg font-bold text-slate-900 dark:text-white leading-snug';
+        title.textContent = row.program_title;
+
+        var meta = document.createElement('div');
+        meta.className = 'grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-300';
+        [
+          ['Ref Code', row.reference_code || '—'],
+          ['TrxID', row.trx_id || '—'],
+          ['Program Fee', 'BDT ' + Number(row.program_fee_bdt || 0).toLocaleString('en-US')],
+          ['Amount Sent', 'BDT ' + Number(row.amount_bdt || 0).toLocaleString('en-US')],
+        ].forEach(function (pair) {
+          var box = document.createElement('div');
+          var lbl = document.createElement('span');
+          lbl.className = 'block text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400';
+          lbl.textContent = pair[0];
+          var val = document.createElement('span');
+          val.className = 'font-mono font-semibold text-slate-800 dark:text-slate-100';
+          val.textContent = pair[1];
+          box.append(lbl, val);
+          meta.appendChild(box);
+        });
+
+        card.append(top, title, meta);
+
+        if (row.admin_note) {
+          var note = document.createElement('p');
+          note.className = 'text-xs rounded-xl bg-slate-100 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10 px-3 py-2 text-slate-700 dark:text-slate-300';
+          note.textContent = 'Admin note: ' + row.admin_note;
+          card.appendChild(note);
+        }
+
+        if (isWaiver) {
+          var details = document.createElement('details');
+          details.className = 'text-xs text-slate-600 dark:text-slate-300 pt-1';
+          var summary = document.createElement('summary');
+          summary.className = 'cursor-pointer font-semibold text-primary';
+          summary.textContent = 'View submitted waiver application';
+          var body = document.createElement('div');
+          body.className = 'mt-2 space-y-1.5 rounded-xl bg-slate-50 dark:bg-dark-900/40 border border-slate-200 dark:border-white/10 p-3';
+          [
+            ['Requested', row.waiver_type ? row.waiver_type.toUpperCase() : '—'],
+            ['Institution', row.institution || '—'],
+            ['Status', row.academic_status || '—'],
+            ['Reason', row.waiver_reason || '—'],
+            ['Motivation', row.waiver_motivation || '—'],
+          ].forEach(function (pair) {
+            var line = document.createElement('p');
+            var strong = document.createElement('strong');
+            strong.textContent = pair[0] + ': ';
+            line.append(strong, document.createTextNode(pair[1]));
+            body.appendChild(line);
+          });
+          details.append(summary, body);
+          card.appendChild(details);
+        }
+
+        panel.appendChild(card);
+      });
+    } catch (err) {
+      panel.innerHTML = '';
+      setDashboardError(friendlyError(err));
+    }
+  }
+
   function renderDashboardTab(tab) {
     activeTab = tab || activeTab;
     document.querySelectorAll('[data-dashboard-tab]').forEach(function (button) {
@@ -535,6 +666,8 @@
     panel.innerHTML = '';
     if (activeTab === 'certificates') {
       renderCertificatesTab(panel);
+    } else if (activeTab === 'enrollments') {
+      renderEnrollmentsTab(panel);
     } else {
       renderProfileTab(panel);
     }
@@ -748,6 +881,8 @@
     }
     var menuDashboard = $('navMenuDashboard');
     if (menuDashboard) menuDashboard.addEventListener('click', function () { global.openStudentDashboard('profile'); });
+    var menuEnroll = $('navMenuEnrollments');
+    if (menuEnroll) menuEnroll.addEventListener('click', function () { global.openStudentDashboard('enrollments'); });
     var menuCerts = $('navMenuCertificates');
     if (menuCerts) menuCerts.addEventListener('click', function () { global.openStudentDashboard('certificates'); });
     var menuLogout = $('navMenuLogout');
