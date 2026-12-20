@@ -3,7 +3,7 @@ from html import escape
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
@@ -36,12 +36,21 @@ def dashboard(student: StudentUser = Depends(require_student), db: Session = Dep
         .options(selectinload(PaymentHistory.course))
         .order_by(PaymentHistory.created_at.desc())
     ).all()
+    # Only certificates bound to the authenticated learner account are shown.
+    # Email matching is safe here because the email comes from the verified JWT
+    # subject's database row (not from a caller-controlled query parameter).
     certificates = db.scalars(
         select(Certificate)
-        .where(Certificate.student_id == student.id)
-        .options(selectinload(Certificate.course))
+        .join(Certificate.student)
+        .where(
+            or_(
+                Certificate.student_id == student.id,
+                StudentUser.email == student.email,
+            )
+        )
+        .options(selectinload(Certificate.course), selectinload(Certificate.student))
         .order_by(Certificate.issued_at.desc())
-    ).all()
+    ).unique().all()
     aid_requests = db.scalars(
         select(FinancialAidRequest)
         .where(FinancialAidRequest.student_id == student.id)
@@ -81,9 +90,10 @@ def dashboard(student: StudentUser = Depends(require_student), db: Session = Dep
                 "category": item.category,
                 "verified": item.verified,
                 "revoked": bool(getattr(item, "revoked", False)),
+                "verification_code": item.verification_code,
                 "credential_id": item.verification_code if item.verified else None,
                 "issued_at": item.issued_at.isoformat(),
-                "verify_url": f"/verify/{item.verification_code}" if item.verified and not getattr(item, "revoked", False) else None,
+                "verify_url": f"/verify.html?id={item.verification_code}" if item.verified and not getattr(item, "revoked", False) else None,
             }
             for item in certificates
         ],
@@ -152,8 +162,12 @@ def download_certificate(
 ) -> Response:
     certificate = db.scalar(
         select(Certificate)
-        .where(Certificate.id == certificate_id, Certificate.student_id == student.id)
-        .options(selectinload(Certificate.course))
+        .join(Certificate.student)
+        .where(
+            Certificate.id == certificate_id,
+            or_(Certificate.student_id == student.id, StudentUser.email == student.email),
+        )
+        .options(selectinload(Certificate.course), selectinload(Certificate.student))
     )
     if not certificate:
         raise HTTPException(status_code=404, detail="Certificate not found")
