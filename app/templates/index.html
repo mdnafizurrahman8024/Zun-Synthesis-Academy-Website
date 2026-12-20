@@ -181,6 +181,7 @@
         <a href="#contact" class="hover:text-primary transition-colors">Contact</a>
         <a href="#about" class="hover:text-primary transition-colors">About Us</a>
         <a href="/statistics" class="hover:text-primary transition-colors">Statistics</a>
+        <a href="/verify.html" class="text-sm text-slate-600 dark:text-slate-300 hover:text-primary transition-colors">Verify</a>
 
         <!-- Theme Toggle -->
         <button id="themeToggle" class="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-white/10 transition-colors">
@@ -401,6 +402,24 @@
     </div>
   </section>
 
+  <!-- Quick Certificate Verification -->
+  <section id="verify-certificate" class="relative z-10 px-5 py-10 sm:px-6 sm:py-12" aria-labelledby="verifyCertificateTitle">
+    <div class="max-w-5xl mx-auto rounded-3xl border border-teal-200/70 dark:border-teal-300/20 bg-white/75 dark:bg-slate-800/65 backdrop-blur-xl p-6 sm:p-8 md:p-10 shadow-xl shadow-slate-900/5">
+      <div class="grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
+        <div class="min-w-0">
+          <p class="text-xs font-bold tracking-[0.18em] uppercase text-teal-700 dark:text-teal-300 mb-2">Certificate verification</p>
+          <h2 id="verifyCertificateTitle" class="text-2xl sm:text-3xl font-heading font-bold text-slate-900 dark:text-white">Verify a Certificate</h2>
+          <p class="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-300">Enter your unique Certificate ID to view and confirm authenticity instantly.</p>
+        </div>
+        <form id="quickCertificateVerifyForm" class="flex w-full min-w-0 flex-col sm:flex-row gap-3 md:w-auto" action="/verify.html" method="get">
+          <label class="sr-only" for="quickCertificateId">Certificate ID</label>
+          <input id="quickCertificateId" name="id" type="text" required autocomplete="off" maxlength="100" placeholder="e.g., ZSA-2026-NGS001" class="min-w-0 w-full sm:w-64 rounded-xl border border-slate-300 dark:border-white/15 bg-white/85 dark:bg-dark-900/70 px-4 py-3 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/50">
+          <button type="submit" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary to-secondary px-5 py-3 font-bold text-white shadow-lg shadow-primary/20 transition hover:-translate-y-0.5 hover:shadow-primary/30 focus:outline-none focus:ring-2 focus:ring-primary/60 focus:ring-offset-2 dark:focus:ring-offset-slate-800">Verify Now <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+        </form>
+      </div>
+    </div>
+  </section>
+
   <!-- Aggregate Impact Strip (numbers only, privacy-safe) -->
   <section class="impact-strip" id="impact" aria-label="Academy impact numbers">
     <div class="impact-head">
@@ -431,6 +450,39 @@
         <p class="impact-value" id="impactScholarships" data-stat="total_scholarship_recipients"><span class="impact-skeleton" aria-hidden="true"></span></p>
         <p class="impact-label">Scholarship / Fee Waiver Recipients</p>
       </article>
+    </div>
+  </section>
+
+  <!-- Core Tracks -->
+  <section id="core-tracks" class="relative z-10 py-16 sm:py-20 md:py-24 bg-slate-100/50 dark:bg-dark-800/35 border-y border-slate-200/70 dark:border-white/5" aria-labelledby="coreTracksTitle">
+    <div class="max-w-7xl mx-auto px-5 sm:px-6">
+      <div class="max-w-2xl mb-9 sm:mb-12">
+        <p class="text-xs sm:text-sm text-primary font-bold tracking-[0.18em] uppercase mb-2">What We Do</p>
+        <h2 id="coreTracksTitle" class="text-3xl sm:text-4xl md:text-5xl font-heading font-bold text-slate-900 dark:text-white">Our Core Tracks</h2>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Explore practical learning pathways designed for research, technology, and global opportunities.</p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+        <article class="min-w-0 rounded-2xl border border-teal-200/70 dark:border-teal-300/15 bg-white/75 dark:bg-slate-800/70 backdrop-blur-xl p-5 sm:p-6 shadow-lg shadow-slate-900/5 transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+          <div class="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-teal-100 text-teal-700 dark:bg-teal-400/15 dark:text-teal-300"><i class="fas fa-dna text-xl" aria-hidden="true"></i></div>
+          <h3 class="text-lg font-bold leading-snug text-slate-900 dark:text-white">Molecular Biology &amp; Bioinformatics</h3>
+          <p class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">NGS analysis, structural modeling, docking, and hands-on computational biology workflows.</p>
+        </article>
+        <article class="min-w-0 rounded-2xl border border-blue-200/70 dark:border-blue-300/15 bg-white/75 dark:bg-slate-800/70 backdrop-blur-xl p-5 sm:p-6 shadow-lg shadow-slate-900/5 transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+          <div class="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300"><i class="fas fa-chart-line text-xl" aria-hidden="true"></i></div>
+          <h3 class="text-lg font-bold leading-snug text-slate-900 dark:text-white">Research Methodology &amp; Data Analysis</h3>
+          <p class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">Study design, SPSS, Python, statistical modeling, and manuscript preparation.</p>
+        </article>
+        <article class="min-w-0 rounded-2xl border border-indigo-200/70 dark:border-indigo-300/15 bg-white/75 dark:bg-slate-800/70 backdrop-blur-xl p-5 sm:p-6 shadow-lg shadow-slate-900/5 transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+          <div class="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300"><i class="fas fa-laptop-code text-xl" aria-hidden="true"></i></div>
+          <h3 class="text-lg font-bold leading-snug text-slate-900 dark:text-white">AI &amp; Programming</h3>
+          <p class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">Practical Python, web/app building, and ethical AI tools for researchers and students.</p>
+        </article>
+        <article class="min-w-0 rounded-2xl border border-amber-200/70 dark:border-amber-300/15 bg-white/75 dark:bg-slate-800/70 backdrop-blur-xl p-5 sm:p-6 shadow-lg shadow-slate-900/5 transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+          <div class="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300"><i class="fas fa-globe-americas text-xl" aria-hidden="true"></i></div>
+          <h3 class="text-lg font-bold leading-snug text-slate-900 dark:text-white">IELTS &amp; Higher Studies</h3>
+          <p class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">Structured preparation, SOP/CV guidance, and scholarship pathways for global programs.</p>
+        </article>
+      </div>
     </div>
   </section>
 

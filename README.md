@@ -99,6 +99,10 @@ JWTs**, and **nh3** allowlist sanitisation for author-submitted HTML.
   (`program`, `stat`, …) and rendered dynamically.
 - **🪂 Graceful degradation** — the public page keeps its original hand-authored markup if the API
   cannot be reached.
+- **🎓 Certificate lookup** — homepage visitors can enter a Certificate ID in the quick verification
+  bar to open `/verify.html?id=<CODE>`; a discreet navbar link opens the verification page directly.
+- **🧬 Core learning tracks** — a responsive, four-card glassmorphic overview presents the academy's
+  molecular biology/bioinformatics, research/data analysis, AI/programming, and IELTS/higher-studies pathways.
 
 ---
 
