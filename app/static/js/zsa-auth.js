@@ -320,7 +320,7 @@
     if (email) {
       var emailRes = await client
         .from(table)
-        .select('verify_code, student_name, course_title, issue_date, certificate_type, status')
+        .select('verify_code, student_name, course_title, course_description, issue_date, program_tier, certificate_type, status')
         .ilike('student_email', escapeLike(email))
         .order('issue_date', { ascending: false });
       if (emailRes.error) throw emailRes.error;
@@ -333,7 +333,7 @@
     if (phoneDigits.length >= 6) {
       var phoneRes = await client
         .from(table)
-        .select('verify_code, student_name, student_phone, course_title, issue_date, certificate_type, status')
+        .select('verify_code, student_name, student_phone, course_title, course_description, issue_date, program_tier, certificate_type, status')
         .not('student_phone', 'is', null)
         .ilike('student_phone', '%' + escapeLike(phoneDigits.slice(-4)) + '%')
         .order('issue_date', { ascending: false })
@@ -485,10 +485,19 @@
         card.className = 'bg-white/85 dark:bg-slate-800/80 backdrop-blur-xl rounded-3xl border border-slate-200 dark:border-white/10 p-6 shadow-sm flex flex-col justify-between gap-5';
         var verifyUrl = '/verify.html?id=' + encodeURIComponent(cert.verify_code);
 
+        var tier = String(cert.program_tier || 'free').toLowerCase() === 'paid' ? 'paid' : 'free';
+        var typeLabel = String(cert.certificate_type || (tier === 'paid' ? 'completion' : 'participation')).replace(/_/g, ' ');
+        var tierBadgeClass = tier === 'paid'
+          ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+          : 'bg-teal-500/15 text-teal-800 dark:text-teal-300';
+
         card.innerHTML =
           '<div>' +
-          '<div class="flex items-center justify-between gap-2 mb-3">' +
-          '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300 text-xs font-semibold uppercase tracking-wide">Verified</span>' +
+          '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
+          '<div class="flex flex-wrap items-center gap-1.5">' +
+          '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide ' + tierBadgeClass + '">' + tier + '</span>' +
+          '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200 text-[11px] font-semibold capitalize"></span>' +
+          '</div>' +
           '<span class="text-xs font-mono text-slate-500 dark:text-slate-400"></span>' +
           '</div>' +
           '<h3 class="text-lg font-bold text-slate-900 dark:text-white leading-snug"></h3>' +
@@ -496,9 +505,11 @@
           '</div>' +
           '<div class="flex flex-wrap gap-2.5">' +
           '<a href="' + verifyUrl + '" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-full bg-gradient-to-r from-primary to-secondary text-white text-sm font-semibold hover:opacity-95 transition-opacity">View Certificate</a>' +
-          '<a href="' + verifyUrl + '" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-full border border-slate-300 dark:border-white/15 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:border-primary transition-colors">Download PDF / PNG</a>' +
+          '<a href="' + verifyUrl + '" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-full border border-slate-300 dark:border-white/15 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:border-primary transition-colors">Download PDF</a>' +
+          '<a href="' + verifyUrl + '" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-full border border-slate-300 dark:border-white/15 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:border-primary transition-colors">Download PNG</a>' +
           '</div>';
 
+        card.querySelector('.capitalize').textContent = typeLabel;
         card.querySelector('.font-mono').textContent = cert.verify_code;
         card.querySelector('h3').textContent = cert.course_title;
         card.querySelector('p').textContent = 'Issued ' + formatDateShort(cert.issue_date);

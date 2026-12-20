@@ -45,11 +45,13 @@
     <section id="vcLookup" class="vc-panel" hidden>
       <p class="vc-eyebrow">Credential lookup</p>
       <h1>Verify a certificate</h1>
-      <p class="vc-lead">Search by Certificate ID, full name, email address, or phone number to confirm that a certificate was issued by Zun Synthesis Academy.</p>
+      <p class="vc-lead">Search by Certificate ID, full name, email address, or phone number to confirm that a
+        certificate was issued by Zun Synthesis Academy.</p>
       <form id="vcForm" class="vc-form" autocomplete="off">
-        <label for="vcCode" class="sr-only" style="position:absolute;left:-9999px">Certificate ID, Name, Email, or Phone</label>
-        <input id="vcCode" name="id" type="text" placeholder="Enter Certificate ID, Name, Email, or Phone" spellcheck="false"
-          required>
+        <label for="vcCode" class="sr-only" style="position:absolute;left:-9999px">Certificate ID, Name, Email, or
+          Phone</label>
+        <input id="vcCode" name="id" type="text" placeholder="Enter Certificate ID, Name, Email, or Phone"
+          spellcheck="false" required>
         <button class="cert-btn cert-btn--primary" type="submit">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
             stroke-linejoin="round" aria-hidden="true">
@@ -93,7 +95,8 @@
         </span>
         <div>
           <h2 id="vcErrorTitle">Certificate not found</h2>
-          <p id="vcErrorMessage">No certificate matches your search. Try a Certificate ID, full name, email, or phone number.</p>
+          <p id="vcErrorMessage">No certificate matches your search. Try a Certificate ID, full name, email, or phone
+            number.</p>
           <code id="vcErrorCode"></code>
           <div style="margin-top:14px">
             <a class="cert-btn" href="/verify.html">Try another search</a>
@@ -138,30 +141,34 @@
                   </div>
 
                   <div class="cert-head__meta">
-                    <span class="cert-head__meta-item">Credential ID:<span class="cert-head__meta-value" data-cert="id">&mdash;</span></span>
-                    <span class="cert-head__meta-item">Issue Date:<span class="cert-head__meta-value cert-head__meta-value--sans" data-cert="date">&mdash;</span></span>
+                    <span class="cert-head__meta-item">Credential ID:<span class="cert-head__meta-value"
+                        data-cert="id">&mdash;</span></span>
+                    <span class="cert-head__meta-item">Issue Date:<span
+                        class="cert-head__meta-value cert-head__meta-value--sans" data-cert="date">&mdash;</span></span>
                   </div>
                 </div>
 
                 <!-- Main body -->
                 <div class="cert-main">
-                  <h1 class="cert-title">Certificate of Completion</h1>
+                  <h1 class="cert-title" data-cert="heading">Certificate of Completion</h1>
                   <div class="cert-title__rule" aria-hidden="true"></div>
 
                   <p class="cert-presented">This is proudly presented to</p>
                   <p class="cert-recipient" data-cert="recipient">&mdash;</p>
 
-                  <p class="cert-completed">for successfully completing the specialized professional program in</p>
+                  <p class="cert-completed" data-cert="phrase">for successfully completing the specialized professional program in</p>
                   <p class="cert-course" data-cert="course">&mdash;</p>
                   <p class="cert-desc" data-cert="description" hidden></p>
                 </div>
 
-                <!-- Footer: Authorized Signatures (1-3) + QR (right) -->
+                <!-- Footer: Authorized Signatures (1-3) + optional Seal + QR (right) -->
                 <div class="cert-foot">
                   <div class="cert-sigs-wrap">
                     <span class="cert-sigs-label">Authorized Signatures</span>
                     <div class="cert-sigs-grid" data-cert="signatures"></div>
                   </div>
+
+                  <div class="cert-seal" data-cert="seal" hidden></div>
 
                   <div class="cert-qr">
                     <span class="cert-qr__label">Scan to Verify</span>
@@ -310,7 +317,20 @@
           var course = document.createElement("span");
           course.className = "vc-match-card__course";
           course.textContent = row.course_title || "—";
-          left.append(name, course);
+          var badges = document.createElement("span");
+          badges.className = "vc-match-card__badges";
+          var tier = String(row.program_tier || "free").toLowerCase() === "paid" ? "paid" : "free";
+          var tierBadge = document.createElement("span");
+          tierBadge.className = "vc-tier-badge vc-tier-badge--" + tier;
+          tierBadge.textContent = tier.toUpperCase();
+          badges.appendChild(tierBadge);
+          left.append(name, course, badges);
+          if (row.masked_email || row.masked_phone) {
+            var masked = document.createElement("span");
+            masked.className = "vc-match-card__masked";
+            masked.textContent = [row.masked_email, row.masked_phone].filter(Boolean).join(" · ");
+            left.appendChild(masked);
+          }
 
           var right = document.createElement("span");
           right.className = "vc-match-card__meta";

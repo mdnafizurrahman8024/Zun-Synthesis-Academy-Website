@@ -131,13 +131,27 @@
       if (vertical) {
         var yy = (y0 + t * length).toFixed(1);
         out +=
-          '<line x1="' + (x0 - o).toFixed(1) + '" y1="' + yy +
-          '" x2="' + (x0 + o).toFixed(1) + '" y2="' + yy + '"/>';
+          '<line x1="' +
+          (x0 - o).toFixed(1) +
+          '" y1="' +
+          yy +
+          '" x2="' +
+          (x0 + o).toFixed(1) +
+          '" y2="' +
+          yy +
+          '"/>';
       } else {
         var xx = (x0 + t * length).toFixed(1);
         out +=
-          '<line x1="' + xx + '" y1="' + (y0 - o).toFixed(1) +
-          '" x2="' + xx + '" y2="' + (y0 + o).toFixed(1) + '"/>';
+          '<line x1="' +
+          xx +
+          '" y1="' +
+          (y0 - o).toFixed(1) +
+          '" x2="' +
+          xx +
+          '" y2="' +
+          (y0 + o).toFixed(1) +
+          '"/>';
       }
     }
     return out;
@@ -172,66 +186,234 @@
     var dnaSvg = segments
       .map(function (s) {
         return (
-          '<g stroke="' + gold + '" stroke-width="1" stroke-opacity="0.85">' +
+          '<g stroke="' +
+          gold +
+          '" stroke-width="1" stroke-opacity="0.85">' +
           helixRungs(s.x, s.y, s.len, amp, s.periods, s.v) +
           '</g>' +
-          '<path d="' + helixPath(s.x, s.y, s.len, amp, s.periods, s.v, 0) +
-          '" fill="none" stroke="' + navy + '" stroke-width="2" stroke-linecap="round"/>' +
-          '<path d="' + helixPath(s.x, s.y, s.len, amp, s.periods, s.v, Math.PI) +
-          '" fill="none" stroke="' + teal + '" stroke-width="2" stroke-linecap="round"/>'
+          '<path d="' +
+          helixPath(s.x, s.y, s.len, amp, s.periods, s.v, 0) +
+          '" fill="none" stroke="' +
+          navy +
+          '" stroke-width="2" stroke-linecap="round"/>' +
+          '<path d="' +
+          helixPath(s.x, s.y, s.len, amp, s.periods, s.v, Math.PI) +
+          '" fill="none" stroke="' +
+          teal +
+          '" stroke-width="2" stroke-linecap="round"/>'
         );
       })
       .join('');
 
     return (
-      '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="none">' +
-      '<rect width="' + W + '" height="' + H + '" fill="#FCFBF6"/>' +
+      '<svg viewBox="0 0 ' +
+      W +
+      ' ' +
+      H +
+      '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="none">' +
+      '<rect width="' +
+      W +
+      '" height="' +
+      H +
+      '" fill="#FCFBF6"/>' +
       // Subtle geometric corner and edge linework
-      '<rect x="14" y="14" width="' + (W - 28) + '" height="' + (H - 28) + '" fill="none" stroke="' + navy + '" stroke-width="2.2"/>' +
-      '<rect x="42" y="42" width="' + (W - 84) + '" height="' + (H - 84) + '" fill="none" stroke="' + gold + '" stroke-width="1.2" stroke-opacity="0.88"/>' +
-      '<rect x="48" y="48" width="' + (W - 96) + '" height="' + (H - 96) + '" fill="none" stroke="' + teal + '" stroke-width="0.9" stroke-opacity="0.5"/>' +
+      '<rect x="14" y="14" width="' +
+      (W - 28) +
+      '" height="' +
+      (H - 28) +
+      '" fill="none" stroke="' +
+      navy +
+      '" stroke-width="2.2"/>' +
+      '<rect x="42" y="42" width="' +
+      (W - 84) +
+      '" height="' +
+      (H - 84) +
+      '" fill="none" stroke="' +
+      gold +
+      '" stroke-width="1.2" stroke-opacity="0.88"/>' +
+      '<rect x="48" y="48" width="' +
+      (W - 96) +
+      '" height="' +
+      (H - 96) +
+      '" fill="none" stroke="' +
+      teal +
+      '" stroke-width="0.9" stroke-opacity="0.5"/>' +
       // Clean center straight rails connecting the DNA motifs
-      '<line x1="286" y1="24" x2="472" y2="24" stroke="' + navy + '" stroke-width="1.6"/>' +
-      '<line x1="286" y1="32" x2="472" y2="32" stroke="' + teal + '" stroke-width="1.2"/>' +
-      '<line x1="508" y1="24" x2="694" y2="24" stroke="' + navy + '" stroke-width="1.6"/>' +
-      '<line x1="508" y1="32" x2="694" y2="32" stroke="' + teal + '" stroke-width="1.2"/>' +
-      '<line x1="286" y1="' + (H - 24) + '" x2="472" y2="' + (H - 24) + '" stroke="' + navy + '" stroke-width="1.6"/>' +
-      '<line x1="286" y1="' + (H - 32) + '" x2="472" y2="' + (H - 32) + '" stroke="' + teal + '" stroke-width="1.2"/>' +
-      '<line x1="508" y1="' + (H - 24) + '" x2="694" y2="' + (H - 24) + '" stroke="' + navy + '" stroke-width="1.6"/>' +
-      '<line x1="508" y1="' + (H - 32) + '" x2="694" y2="' + (H - 32) + '" stroke="' + teal + '" stroke-width="1.2"/>' +
+      '<line x1="286" y1="24" x2="472" y2="24" stroke="' +
+      navy +
+      '" stroke-width="1.6"/>' +
+      '<line x1="286" y1="32" x2="472" y2="32" stroke="' +
+      teal +
+      '" stroke-width="1.2"/>' +
+      '<line x1="508" y1="24" x2="694" y2="24" stroke="' +
+      navy +
+      '" stroke-width="1.6"/>' +
+      '<line x1="508" y1="32" x2="694" y2="32" stroke="' +
+      teal +
+      '" stroke-width="1.2"/>' +
+      '<line x1="286" y1="' +
+      (H - 24) +
+      '" x2="472" y2="' +
+      (H - 24) +
+      '" stroke="' +
+      navy +
+      '" stroke-width="1.6"/>' +
+      '<line x1="286" y1="' +
+      (H - 32) +
+      '" x2="472" y2="' +
+      (H - 32) +
+      '" stroke="' +
+      teal +
+      '" stroke-width="1.2"/>' +
+      '<line x1="508" y1="' +
+      (H - 24) +
+      '" x2="694" y2="' +
+      (H - 24) +
+      '" stroke="' +
+      navy +
+      '" stroke-width="1.6"/>' +
+      '<line x1="508" y1="' +
+      (H - 32) +
+      '" x2="694" y2="' +
+      (H - 32) +
+      '" stroke="' +
+      teal +
+      '" stroke-width="1.2"/>' +
       // Left & right straight rails
-      '<line x1="24" y1="224" x2="24" y2="328" stroke="' + navy + '" stroke-width="1.6"/>' +
-      '<line x1="32" y1="224" x2="32" y2="328" stroke="' + teal + '" stroke-width="1.2"/>' +
-      '<line x1="24" y1="365" x2="24" y2="469" stroke="' + navy + '" stroke-width="1.6"/>' +
-      '<line x1="32" y1="365" x2="32" y2="469" stroke="' + teal + '" stroke-width="1.2"/>' +
-      '<line x1="' + (W - 24) + '" y1="224" x2="' + (W - 24) + '" y2="328" stroke="' + navy + '" stroke-width="1.6"/>' +
-      '<line x1="' + (W - 32) + '" y1="224" x2="' + (W - 32) + '" y2="328" stroke="' + teal + '" stroke-width="1.2"/>' +
-      '<line x1="' + (W - 24) + '" y1="365" x2="' + (W - 24) + '" y2="469" stroke="' + navy + '" stroke-width="1.6"/>' +
-      '<line x1="' + (W - 32) + '" y1="365" x2="' + (W - 32) + '" y2="469" stroke="' + teal + '" stroke-width="1.2"/>' +
+      '<line x1="24" y1="224" x2="24" y2="328" stroke="' +
+      navy +
+      '" stroke-width="1.6"/>' +
+      '<line x1="32" y1="224" x2="32" y2="328" stroke="' +
+      teal +
+      '" stroke-width="1.2"/>' +
+      '<line x1="24" y1="365" x2="24" y2="469" stroke="' +
+      navy +
+      '" stroke-width="1.6"/>' +
+      '<line x1="32" y1="365" x2="32" y2="469" stroke="' +
+      teal +
+      '" stroke-width="1.2"/>' +
+      '<line x1="' +
+      (W - 24) +
+      '" y1="224" x2="' +
+      (W - 24) +
+      '" y2="328" stroke="' +
+      navy +
+      '" stroke-width="1.6"/>' +
+      '<line x1="' +
+      (W - 32) +
+      '" y1="224" x2="' +
+      (W - 32) +
+      '" y2="328" stroke="' +
+      teal +
+      '" stroke-width="1.2"/>' +
+      '<line x1="' +
+      (W - 24) +
+      '" y1="365" x2="' +
+      (W - 24) +
+      '" y2="469" stroke="' +
+      navy +
+      '" stroke-width="1.6"/>' +
+      '<line x1="' +
+      (W - 32) +
+      '" y1="365" x2="' +
+      (W - 32) +
+      '" y2="469" stroke="' +
+      teal +
+      '" stroke-width="1.2"/>' +
       // Gold accent mid-rails
-      '<line x1="296" y1="28" x2="466" y2="28" stroke="' + gold + '" stroke-width="1"/>' +
-      '<line x1="514" y1="28" x2="684" y2="28" stroke="' + gold + '" stroke-width="1"/>' +
-      '<line x1="296" y1="' + (H - 28) + '" x2="466" y2="' + (H - 28) + '" stroke="' + gold + '" stroke-width="1"/>' +
-      '<line x1="514" y1="' + (H - 28) + '" x2="684" y2="' + (H - 28) + '" stroke="' + gold + '" stroke-width="1"/>' +
+      '<line x1="296" y1="28" x2="466" y2="28" stroke="' +
+      gold +
+      '" stroke-width="1"/>' +
+      '<line x1="514" y1="28" x2="684" y2="28" stroke="' +
+      gold +
+      '" stroke-width="1"/>' +
+      '<line x1="296" y1="' +
+      (H - 28) +
+      '" x2="466" y2="' +
+      (H - 28) +
+      '" stroke="' +
+      gold +
+      '" stroke-width="1"/>' +
+      '<line x1="514" y1="' +
+      (H - 28) +
+      '" x2="684" y2="' +
+      (H - 28) +
+      '" stroke="' +
+      gold +
+      '" stroke-width="1"/>' +
       // Corner diamonds & L-brackets
-      '<g fill="none" stroke="' + gold + '" stroke-width="1.8">' +
+      '<g fill="none" stroke="' +
+      gold +
+      '" stroke-width="1.8">' +
       '<path d="M22 92 V22 H92"/>' +
-      '<path d="M' + (W - 92) + ' 22 H' + (W - 22) + ' V92"/>' +
-      '<path d="M22 ' + (H - 92) + ' V' + (H - 22) + ' H92"/>' +
-      '<path d="M' + (W - 92) + ' ' + (H - 22) + ' H' + (W - 22) + ' V' + (H - 92) + '"/>' +
+      '<path d="M' +
+      (W - 92) +
+      ' 22 H' +
+      (W - 22) +
+      ' V92"/>' +
+      '<path d="M22 ' +
+      (H - 92) +
+      ' V' +
+      (H - 22) +
+      ' H92"/>' +
+      '<path d="M' +
+      (W - 92) +
+      ' ' +
+      (H - 22) +
+      ' H' +
+      (W - 22) +
+      ' V' +
+      (H - 92) +
+      '"/>' +
       '</g>' +
       // Center diamond medallions on all 4 sides
-      '<g fill="#FCFBF6" stroke="' + navy + '" stroke-width="1.8">' +
+      '<g fill="#FCFBF6" stroke="' +
+      navy +
+      '" stroke-width="1.8">' +
       '<polygon points="490,14 504,28 490,42 476,28"/>' +
-      '<polygon points="490,' + (H - 42) + ' 504,' + (H - 28) + ' 490,' + (H - 14) + ' 476,' + (H - 28) + '"/>' +
+      '<polygon points="490,' +
+      (H - 42) +
+      ' 504,' +
+      (H - 28) +
+      ' 490,' +
+      (H - 14) +
+      ' 476,' +
+      (H - 28) +
+      '"/>' +
       '<polygon points="14,346 28,332 42,346 28,360"/>' +
-      '<polygon points="' + (W - 42) + ',346 ' + (W - 28) + ',332 ' + (W - 14) + ',346 ' + (W - 28) + ',360"/>' +
+      '<polygon points="' +
+      (W - 42) +
+      ',346 ' +
+      (W - 28) +
+      ',332 ' +
+      (W - 14) +
+      ',346 ' +
+      (W - 28) +
+      ',360"/>' +
       '</g>' +
-      '<g fill="' + gold + '">' +
+      '<g fill="' +
+      gold +
+      '">' +
       '<polygon points="490,22 496,28 490,34 484,28"/>' +
-      '<polygon points="490,' + (H - 34) + ' 496,' + (H - 28) + ' 490,' + (H - 22) + ' 484,' + (H - 28) + '"/>' +
+      '<polygon points="490,' +
+      (H - 34) +
+      ' 496,' +
+      (H - 28) +
+      ' 490,' +
+      (H - 22) +
+      ' 484,' +
+      (H - 28) +
+      '"/>' +
       '<polygon points="22,346 28,340 34,346 28,352"/>' +
-      '<polygon points="' + (W - 34) + ',346 ' + (W - 28) + ',340 ' + (W - 22) + ',346 ' + (W - 28) + ',352"/>' +
+      '<polygon points="' +
+      (W - 34) +
+      ',346 ' +
+      (W - 28) +
+      ',340 ' +
+      (W - 22) +
+      ',346 ' +
+      (W - 28) +
+      ',352"/>' +
       '</g>' +
       // DNA double-helix motifs on all 4 edges
       dnaSvg +
@@ -311,9 +493,65 @@
       .replace(/'/g, '&#39;');
   }
 
-  /* ---------- Fill the certificate sheet from a metadata row ----------
-     row = { verify_code, student_name, course_title, issue_date,
-             certificate_type?, signatories? } */
+  /* ---------- Official circular SVG ZSA Seal ---------- */
+  function buildSealSvg() {
+    return (
+      '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Zun Synthesis Academy official seal">' +
+      '<circle cx="60" cy="60" r="54" fill="#FCFBF6" stroke="#C98A1C" stroke-width="2.5"/>' +
+      '<circle cx="60" cy="60" r="47" fill="none" stroke="#0B2545" stroke-width="1.2" stroke-dasharray="3 2.5"/>' +
+      '<circle cx="60" cy="60" r="34" fill="#0B2545" stroke="#C98A1C" stroke-width="1.5"/>' +
+      '<text x="60" y="55" text-anchor="middle" fill="#FCFBF6" font-family="Playfair Display, Georgia, serif" font-size="18" font-weight="700" letter-spacing="2">ZSA</text>' +
+      '<text x="60" y="70" text-anchor="middle" fill="#E9C77A" font-family="Inter, Arial, sans-serif" font-size="6.8" font-weight="700" letter-spacing="1.4">VERIFIED</text>' +
+      '<text x="60" y="80" text-anchor="middle" fill="#9FE0DC" font-family="Inter, Arial, sans-serif" font-size="5.6" font-weight="600" letter-spacing="0.9">ACADEMY</text>' +
+      '<circle cx="60" cy="18" r="2" fill="#0E7470"/>' +
+      '<circle cx="60" cy="102" r="2" fill="#0E7470"/>' +
+      '<circle cx="18" cy="60" r="2" fill="#0E7470"/>' +
+      '<circle cx="102" cy="60" r="2" fill="#0E7470"/>' +
+      '</svg>'
+    );
+  }
+
+  /* ---------- Free vs. Paid & Certificate Type Heading Presets ---------- */
+  function resolveTemplateCopy(row) {
+    var tier = String(row.program_tier || 'free').toLowerCase() === 'paid' ? 'paid' : 'free';
+    var rawType = String(row.certificate_type || '').trim().toLowerCase();
+    var effectiveType = rawType || (tier === 'paid' ? 'completion' : 'participation');
+
+    var headings = {
+      participation: 'Certificate of Participation',
+      completion: 'Certificate of Completion',
+      excellence: 'Certificate of Excellence',
+      appreciation: 'Certificate of Appreciation',
+      internship: 'Certificate of Internship',
+      award: 'Certificate of Award',
+      course: 'Certificate of Completion',
+      workshop: tier === 'paid' ? 'Certificate of Completion' : 'Certificate of Participation',
+      seminar: 'Certificate of Participation',
+    };
+
+    var phrases = {
+      participation: 'for actively participating in',
+      completion: 'for successfully completing the specialized professional program in',
+      excellence: 'in recognition of outstanding performance and excellence in',
+      appreciation: 'in sincere appreciation for valuable contribution to',
+      internship: 'for successfully completing the research internship program in',
+      award: 'in recognition of distinguished achievement in',
+      course: 'for successfully completing the specialized professional program in',
+      workshop: tier === 'paid'
+        ? 'for successfully completing the specialized professional workshop in'
+        : 'for actively participating in',
+      seminar: 'for actively participating in',
+    };
+
+    return {
+      tier: tier,
+      type: effectiveType,
+      heading: headings[effectiveType] || 'Certificate of Completion',
+      phrase: phrases[effectiveType] || phrases.completion,
+    };
+  }
+
+  /* ---------- Fill the certificate sheet from a metadata row ---------- */
   function renderSheet(root, row, options) {
     options = options || {};
     root = root || document;
@@ -326,12 +564,15 @@
     };
 
     var code = String(row.verify_code || '').trim();
+    var preset = resolveTemplateCopy(row);
 
     var frameSlot = q('[data-cert-frame]');
     if (frameSlot && !frameSlot.firstChild) {
       frameSlot.innerHTML = buildDnaFrameSvg();
     }
 
+    text("[data-cert='heading']", preset.heading);
+    text("[data-cert='phrase']", preset.phrase);
     text("[data-cert='recipient']", row.student_name || '—');
     text("[data-cert='course']", row.course_title || '—');
     text("[data-cert='date']", formatDate(row.issue_date) || '—');
@@ -339,29 +580,54 @@
 
     // Optional short program description (hidden when empty).
     var descEl = q("[data-cert='description']");
-    var descText = String(row.program_description || row.description || '').trim();
+    var descText = String(
+      row.course_description || row.program_description || row.description || '',
+    ).trim();
     if (descEl) {
       descEl.textContent = descText;
       descEl.hidden = !descText;
     }
 
-    // Optional IN COLLABORATION WITH partner logos (hidden when empty).
+    // Optional official circular SVG ZSA seal.
+    var sealEl = q("[data-cert='seal']");
+    if (sealEl) {
+      var showSeal = typeof row.show_seal === 'boolean' ? row.show_seal : preset.tier === 'paid';
+      if (showSeal) {
+        if (!sealEl.firstChild) sealEl.innerHTML = buildSealSvg();
+        sealEl.hidden = false;
+      } else {
+        sealEl.hidden = true;
+      }
+    }
+
+    // Optional IN COLLABORATION WITH partner logos (0, 1, 2, 3+; hidden when empty).
     var collabWrap = q("[data-cert='collab']");
     var collabLogosEl = q("[data-cert='collab-logos']");
-    var partnerLogos = Array.isArray(row.partner_logos)
-      ? row.partner_logos
-      : Array.isArray(row.collaborators)
-        ? row.collaborators
-        : [];
+    var partnerLogos = Array.isArray(row.collaboration_logos)
+      ? row.collaboration_logos
+      : Array.isArray(row.partner_logos)
+        ? row.partner_logos
+        : Array.isArray(row.collaborators)
+          ? row.collaborators
+          : [];
     partnerLogos = partnerLogos.filter(function (item) {
-      return item && (typeof item === 'string' || item.logo_url || item.src || item.url);
+      return (
+        item &&
+        (typeof item === 'string' || item.logo_url || item.src || item.url)
+      );
     });
     if (collabWrap && collabLogosEl) {
       collabLogosEl.innerHTML = '';
       if (partnerLogos.length) {
         partnerLogos.slice(0, 3).forEach(function (partner) {
-          var src = typeof partner === 'string' ? partner : partner.logo_url || partner.src || partner.url;
-          var alt = typeof partner === 'object' && partner.name ? partner.name : 'Partner logo';
+          var src =
+            typeof partner === 'string'
+              ? partner
+              : partner.url || partner.logo_url || partner.src;
+          var alt =
+            typeof partner === 'object' && partner.name
+              ? partner.name
+              : 'Partner logo';
           var img = document.createElement('img');
           img.className = 'cert-collab__logo';
           img.src = src;
@@ -382,36 +648,56 @@
         var rName = String((s && s.name) || '').trim();
         var rTitle = String((s && (s.title || s.role)) || '').trim();
         if (!rName && !rTitle) return null;
-        var roleFirst = /^(founder|course instructor|director|instructor|lead)\b/i.test(rName);
+        var roleFirst =
+          /^(founder|course instructor|director|instructor|lead)\b/i.test(
+            rName,
+          );
         var role = roleFirst ? rName : rTitle;
         var name = roleFirst ? rTitle : rName;
         var svgKey = idx === 0 ? 'founder' : idx === 1 ? 'instructor' : 'extra';
+        var sigRef = s && (s.signature_svg_or_url || s.signature_url || '');
         return {
-          role: role || (idx === 0 ? 'Founder & Director' : 'Course Instructor'),
+          role:
+            role || (idx === 0 ? 'Founder & Director' : 'Course Instructor'),
           name: name || 'Zun Synthesis Academy',
-          sigUrl: s && s.signature_url ? String(s.signature_url).trim() : '',
+          sigRef: String(sigRef || '').trim(),
           svgKey: svgKey,
         };
       })
       .filter(Boolean)
       .slice(0, 3);
 
+    var sigsWrap = q('.cert-sigs-wrap');
     var sigsGrid = q("[data-cert='signatures']");
     if (sigsGrid) {
       sigsGrid.innerHTML = '';
       if (!signers.length) {
         signers = [
-          { role: 'Founder & Director', name: 'Zun Synthesis Academy', sigUrl: '', svgKey: 'founder' },
+          {
+            role: 'Founder & Director',
+            name: 'Zun Synthesis Academy',
+            sigRef: '',
+            svgKey: 'founder',
+          },
         ];
+      }
+      sigsGrid.setAttribute('data-sig-count', String(signers.length));
+      if (sigsWrap) {
+        sigsWrap.classList.toggle('cert-sigs-wrap--single', signers.length === 1);
       }
       signers.forEach(function (signer) {
         var block = document.createElement('div');
         block.className = 'cert-sign';
 
-        if (signer.sigUrl) {
+        if (signer.sigRef && signer.sigRef.indexOf('<svg') === 0) {
+          var customWrap = document.createElement('span');
+          customWrap.setAttribute('aria-hidden', 'true');
+          customWrap.innerHTML = signer.sigRef;
+          block.appendChild(customWrap);
+        } else if (signer.sigRef) {
           var sigImg = document.createElement('img');
           sigImg.className = 'cert-sign__svg';
-          sigImg.src = signer.sigUrl;
+          sigImg.src = signer.sigRef;
           sigImg.alt = signer.name + ' signature';
           sigImg.style.objectFit = 'contain';
           block.appendChild(sigImg);

@@ -65,7 +65,7 @@
   }
 
   var PUBLIC_COLUMNS =
-    "verify_code, student_name, course_title, issue_date, certificate_type, signatories, status";
+    "verify_code, student_name, course_title, course_description, issue_date, program_tier, certificate_type, show_seal, collaboration_logos, signatories, status";
 
   function escapeLike(value) {
     return String(value || "").replace(/[\\%_]/g, "\\$&");
@@ -117,6 +117,14 @@
 
     var client = await getClient();
     var table = config.certificatesTable;
+
+    // Prefer privacy-safe SECURITY DEFINER RPC (returns masked email/phone).
+    try {
+      var rpcRes = await client.rpc("verify_certificates_public", { search_query: raw });
+      if (!rpcRes.error && Array.isArray(rpcRes.data)) {
+        return rpcRes.data;
+      }
+    } catch (_) {}
 
     if (raw.indexOf("@") !== -1) {
       var emailRes = await client
@@ -175,10 +183,19 @@
     return nameRes.data || [];
   }
 
+  async function getAcademyStats() {
+    var client = await getClient();
+    var res = await client.rpc("get_academy_stats");
+    if (res.error) throw res.error;
+    var row = Array.isArray(res.data) ? res.data[0] : res.data;
+    return row || { total_programs: 0, total_enrollments: 0, certificates_issued: 0, waiver_recipients: 0 };
+  }
+
   var api = {
     getClient: getClient,
     getCertificate: getCertificate,
     searchCertificates: searchCertificates,
+    getAcademyStats: getAcademyStats,
     config: config,
   };
 

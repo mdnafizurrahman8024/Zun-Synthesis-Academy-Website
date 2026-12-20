@@ -1,4 +1,4 @@
-# Builds demo-certificates/demo-certificate.html as a single self-contained file
+﻿# Builds demo-certificates/demo-certificate.html as a single self-contained file
 # (CSS, certificate.js, inline logo and the QR micro-library are embedded) so it
 # opens directly from disk via file://.
 #
@@ -63,6 +63,11 @@ __LOGO_JS__
     </header>
 
     <section class="vc-state">
+      <div class="cert-tools" style="justify-content:center;margin-bottom:14px" role="group" aria-label="Demo certificate preset">
+        <button type="button" class="cert-btn cert-btn--primary" data-preset="default">Default (ZSA-2026-NGS001)</button>
+        <button type="button" class="cert-btn" data-preset="free">Free / Participation (2 Signs)</button>
+        <button type="button" class="cert-btn" data-preset="paid">Paid / Completion (Seal &amp; 3 Signs)</button>
+      </div>
       <div class="cert-stage">
         <div class="cert-fit">
         <div id="certSheet" class="cert-sheet" role="img"
@@ -94,23 +99,25 @@ __LOGO_JS__
 
               <!-- Main body -->
               <div class="cert-main">
-                <h1 class="cert-title">Certificate of Completion</h1>
+                <h1 class="cert-title" data-cert="heading">Certificate of Completion</h1>
                 <div class="cert-title__rule" aria-hidden="true"></div>
 
                 <p class="cert-presented">This is proudly presented to</p>
                 <p class="cert-recipient" data-cert="recipient">Md Nafizur Rahman</p>
 
-                <p class="cert-completed">for successfully completing the specialized professional program in</p>
+                <p class="cert-completed" data-cert="phrase">for successfully completing the specialized professional program in</p>
                 <p class="cert-course" data-cert="course">Next Generation Sequencing</p>
                 <p class="cert-desc" data-cert="description" hidden></p>
               </div>
 
-              <!-- Footer: Authorized Signatures (1-3) + QR (right) -->
+              <!-- Footer: Authorized Signatures (1-3) + optional Seal + QR (right) -->
               <div class="cert-foot">
                 <div class="cert-sigs-wrap">
                   <span class="cert-sigs-label">Authorized Signatures</span>
                   <div class="cert-sigs-grid" data-cert="signatures"></div>
                 </div>
+
+                <div class="cert-seal" data-cert="seal" hidden></div>
 
                 <div class="cert-qr">
                   <span class="cert-qr__label">Scan to Verify</span>
@@ -170,26 +177,63 @@ __CERT_JS__
     (function () {
       "use strict";
 
-      var DEMO = {
-        verify_code: "ZSA-2026-NGS001",
-        student_name: "Md Nafizur Rahman",
-        course_title: "Next Generation Sequencing",
-        issue_date: "2026-12-18",
-        certificate_type: "course",
-        partner_logos: [],
-        program_description: "",
-        signatories: [
-          { name: "Md. Nafizur Rahman", title: "Founder & Director" },
-          { name: "Course Instructor", title: "Next Generation Sequencing" }
-        ],
-        status: "valid"
+      var PRESETS = {
+        default: {
+          verify_code: "ZSA-2026-NGS001",
+          student_name: "Md Nafizur Rahman",
+          course_title: "Next Generation Sequencing",
+          course_description: "",
+          issue_date: "2026-12-18",
+          program_tier: "paid",
+          certificate_type: "completion",
+          show_seal: true,
+          collaboration_logos: [],
+          signatories: [
+            { name: "Md. Nafizur Rahman", title: "Founder & Director" },
+            { name: "Course Instructor", title: "Next Generation Sequencing" }
+          ],
+          status: "valid"
+        },
+        free: {
+          verify_code: "ZSA-2026-FR001",
+          student_name: "Demo Participant",
+          course_title: "Introductory Research Methodology Webinar",
+          course_description: "",
+          issue_date: "2026-12-18",
+          program_tier: "free",
+          certificate_type: "participation",
+          show_seal: false,
+          collaboration_logos: [],
+          signatories: [
+            { name: "Md. Nafizur Rahman", title: "Founder & Director" },
+            { name: "Session Lead", title: "Zun Synthesis Academy" }
+          ],
+          status: "valid"
+        },
+        paid: {
+          verify_code: "ZSA-2026-PD001",
+          student_name: "Demo Graduate",
+          course_title: "Applied Bioinformatics & NGS Pipeline Analysis",
+          course_description: "Hands-on training covering sequence QC, alignment, variant calling, and reproducible reporting.",
+          issue_date: "2026-12-18",
+          program_tier: "paid",
+          certificate_type: "completion",
+          show_seal: true,
+          collaboration_logos: [],
+          signatories: [
+            { name: "Md. Nafizur Rahman", title: "Founder & Director" },
+            { name: "Lead Instructor", title: "Bioinformatics Track" },
+            { name: "Program Coordinator", title: "Zun Synthesis Academy" }
+          ],
+          status: "valid"
+        }
       };
+
+      var DEMO = PRESETS.default;
 
       window.ZSA_CERT.initTheme(document.getElementById("themeToggle"));
       window.ZSA_CERT.applyInlineLogo();
 
-      /* The QR encodes "verify.html?id=ZSA-2026-NGS001": the verification page
-         next to this demo file, resolved relative to the current page. */
       var verifyBase = (function () {
         try {
           return new URL("verify.html", window.location.href).href;
@@ -197,7 +241,20 @@ __CERT_JS__
           return "verify.html";
         }
       })();
-      window.ZSA_CERT.renderSheet(document, DEMO, { verifyBaseUrl: verifyBase });
+
+      function applyPreset(key) {
+        DEMO = PRESETS[key] || PRESETS.default;
+        document.querySelectorAll("[data-preset]").forEach(function (btn) {
+          btn.classList.toggle("cert-btn--primary", btn.dataset.preset === key);
+        });
+        window.ZSA_CERT.renderSheet(document, DEMO, { verifyBaseUrl: verifyBase });
+      }
+
+      document.querySelectorAll("[data-preset]").forEach(function (btn) {
+        btn.addEventListener("click", function () { applyPreset(btn.dataset.preset); });
+      });
+
+      applyPreset("default");
       window.ZSA_CERT.observeFit(document.getElementById("certSheet"));
 
       var sheet = document.getElementById("certSheet");
