@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Opening verification… | Zun Synthesis Academy</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #faf8f2;
+      color: #16202e;
+      font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+    }
+
+    .box {
+      text-align: center;
+      padding: 28px;
+      max-width: 520px;
+    }
+
+    a {
+      color: #0e7470;
+      font-weight: 600;
+    }
+  </style>
+  <script>
+    /* The demo QR encodes "verify.html?id=ZSA-2026-NGS001" next to the demo
+       certificate. Forward to the real online verification page, keeping ?id=. */
+    (function () {
+      var qs = window.location.search || "";
+      var targets = [
+        "../app/static/verify.html" + qs, // opened from the repo (file:// or static host)
+        "/verify.html" + qs,              // FastAPI static mount at the site root
+      ];
+      // Prefer the site-root page when it is reachable (served by FastAPI).
+      fetch(targets[1], { method: "HEAD" })
+        .then(function (r) { window.location.replace(r.ok ? targets[1] : targets[0]); })
+        .catch(function () { window.location.replace(targets[0]); });
+      // Show the manual link immediately in case navigation is blocked.
+      document.addEventListener("DOMContentLoaded", function () {
+        var a = document.getElementById("go");
+        if (a) { a.href = targets[1]; a.addEventListener("click", function () { a.href = targets[0]; }, { once: true }); }
+      });
+    })();
+  </script>
+</head>
+
+<body>
+  <div class="box">
+    <p><strong>Opening certificate verification…</strong></p>
+    <p>If you are not redirected, <a id="go" href="/verify.html">continue to the verification page</a>.</p>
+  </div>
+</body>
+
+</html>

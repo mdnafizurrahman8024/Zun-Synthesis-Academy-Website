@@ -12,42 +12,56 @@
  * (for example when the library is bundled locally).
  */
 (function (global) {
-  "use strict";
+  'use strict';
 
   var config = global.ZSA_SUPABASE_CONFIG;
-  if (!config && typeof require === "function") {
+  if (!config && typeof require === 'function') {
     try {
-      config = require("./supabase-config.js");
+      config = require('./supabase-config.js');
     } catch (_) {
       config = null;
     }
   }
   if (!config) {
-    throw new Error("ZSA Supabase config missing: load js/supabase-config.js first.");
+    throw new Error(
+      'ZSA Supabase config missing: load js/supabase-config.js first.',
+    );
   }
 
   var cachedClient = null;
   var loadingPromise = null;
 
   function loadSupabaseLibrary() {
-    if (global.supabase && typeof global.supabase.createClient === "function") {
+    if (global.supabase && typeof global.supabase.createClient === 'function') {
       return Promise.resolve(global.supabase);
     }
     if (loadingPromise) return loadingPromise;
 
     loadingPromise = new Promise(function (resolve, reject) {
-      var script = global.document.createElement("script");
+      var script = global.document.createElement('script');
       script.src = config.supabaseJsCdn;
       script.async = true;
       script.onload = function () {
-        if (global.supabase && typeof global.supabase.createClient === "function") {
+        if (
+          global.supabase &&
+          typeof global.supabase.createClient === 'function'
+        ) {
           resolve(global.supabase);
         } else {
-          reject(new Error("Supabase JS loaded but global `supabase` is unavailable."));
+          reject(
+            new Error(
+              'Supabase JS loaded but global `supabase` is unavailable.',
+            ),
+          );
         }
       };
       script.onerror = function () {
-        reject(new Error("Failed to load @supabase/supabase-js from CDN: " + config.supabaseJsCdn));
+        reject(
+          new Error(
+            'Failed to load @supabase/supabase-js from CDN: ' +
+              config.supabaseJsCdn,
+          ),
+        );
       };
       global.document.head.appendChild(script);
     });
@@ -69,16 +83,16 @@
    * Returns the row or null when not found. Throws on network/RLS errors.
    */
   async function getCertificate(verifyCode) {
-    var code = String(verifyCode || "").trim();
-    if (!code) throw new Error("A certificate verification code is required.");
+    var code = String(verifyCode || '').trim();
+    if (!code) throw new Error('A certificate verification code is required.');
 
     var client = await getClient();
     var result = await client
       .from(config.certificatesTable)
       .select(
-        "verify_code, student_name, student_email, course_title, issue_date, certificate_type, signatories, status"
+        'verify_code, student_name, student_email, course_title, issue_date, certificate_type, signatories, status',
       )
-      .eq("verify_code", code)
+      .eq('verify_code', code)
       .maybeSingle();
 
     if (result.error) throw result.error;
@@ -94,7 +108,7 @@
   global.ZSA = global.ZSA || {};
   global.ZSA.supabase = api;
 
-  if (typeof module !== "undefined" && module.exports) {
+  if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }
-})(typeof window !== "undefined" ? window : globalThis);
+})(typeof window !== 'undefined' ? window : globalThis);

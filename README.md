@@ -152,9 +152,11 @@ Zun-Synthesis-Academy-Website/
 │   │
 │   ├── 🧩 schemas/                # Pydantic request/response models
 │   ├── 🧠 services/               # auth · tokens · course_html · default_content
-│   ├── 🎨 templates/              # index.html · admin.html
-│   └── 📁 static/                 # Logo assets + /uploads media directory
+│   ├── 🎨 templates/              # index.html · admin.html · verify.html
+│   └── 📁 static/                 # Logo assets, verify.html + css/js/ (certificate page) + /uploads
 │
+├── 🧾 demo-certificates/          # Standalone demo certificate + verify.html QR forwarder
+├── 🗄️ supabase/                   # certificates_schema.sql (table, RLS, anon GRANT, demo seed)
 ├── 📄 index.html                  # Hand-authored landing page (static fallback)
 ├── 🖼️ demo.png · ZSA.jpg · zun.png
 ├── 📦 requirements.txt
@@ -354,6 +356,8 @@ prices are separately available in course responses.
 | `SMTP_FROM_EMAIL` | `SMTP_USERNAME` | From header on outgoing contact emails |
 | `SMTP_USE_TLS` | `true` | STARTTLS on the SMTP connection |
 | `CONTACT_INBOX_FILE` | `contact_inbox.txt` | Local fallback inbox file used when SMTP is not configured |
+| `SUPABASE_URL` | *(public project URL)* | Supabase project URL used by the static verification page (also pinned in `app/static/js/supabase-config.js`) |
+| `SUPABASE_PUBLISHABLE_KEY` | *(publishable/anon key)* | Public Supabase key for read-only certificate lookup — **never** a `service_role` key or DB password |
 
 ### ✉️ Contact form
 
@@ -379,6 +383,17 @@ headless Chrome/Edge (auto-detected, or set `CHROMIUM_PATH`) and falls back to C
 message), is watermarked on render, and is excluded from the student's verify link.
 - **Verification** — `/verify/<credential_id>` shows only recipient name, category, program title,
 issue date and signatories; no email, phone or other personal contact details are ever exposed.
+- **Static verification page** — `app/static/verify.html` (`/verify.html?id=<ID>`) is a standalone,
+serverless version of the verification page: it looks the record up in the Supabase `certificates`
+table with the publishable key, renders the certificate sheet with `app/static/js/certificate.js`
+(client-side QR code, PNG/PDF export and print, all in the browser), and falls back to a local demo
+record for `ZSA-2026-NGS001` when Supabase is unreachable. The demo certificate lives in
+`demo-certificates/demo-certificate.html`, rebuilt from `app/static` with
+`demo-certificates/build-demo.ps1`; `demo-certificates/verify.html` forwards its QR to the live page.
+- **Supabase setup** — apply `supabase/certificates_schema.sql` once in the Supabase SQL editor: it
+creates the table, enables RLS (anon may `SELECT` only `status = 'valid'` rows) and grants `SELECT`
+to `anon` (without the `GRANT` every lookup fails with `42501 permission denied`). Verify with
+`node scripts/test-supabase-read.js` (needs `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` in `.env`).
 - **Aggregate statistics** — `GET /api/statistics` and `/statistics` show counts only (total programs,
 total/per-program enrollments, total/per-program certificates, total scholarship/fee-waiver
 recipients) — no participant names or records.
@@ -429,8 +444,9 @@ For a public deployment:
 | ✅ Done | Financial aid approval workflow |
 | ✅ Done | Allowlist HTML sanitisation + hardened WebP uploads |
 | ✅ Done | Privacy-first visit analytics |
+| ✅ Done | Certificate PDF rendering with academy branding |
+| ✅ Done | Serverless verification page (Supabase lookup + client-side PNG/PDF/QR export) |
 | 🔄 In progress | Real payment processor (replacing mock checkout & invoices) |
-| 🧭 Planned | Certificate PDF rendering with academy branding |
 | 🧭 Planned | Email notifications for enrolment, approval and completion |
 | 🧭 Planned | Learner discussion threads per lesson |
 | 🧭 Planned | Alembic migrations replacing the startup additive-column pass |

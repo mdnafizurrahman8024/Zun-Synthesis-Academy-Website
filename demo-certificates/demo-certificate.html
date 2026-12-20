@@ -1,0 +1,1989 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex">
+  <title>Demo Certificate — ZSA-2026-NGS001 | Zun Synthesis Academy</title>
+  <!-- Built 2026-12-19 17:16 UTC by demo-certificates/build-demo.ps1 — do not edit the generated copy by hand. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <style>
+/* ---- app/static/css/certificate.css ---- */
+/* ==========================================================================
+   Zun Synthesis Academy — Certificate verification & demo certificate styles
+   Shared by app/static/verify.html and demo-certificates/demo-certificate.html.
+   Scoped classes only (.vc-*, .pf-*, .cert-*) so the main site styles
+   (Tailwind / dark mode) are never affected.
+   ========================================================================== */
+
+/* ---------- Design tokens ------------------------------------------------ */
+:root {
+  --cert-ink: #10253f;
+  --cert-ink-soft: #3d516b;
+  --cert-muted: #6b7a90;
+  --cert-paper: #fffdf8;
+  --cert-paper-2: #f7f1e3;
+  --cert-gold: #c98a1c;
+  --cert-gold-soft: #e9c77a;
+  --cert-teal: #0e7470;
+  --cert-teal-deep: #0b3b3a;
+  --cert-line: #e3dccb;
+  --cert-ok: #0e7470;
+  --cert-ok-bg: #e6f2f1;
+  --cert-bad: #b42318;
+  --cert-bad-bg: #fbeae8;
+  --cert-warn: #8a5a00;
+  --cert-warn-bg: #fdf3dc;
+  --cert-bg: #faf8f2;
+  --cert-surface: #ffffff;
+  --cert-surface-2: #f4f1e8;
+  --cert-text: #16202e;
+  --cert-muted-ui: #5a6675;
+  --cert-border: #e2dccb;
+  --cert-shadow: 0 24px 60px rgba(11, 37, 69, 0.13);
+  --cert-shadow-soft: 0 10px 28px rgba(11, 37, 69, 0.08);
+  --cert-radius: 22px;
+  /* Paper is always light (a certificate is printed on paper), even in dark UI. */
+  --paper: #fffdf8;
+  --paper-line: #e6dcc4;
+  --paper-ink: #10253f;
+  --paper-muted: #5d6b80;
+}
+
+html.dark {
+  --cert-bg: #0a1220;
+  --cert-surface: #111c2e;
+  --cert-surface-2: #16243a;
+  --cert-text: #eaf1fa;
+  --cert-muted-ui: #9fb0c5;
+  --cert-border: #243650;
+  --cert-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --cert-shadow-soft: 0 10px 28px rgba(0, 0, 0, 0.35);
+  --cert-ok: #5fd0c8;
+  --cert-ok-bg: #0f2c2e;
+  --cert-bad: #ff8a80;
+  --cert-bad-bg: #341a1a;
+  --cert-warn: #f2c14e;
+  --cert-warn-bg: #33280c;
+}
+
+/* ---------- Page base --------------------------------------------------- */
+html,
+body {
+  margin: 0;
+}
+
+body.cert-page {
+  min-height: 100vh;
+  background:
+    radial-gradient(
+      1100px 520px at 12% -10%,
+      rgba(14, 116, 112, 0.1),
+      transparent 60%
+    ),
+    radial-gradient(
+      900px 460px at 100% 0%,
+      rgba(201, 138, 28, 0.1),
+      transparent 55%
+    ),
+    var(--cert-bg);
+  color: var(--cert-text);
+  font:
+    16px/1.6 'Inter',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+html.dark body.cert-page {
+  background:
+    radial-gradient(
+      1100px 520px at 12% -10%,
+      rgba(14, 116, 112, 0.16),
+      transparent 60%
+    ),
+    radial-gradient(
+      900px 460px at 100% 0%,
+      rgba(201, 138, 28, 0.1),
+      transparent 55%
+    ),
+    var(--cert-bg);
+}
+
+.cert-shell {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: clamp(16px, 3vw, 34px) clamp(14px, 3vw, 30px) 56px;
+}
+
+/* ---------- Top utility bar --------------------------------------------- */
+.cert-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: clamp(18px, 3vw, 30px);
+}
+
+.cert-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--cert-text);
+}
+
+.cert-brand__mark {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: #ffffff;
+  border: 1px solid var(--cert-border);
+  padding: 4px;
+  object-fit: contain;
+  box-shadow: var(--cert-shadow-soft);
+  flex: none;
+}
+
+.cert-brand__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.cert-brand__name {
+  font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: 0.01em;
+  color: var(--cert-text);
+}
+
+.cert-brand__sub {
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cert-muted-ui);
+  font-weight: 600;
+}
+
+.cert-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cert-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--cert-text);
+  background: var(--cert-surface);
+  border: 1px solid var(--cert-border);
+  border-radius: 999px;
+  padding: 9px 16px;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.05s,
+    background 0.15s;
+  white-space: nowrap;
+}
+
+.cert-btn:hover {
+  border-color: var(--cert-gold);
+  box-shadow: 0 4px 14px rgba(201, 138, 28, 0.18);
+}
+
+.cert-btn:active {
+  transform: translateY(1px);
+}
+
+.cert-btn:focus-visible {
+  outline: 3px solid rgba(201, 138, 28, 0.45);
+  outline-offset: 2px;
+}
+
+.cert-btn svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.cert-btn--primary {
+  background: linear-gradient(
+    135deg,
+    var(--cert-teal) 0%,
+    var(--cert-teal-deep) 100%
+  );
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(14, 116, 112, 0.28);
+}
+
+.cert-btn--primary:hover {
+  border-color: transparent;
+  box-shadow: 0 10px 24px rgba(14, 116, 112, 0.38);
+}
+
+.cert-btn--gold {
+  background: linear-gradient(135deg, #d69a2d 0%, #b47a12 100%);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(180, 122, 18, 0.28);
+}
+
+.cert-btn--gold:hover {
+  border-color: transparent;
+  box-shadow: 0 10px 24px rgba(180, 122, 18, 0.38);
+}
+
+.cert-btn[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* ---------- Verification status pill ------------------------------------ */
+.cert-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 7px 15px;
+  margin: 0 auto 18px;
+  width: fit-content;
+  letter-spacing: 0.01em;
+}
+
+.cert-status svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.cert-status--ok {
+  color: var(--cert-ok);
+  background: var(--cert-ok-bg);
+}
+
+.cert-status--bad {
+  color: var(--cert-bad);
+  background: var(--cert-bad-bg);
+}
+
+.cert-status--warn {
+  color: var(--cert-warn);
+  background: var(--cert-warn-bg);
+}
+
+/* ==========================================================================
+   The certificate sheet — fixed landscape aspect (1.4141:1). The component
+   always renders in light "paper" colours so PDF/PNG exports are correct in
+   both themes. Use the --paper-* tokens above.
+   ========================================================================== */
+.cert-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Wrapper that reserves the scaled (visual) size of the sheet on small
+   screens. `--sheet-scale` / heights are set by ZSA_CERT.fitSheet(). */
+.cert-fit {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 980px;
+  position: relative;
+}
+
+.cert-sheet {
+  position: relative;
+  width: min(100%, 980px);
+  aspect-ratio: 1.4141 / 1;
+  transform-origin: top center;
+  color: var(--paper-ink);
+  font-family:
+    'Inter',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  isolation: isolate;
+  user-select: text;
+}
+
+/* Below the 980px design width the sheet keeps its full-size internal layout
+   and is scaled down as a whole, so text never overlaps or clips. The visual
+   box is clipped to the fit wrapper so decorative layers never cause a
+   horizontal scrollbar on small screens. */
+.cert-fit.is-scaled {
+  height: var(--sheet-fit-height, auto);
+  overflow: hidden;
+}
+
+.cert-fit.is-scaled .cert-sheet {
+  width: 980px;
+  flex: none;
+  transform: scale(var(--sheet-scale, 1));
+}
+
+/* Soft backdrop so the exported PNG keeps rounded corners/transparent edge. */
+.cert-sheet__shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: clamp(14px, 2.2vw, 26px);
+  box-shadow: var(--cert-shadow);
+  pointer-events: none;
+}
+
+/* Paper surface + double gold/navy border */
+.cert-paper {
+  position: absolute;
+  inset: 0;
+  border-radius: clamp(14px, 2.2vw, 26px);
+  overflow: hidden;
+  background: radial-gradient(
+    120% 90% at 50% -12%,
+    #ffffff 0%,
+    #fffdf8 52%,
+    #f9f3e5 100%
+  );
+  border: 1px solid #eadfc6;
+}
+
+/* Decorative watermarked layers — purely background */
+.cert-paper::before {
+  /* inner double-line frame */
+  content: '';
+  position: absolute;
+  inset: clamp(7px, 1.15vw, 13px);
+  border: 1.5px solid rgba(201, 138, 28, 0.72);
+  border-radius: clamp(9px, 1.5vw, 18px);
+  pointer-events: none;
+}
+
+.cert-paper::after {
+  content: '';
+  position: absolute;
+  inset: clamp(12px, 1.75vw, 20px);
+  border: 1px solid rgba(16, 37, 63, 0.16);
+  border-radius: clamp(7px, 1.2vw, 14px);
+  pointer-events: none;
+}
+
+.cert-watermark {
+  position: absolute;
+  right: -9%;
+  bottom: -22%;
+  width: 62%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      rgba(14, 116, 112, 0.075) 0 38%,
+      transparent 38.5%
+    ),
+    repeating-conic-gradient(
+      from 0deg,
+      rgba(201, 138, 28, 0.085) 0 7deg,
+      transparent 7deg 15deg
+    );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cert-watermark--left {
+  right: auto;
+  left: -18%;
+  bottom: -40%;
+  width: 52%;
+  opacity: 0.7;
+}
+
+/* Corner accents */
+.cert-corner {
+  position: absolute;
+  width: clamp(36px, 5.2vw, 62px);
+  height: clamp(36px, 5.2vw, 62px);
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.9;
+}
+
+.cert-corner--tl {
+  top: clamp(13px, 2vw, 23px);
+  left: clamp(13px, 2vw, 23px);
+  color: var(--cert-gold);
+}
+
+.cert-corner--br {
+  bottom: clamp(13px, 2vw, 23px);
+  right: clamp(13px, 2vw, 23px);
+  color: var(--cert-teal);
+  transform: rotate(180deg);
+}
+
+/* Top gradient ribbon */
+.cert-ribbon {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: clamp(4px, 0.6vw, 7px);
+  background: linear-gradient(
+    90deg,
+    var(--cert-teal-deep) 0%,
+    var(--cert-teal) 38%,
+    var(--cert-gold) 72%,
+    #e7b653 100%
+  );
+  z-index: 2;
+}
+
+/* Everything inside the sheet uses border-box so height:100% + padding
+   never overflows the fixed-aspect sheet. */
+.cert-sheet,
+.cert-sheet *,
+.cert-sheet *::before,
+.cert-sheet *::after {
+  box-sizing: border-box;
+}
+
+/* Content grid: header row / main body / signatures */
+.cert-body {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: clamp(18px, 2.7vw, 36px) clamp(22px, 4.2vw, 58px)
+    clamp(14px, 2vw, 26px);
+  gap: clamp(2px, 0.4vw, 6px);
+}
+
+/* Header ----------------------------------------------------------------- */
+.cert-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cert-head__brand {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.2vw, 14px);
+  min-width: 0;
+}
+
+.cert-head__logo {
+  width: clamp(38px, 5vw, 62px);
+  height: clamp(38px, 5vw, 62px);
+  border-radius: 50%;
+  object-fit: contain;
+  background: #ffffff;
+  border: 2px solid var(--cert-gold);
+  padding: 2px;
+  box-shadow: 0 2px 8px rgba(16, 37, 63, 0.12);
+  flex: none;
+}
+
+.cert-head__titles {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.14;
+  min-width: 0;
+}
+
+.cert-head__name {
+  font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
+  font-weight: 600;
+  font-size: clamp(13px, 1.9vw, 22px);
+  letter-spacing: 0.01em;
+  color: var(--paper-ink);
+  white-space: nowrap;
+}
+
+.cert-head__tagline {
+  font-size: clamp(7px, 0.95vw, 11px);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--cert-teal);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cert-head__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px dashed rgba(14, 116, 112, 0.55);
+  color: var(--cert-teal-deep);
+  background: rgba(14, 116, 112, 0.07);
+  border-radius: 999px;
+  padding: clamp(4px, 0.55vw, 7px) clamp(9px, 1.2vw, 14px);
+  font-size: clamp(7px, 0.95vw, 11px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex: none;
+}
+
+/* Main body -------------------------------------------------------------- */
+.cert-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: clamp(2px, 0.6vw, 8px) 0 clamp(2px, 0.6vw, 8px);
+}
+
+.cert-kicker {
+  margin: 0 0 clamp(2px, 0.45vw, 6px);
+  font-size: clamp(8px, 1.05vw, 12px);
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--cert-gold);
+}
+
+.cert-title {
+  margin: 0;
+  font-family:
+    'Fraunces', 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-weight: 600;
+  font-size: clamp(24px, 3.9vw, 46px);
+  line-height: 1.06;
+  letter-spacing: -0.005em;
+  color: var(--paper-ink);
+}
+
+.cert-title__rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(58%, 340px);
+  margin: clamp(6px, 0.9vw, 12px) 0 clamp(5px, 0.8vw, 10px);
+}
+
+.cert-title__rule::before,
+.cert-title__rule::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(201, 138, 28, 0.85),
+    transparent
+  );
+}
+
+.cert-title__rule i {
+  width: clamp(6px, 0.75vw, 9px);
+  height: clamp(6px, 0.75vw, 9px);
+  background: var(--cert-gold);
+  transform: rotate(45deg);
+  display: block;
+  flex: none;
+}
+
+.cert-presented {
+  margin: 0 0 clamp(2px, 0.4vw, 5px);
+  font-size: clamp(8px, 1.05vw, 12.5px);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--paper-muted);
+  font-weight: 600;
+}
+
+.cert-recipient {
+  margin: 0;
+  font-family:
+    'Fraunces', 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(24px, 4.1vw, 48px);
+  line-height: 1.1;
+  color: var(--cert-teal-deep);
+  padding: 0 clamp(2px, 0.5vw, 6px) clamp(3px, 0.55vw, 7px);
+  border-bottom: 1.5px solid rgba(201, 138, 28, 0.6);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.cert-completed {
+  margin: clamp(7px, 1vw, 13px) 0 clamp(3px, 0.5vw, 6px);
+  font-size: clamp(8.5px, 1.1vw, 13px);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--paper-muted);
+  font-weight: 600;
+}
+
+.cert-course {
+  margin: 0;
+  font-family:
+    'Fraunces', 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  font-size: clamp(15px, 2.3vw, 28px);
+  line-height: 1.16;
+  color: var(--paper-ink);
+  max-width: 92%;
+  overflow-wrap: anywhere;
+}
+
+.cert-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(8px, 1.6vw, 24px);
+  margin-top: clamp(8px, 1.2vw, 14px);
+}
+
+.cert-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 0 clamp(10px, 1.6vw, 20px);
+  position: relative;
+}
+
+/* The `hidden` attribute must win over the display rules above (e.g. the
+   optional third-signatory metadata block and an empty signature slot). */
+.cert-sheet [hidden] {
+  display: none !important;
+}
+
+.cert-meta + .cert-meta::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10%;
+  bottom: 10%;
+  width: 1px;
+  background: rgba(16, 37, 63, 0.16);
+}
+
+.cert-meta__label {
+  font-size: clamp(7.5px, 0.95vw, 11px);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--paper-muted);
+  font-weight: 700;
+}
+
+.cert-meta__value {
+  font-size: clamp(10.5px, 1.5vw, 17px);
+  font-weight: 700;
+  color: var(--paper-ink);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.cert-meta__value--mono {
+  font-family:
+    'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo,
+    monospace;
+  letter-spacing: 0.03em;
+}
+
+/* Footer: signatures + QR ------------------------------------------------ */
+.cert-foot {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: clamp(10px, 2.4vw, 36px);
+}
+
+.cert-sign {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  min-width: 0;
+}
+
+.cert-sign__svg {
+  width: clamp(84px, 13vw, 160px);
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.cert-sign__line {
+  width: min(86%, 210px);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(16, 37, 63, 0.55),
+    transparent
+  );
+  margin-top: 1px;
+}
+
+.cert-sign__role {
+  margin-top: clamp(3px, 0.45vw, 6px);
+  font-size: clamp(8px, 1.05vw, 12.5px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--paper-ink);
+  white-space: nowrap;
+}
+
+.cert-sign__name {
+  font-size: clamp(7px, 0.9vw, 10.5px);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--paper-muted);
+  font-weight: 600;
+}
+
+/* QR block ---------------------------------------------------------------- */
+.cert-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(4px, 0.6vw, 7px);
+  flex: none;
+  padding: 0 clamp(4px, 0.8vw, 10px);
+}
+
+.cert-qr__frame {
+  background: #ffffff;
+  border: 1px solid var(--paper-line);
+  border-radius: clamp(7px, 1vw, 12px);
+  padding: clamp(4px, 0.6vw, 7px);
+  box-shadow: 0 4px 14px rgba(16, 37, 63, 0.1);
+  line-height: 0;
+}
+
+.cert-qr__canvas {
+  width: clamp(54px, 7.6vw, 92px);
+  height: clamp(54px, 7.6vw, 92px);
+  display: block;
+  image-rendering: pixelated;
+  background: #ffffff;
+}
+
+.cert-qr__label {
+  font-size: clamp(7px, 0.9vw, 10.5px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cert-teal-deep);
+  white-space: nowrap;
+}
+
+/* Demo ribbon (only in the standalone demo file) -------------------------
+   Centred at the top of the paper, where the header row is empty between
+   the brand (left) and the "SAMPLE" badge (right), so it never overlaps
+   either of them or the corner accents. */
+.cert-demo-flag {
+  position: absolute;
+  top: clamp(14px, 2vw, 24px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  font-size: clamp(7px, 0.9vw, 10.5px);
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #7a4b00;
+  background: #fdf0cf;
+  border: 1px solid rgba(201, 138, 28, 0.6);
+  border-radius: 999px;
+  padding: clamp(3px, 0.45vw, 5px) clamp(8px, 1vw, 12px);
+  box-shadow: 0 2px 8px rgba(201, 138, 28, 0.18);
+}
+
+/* ---------- Responsive tweaks for small screens ------------------------- */
+@media (max-width: 620px) {
+  .cert-foot {
+    grid-template-columns: 1fr auto 1fr;
+    gap: 6px;
+  }
+
+  .cert-head__tagline {
+    letter-spacing: 0.14em;
+  }
+
+  .cert-meta + .cert-meta::before {
+    display: none;
+  }
+
+  .cert-meta-row {
+    gap: 2px 8px;
+  }
+}
+
+/* Small phones: keep the landscape sheet readable by letting it scale
+   naturally (fixed aspect ratio) — the clamp() sizes above already shrink. */
+@media (max-width: 400px) {
+  .cert-body {
+    padding: 16px 16px 14px;
+  }
+}
+
+/* ---------- Verification page: lookup / loading / error states ---------- */
+.vc-panel {
+  box-sizing: border-box;
+  width: min(100%, 980px);
+  margin: 0 auto;
+  background: var(--cert-surface);
+  border: 1px solid var(--cert-border);
+  border-radius: var(--cert-radius);
+  padding: clamp(22px, 3vw, 34px);
+  box-shadow: var(--cert-shadow);
+  position: relative;
+  overflow: hidden;
+}
+
+.vc-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 5px;
+  background: linear-gradient(
+    90deg,
+    var(--cert-teal-deep),
+    var(--cert-teal) 55%,
+    var(--cert-gold)
+  );
+}
+
+.vc-panel a:not(.cert-btn) {
+  color: var(--cert-teal);
+  font-weight: 600;
+}
+
+html.dark .vc-panel a:not(.cert-btn) {
+  color: var(--cert-ok);
+}
+
+.vc-panel h1 {
+  margin: 4px 0 6px;
+  font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
+  font-weight: 600;
+  font-size: clamp(24px, 3.4vw, 34px);
+  line-height: 1.15;
+  color: var(--cert-text);
+}
+
+.vc-eyebrow {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cert-teal);
+}
+
+.vc-lead {
+  margin: 0 0 20px;
+  color: var(--cert-muted-ui);
+  max-width: 60ch;
+}
+
+.vc-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.vc-form input {
+  flex: 1 1 260px;
+  font: inherit;
+  font-size: 15px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--cert-border);
+  background: var(--cert-surface-2);
+  color: var(--cert-text);
+  outline: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.vc-form input::placeholder {
+  color: var(--cert-muted-ui);
+}
+
+.vc-form input:focus {
+  border-color: var(--cert-gold);
+  box-shadow: 0 0 0 3px rgba(201, 138, 28, 0.2);
+}
+
+.vc-hint {
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  color: var(--cert-muted-ui);
+}
+
+.vc-hint code {
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 12px;
+  color: var(--cert-text);
+  background: var(--cert-surface-2);
+  border: 1px solid var(--cert-border);
+  border-radius: 7px;
+  padding: 2px 7px;
+}
+
+.vc-state {
+  width: min(100%, 980px);
+  margin: 0 auto;
+  text-align: center;
+}
+
+.vc-state[hidden] {
+  display: none !important;
+}
+
+.vc-loading-card {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 46px 28px;
+  background: var(--cert-surface);
+  border: 1px solid var(--cert-border);
+  border-radius: var(--cert-radius);
+  box-shadow: var(--cert-shadow);
+  width: min(100%, 520px);
+}
+
+.vc-spinner {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 4px solid var(--cert-border);
+  border-top-color: var(--cert-teal);
+  animation: vc-spin 0.8s linear infinite;
+}
+
+@keyframes vc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vc-loading-card strong {
+  font-size: 16px;
+}
+
+.vc-loading-card span {
+  color: var(--cert-muted-ui);
+  font-size: 13.5px;
+}
+
+.vc-error-card {
+  background: var(--cert-surface);
+  border: 1px solid var(--cert-border);
+  border-radius: var(--cert-radius);
+  box-shadow: var(--cert-shadow);
+  padding: clamp(22px, 3vw, 34px);
+  text-align: left;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.vc-error-card__icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--cert-bad-bg);
+  color: var(--cert-bad);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.vc-error-card__icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.vc-error-card h2 {
+  margin: 0 0 4px;
+  font-family: 'Fraunces', Georgia, serif;
+  font-weight: 600;
+  font-size: 21px;
+  color: var(--cert-text);
+}
+
+.vc-error-card p {
+  margin: 0 0 8px;
+  color: var(--cert-muted-ui);
+  font-size: 14px;
+}
+
+.vc-error-card code {
+  display: inline-block;
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 12.5px;
+  color: var(--cert-text);
+  background: var(--cert-surface-2);
+  border: 1px solid var(--cert-border);
+  border-radius: 8px;
+  padding: 3px 9px;
+  word-break: break-all;
+}
+
+.vc-note {
+  margin: 16px auto 0;
+  text-align: center;
+  max-width: 70ch;
+  font-size: 12.5px;
+  color: var(--cert-muted-ui);
+}
+
+.vc-note a {
+  color: var(--cert-teal);
+  font-weight: 600;
+}
+
+html.dark .vc-note a {
+  color: var(--cert-ok);
+}
+
+.vc-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cert-muted-ui);
+  margin-top: 10px;
+}
+
+.vc-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translate(-50%, 20px);
+  background: var(--cert-text);
+  color: var(--cert-bg);
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+  z-index: 100;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
+.vc-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Print: only the certificate sheet is printed (landscape page). */
+@page {
+  size: A4 landscape;
+  margin: 8mm;
+}
+
+@media print {
+  html,
+  body.cert-page {
+    background: #ffffff !important;
+  }
+
+  /* Only print the sheet when the verify page flagged one as visible;
+     otherwise let the browser print the lookup / error state normally. */
+  body.print-sheet .cert-top,
+  body.print-sheet .vc-panel,
+  body.print-sheet .vc-note,
+  body.print-sheet .vc-toast,
+  body.print-sheet .cert-status,
+  body.print-sheet .cert-actions,
+  body.print-sheet .vc-source,
+  body.print-sheet .vc-error-card,
+  body.print-sheet .vc-loading-card,
+  body.print-sheet .vc-state:not(.is-print-target) {
+    display: none !important;
+  }
+
+  body.print-sheet .cert-shell {
+    padding: 0;
+    max-width: none;
+  }
+
+  /* Undo the on-screen scale-down so the sheet is printed at full width. */
+  body.print-sheet .cert-fit.is-scaled {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body.print-sheet .cert-fit.is-scaled .cert-sheet,
+  body.print-sheet .cert-sheet {
+    width: 100% !important;
+    transform: none !important;
+    aspect-ratio: 1.4141 / 1;
+    height: auto !important;
+    box-shadow: none !important;
+  }
+
+  .cert-sheet__shadow {
+    display: none !important;
+  }
+
+  .cert-paper {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vc-spinner {
+    animation-duration: 2.4s;
+  }
+
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+  </style>
+  <script>
+/* Generated from app/static/ZSA Only Logo.jpeg (400x400, JPEG q86) for canvas-safe, CORS-free rendering. */
+window.ZSA_LOGO_DATA_URI = "data:image/jpeg;base64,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pf8A4CR/4VqUUXYWRl/8I54e/wCgFpf/AICR/wCFH/COeHv+gDpf/gJH/hWpRRdhZFewsbHT4jFYWdvaRk7ikMSoCfXAFTkA9gaWikMzhoWif9AbTv8AwFT/AAo/sHQsg/2LpuRzn7Kn+FaNFO7I5I9hsiJIjRyKrowIZWGQQeoIrMHhzw8BgaDpWP8Arzj/AMK1aKVyzL/4Rzw9/wBAHS//AADj/wAKP+Ec8Pf9AHS//ASP/CtSindisjNh0HQ4Zkmh0bTY5EYMjpaoCpHQggcGtKiikMKKKKACmyIkiMkiK6MMFWGQadRQBy2r/DrwLqzF7/wppMjnq626ox/FcGudu/gX8NZ2JXRZrfPaK9lA/Isa9LoqlOS2ZzTwWHqfFTT+SPKf+Gf/AIdbs/ZdS+n256tWvwJ+GsLAvos9xjtLeykfowr0yin7WfczWW4Rf8u4/cjldG+HPgTSGDaf4U0qNx0d7cSMPxbJrqI0SOMRxoqIowFUYAp1FS23udUKUKatBJeggFLRRSLA0UUUAFFFFACGloooAKKKKACiiigApDS0hoAKWk7UtABRRRQAUUlLQAUUUlAC0UUUAFFFJQAtFFFABRRRQAUUUGgAopKWgAoopKAFooooAKKKKACiiigAoopKAFooooAKKSigBaKKKACiiigAooooAKKSloAKKKSgBaKKKACiiigAoNFFAAKKBRQAUUUUAFFFFACUuKKKACiiigAooooAKDRRQAUUUUAFJS0UAFFFFABSAUtFABRRRQAd6KKKACg0UUAFFFFABSUtFABgUUUUABpKWigAooooASloooAKKKKACiiigAoNFFABRRRQAUUUUAHaiiigAooNJQAGloooAKKKKACijFBoAKKKBQAUUUlAC0gpaKAAUUUUAJSiiigAoopKAClHSiigAopKKAFooooAKKTvQKAFooooAKKKKACiiigAooooAKKKKAEpaKKACkpaKACiiigAopKWgAoNFHagBKWgdKKACiiigAooooAKKKKACiiigAooooAKKSloAKKKKAA0UUUAFFFFABRQKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACikpRQAYooooAKKKKACiijNABRRSGgBaKKKACiij8aACiiigAoo4ooAKKKM0AFFJS0AAoopKACiil49aACiikoAKKBS5oAO1JS0lABS0lLQAUlFFAC0UUlAC0lFFAC0UUUAJRRS0AFFFBoAKBRRQAUUUn40AFLRmigAopKWgAooo4oAKSijNABRRRQB//2Q==";
+
+  </script>
+</head>
+
+<body class="cert-page">
+  <div class="cert-shell">
+    <header class="cert-top">
+      <a class="cert-brand" href="../index.html">
+        <img class="cert-brand__mark" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="Zun Synthesis Academy logo" data-logo>
+        <span class="cert-brand__text">
+          <span class="cert-brand__name">Zun Synthesis Academy</span>
+          <span class="cert-brand__sub">Demo certificate</span>
+        </span>
+      </a>
+      <nav class="cert-tools" aria-label="Display controls">
+        <span class="cert-status cert-status--warn" style="margin:0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+          </svg>
+          Demo / sample only
+        </span>
+        <button id="themeToggle" class="cert-btn" type="button" aria-label="Change theme" title="Theme"></button>
+      </nav>
+    </header>
+
+    <section class="vc-state">
+      <div class="cert-stage">
+        <div class="cert-fit">
+        <div id="certSheet" class="cert-sheet" role="img"
+          aria-label="Demo Certificate of Completion for Md Nafizur Rahman">
+          <div class="cert-sheet__shadow"></div>
+          <div class="cert-paper">
+            <span class="cert-ribbon"></span>
+            <span class="cert-watermark"></span>
+            <span class="cert-watermark cert-watermark--left"></span>
+            <span class="cert-demo-flag">Demo certificate</span>
+
+            <svg class="cert-corner cert-corner--tl" viewBox="0 0 60 60" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 26V4h22M4 14h10V4" />
+              <circle cx="8" cy="8" r="2" fill="currentColor" stroke="none" />
+            </svg>
+            <svg class="cert-corner cert-corner--br" viewBox="0 0 60 60" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 26V4h22M4 14h10V4" />
+              <circle cx="8" cy="8" r="2" fill="currentColor" stroke="none" />
+            </svg>
+
+            <div class="cert-body">
+              <div class="cert-head">
+                <div class="cert-head__brand">
+                  <img class="cert-head__logo" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="Zun Synthesis Academy" data-logo>
+                  <script>document.currentScript.previousElementSibling.src = window.ZSA_LOGO_DATA_URI || document.currentScript.previousElementSibling.src;</script>
+                  <span class="cert-head__titles">
+                    <span class="cert-head__name">Zun Synthesis Academy</span>
+                    <span class="cert-head__tagline">Education &bull; Research &bull; Skills</span>
+                  </span>
+                </div>
+                <span class="cert-head__badge">Sample</span>
+              </div>
+
+              <div class="cert-main">
+                <p class="cert-kicker">Certificate</p>
+                <h1 class="cert-title">Certificate of Completion</h1>
+                <div class="cert-title__rule" aria-hidden="true"><i></i></div>
+
+                <p class="cert-presented">This is to certify that</p>
+                <p class="cert-recipient" data-cert="recipient">Md Nafizur Rahman</p>
+
+                <p class="cert-completed">has successfully completed the course</p>
+                <p class="cert-course" data-cert="course">Next Generation Sequencing</p>
+
+                <div class="cert-meta-row">
+                  <div class="cert-meta">
+                    <span class="cert-meta__label">Issue Date</span>
+                    <span class="cert-meta__value" data-cert="date">December 18, 2026</span>
+                  </div>
+                  <div class="cert-meta">
+                    <span class="cert-meta__label">Certificate ID</span>
+                    <span class="cert-meta__value cert-meta__value--mono" data-cert="id">ZSA-2026-NGS001</span>
+                  </div>
+                  <div class="cert-meta" data-cert="third-signer" hidden>
+                    <span class="cert-meta__label" data-cert="third-role">Signatory</span>
+                    <span class="cert-meta__value" data-cert="third-name">&mdash;</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="cert-foot">
+                <div class="cert-sign">
+                  <span data-sig="founder" aria-hidden="true"></span>
+                  <span class="cert-sign__line"></span>
+                  <span class="cert-sign__role" data-sig-role="founder">Founder &amp; Director</span>
+                  <span class="cert-sign__name" data-sig-name="founder">Demo signature</span>
+                </div>
+
+                <div class="cert-qr">
+                  <span class="cert-qr__frame">
+                    <canvas class="cert-qr__canvas" data-cert="qr" width="232" height="232"
+                      aria-label="QR code pointing to verify.html?id=ZSA-2026-NGS001"></canvas>
+                  </span>
+                  <span class="cert-qr__label">Scan to verify</span>
+                </div>
+
+                <div class="cert-sign">
+                  <span data-sig="instructor" aria-hidden="true"></span>
+                  <span class="cert-sign__line"></span>
+                  <span class="cert-sign__role" data-sig-role="instructor">Course Instructor</span>
+                  <span class="cert-sign__name" data-sig-name="instructor">Demo signature</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+
+        <div class="cert-actions cert-tools" style="justify-content:center">
+          <button id="btnPdf" class="cert-btn cert-btn--primary" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
+            </svg>
+            Download PDF
+          </button>
+          <button id="btnPng" class="cert-btn cert-btn--gold" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <path d="m21 15-5-5L5 21" />
+            </svg>
+            Download PNG
+          </button>
+          <button id="btnPrint" class="cert-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <rect x="6" y="14" width="12" height="8" />
+            </svg>
+            Print
+          </button>
+        </div>
+        <span class="vc-source">Standalone demo file — no server required</span>
+      </div>
+
+      <p class="vc-note">
+        Local demo certificate for design review. The recipient, signatures and QR target are sample data; the QR
+        encodes <code>verify.html?id=ZSA-2026-NGS001</code> relative to this file, so it resolves next to this demo
+        page. Open the live online page at <a href="../app/static/verify.html?id=ZSA-2026-NGS001">/verify.html</a>
+        to test it against Supabase.
+      </p>
+    </section>
+  </div>
+
+  <script>
+/* ==========================================================================
+   Zun Synthesis Academy — client-side certificate renderer & exporter
+   Shared by app/static/verify.html and demo-certificates/demo-certificate.html.
+
+   Responsibilities:
+     * build the 2 hand-written SVG demo signatures
+     * generate the QR code client-side (qrcode-generator CDN) pointing at
+       the verification link for the certificate's verify_code
+     * fill the certificate sheet from a metadata row
+     * export the sheet as PNG (html2canvas) and PDF (jsPDF) — all in-browser,
+       nothing is uploaded anywhere
+     * three-state light/dark/system theme toggle (same keys as the site)
+
+   Public API: window.ZSA_CERT
+   ========================================================================== */
+(function (global) {
+  'use strict';
+
+  var CDN = {
+    qr: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js',
+    html2canvas:
+      'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
+    jsPDF: 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js',
+    logo: '/js/zsa-logo-data.js',
+  };
+
+  /* Fallback logo (same image, inlined at build time) lives in
+     /js/zsa-logo-data.js — the page loads it before this script. */
+  var FALLBACK_LOGO = 'ZSA Only Logo.jpeg';
+
+  /* Load a CDN script once; resolves with the global it defines. */
+  var scriptPromises = {};
+
+  /* Pending QR draws keyed by canvas element, so an export started while the
+     QR library is still loading / the QR is still being painted waits for it
+     instead of capturing a blank QR slot. */
+  var qrJobs = [];
+  function trackQr(canvas, promise) {
+    var entry = { canvas: canvas, promise: promise };
+    qrJobs.push(entry);
+    var remove = function () {
+      var i = qrJobs.indexOf(entry);
+      if (i !== -1) qrJobs.splice(i, 1);
+    };
+    promise.then(remove, remove);
+    return promise;
+  }
+  function waitForQR(sheet) {
+    var jobs = qrJobs
+      .filter(function (e) {
+        return !sheet || !sheet.contains || sheet.contains(e.canvas);
+      })
+      .map(function (e) {
+        return e.promise.catch(function () {});
+      });
+    return jobs.length ? Promise.all(jobs) : Promise.resolve();
+  }
+  function loadScript(src, globalName) {
+    if (globalName && global[globalName])
+      return Promise.resolve(global[globalName]);
+    if (scriptPromises[src]) return scriptPromises[src];
+    scriptPromises[src] = new Promise(function (resolve, reject) {
+      var el = document.createElement('script');
+      el.src = src;
+      el.async = true;
+      el.onload = function () {
+        if (globalName && !global[globalName]) {
+          reject(
+            new Error(
+              'Loaded ' + src + ' but ' + globalName + ' is unavailable.',
+            ),
+          );
+        } else {
+          resolve(global[globalName]);
+        }
+      };
+      el.onerror = function () {
+        reject(new Error('Failed to load ' + src));
+      };
+      document.head.appendChild(el);
+    });
+    return scriptPromises[src];
+  }
+
+  /* ---------- Demo signatures (inline SVG, hand-written look) ---------- */
+  var SIGNATURES = {
+    founder:
+      '<svg class="cert-sign__svg" viewBox="0 0 220 74" role="img" aria-label="Founder and Director signature">' +
+      '<path d="M12 52 C22 26, 34 14, 40 18 C46 23, 28 52, 26 58 C24 64, 38 50, 52 36 C60 28, 66 34, 60 46 C56 54, 66 56, 78 42 C88 30, 98 18, 100 26 C102 34, 84 58, 88 60 C94 62, 110 34, 122 24 C130 17, 130 30, 126 44 C124 52, 132 52, 144 38 C152 28, 162 22, 164 30 C166 38, 154 48, 150 56 C148 62, 162 50, 176 38 C188 28, 200 30, 206 38" ' +
+      'fill="none" stroke="#10253f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M30 64 C70 58, 120 60, 196 54" fill="none" stroke="#c98a1c" stroke-width="2" stroke-linecap="round" opacity="0.9"/>' +
+      '<circle cx="198" cy="60" r="2.4" fill="#0e7470"/>' +
+      '</svg>',
+    instructor:
+      '<svg class="cert-sign__svg" viewBox="0 0 220 74" role="img" aria-label="Course Instructor signature">' +
+      '<path d="M14 56 C12 36, 20 16, 34 16 C44 16, 40 34, 30 44 C22 52, 30 58, 44 48 C56 40, 64 20, 72 22 C80 24, 64 48, 70 54 C76 60, 92 34, 102 28 C112 22, 104 42, 100 52 C96 62, 112 46, 126 34 C136 26, 130 46, 134 54 C138 62, 152 44, 166 34 C180 24, 170 46, 174 54 C178 62, 192 50, 204 40" ' +
+      'fill="none" stroke="#0b3b3a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M58 20 C70 12, 92 12, 104 20" fill="none" stroke="#0b3b3a" stroke-width="2" stroke-linecap="round" opacity="0.75"/>' +
+      '<path d="M24 64 C72 60, 130 62, 200 56" fill="none" stroke="#c98a1c" stroke-width="2" stroke-linecap="round" opacity="0.9"/>' +
+      '<circle cx="202" cy="62" r="2.4" fill="#0e7470"/>' +
+      '</svg>',
+  };
+
+  /* ---------- QR code (client-side, SVG-free canvas) ---------- */
+  function drawQR(canvas, text) {
+    return loadScript(CDN.qr, 'qrcode').then(function (qrcode) {
+      var qr = qrcode(0, 'M');
+      qr.addData(text);
+      qr.make();
+      var count = qr.getModuleCount();
+      var size = 232; // internal pixel size (crisp at 100–150 CSS px + exports)
+      canvas.width = size;
+      canvas.height = size;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, size, size);
+      var quiet = 2; // quiet zone modules
+      var total = count + quiet * 2;
+      var cell = size / total;
+      ctx.fillStyle = '#10253f';
+      for (var r = 0; r < count; r++) {
+        for (var c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) {
+            ctx.fillRect(
+              Math.floor((c + quiet) * cell),
+              Math.floor((r + quiet) * cell),
+              Math.ceil(cell),
+              Math.ceil(cell),
+            );
+          }
+        }
+      }
+      canvas.setAttribute(
+        'aria-label',
+        'QR code to verify certificate: ' + text,
+      );
+      return text;
+    });
+  }
+
+  /* ---------- Formatting ---------- */
+  function formatDate(value) {
+    if (!value) return '';
+    // Accept YYYY-MM-DD / ISO timestamps / Date
+    var d =
+      value instanceof Date
+        ? value
+        : new Date(String(value).length <= 10 ? value + 'T00:00:00' : value);
+    if (isNaN(d.getTime())) return String(value);
+    var months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+    return months[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  /* ---------- Fill the certificate sheet from a metadata row ----------
+     row = { verify_code, student_name, course_title, issue_date,
+             certificate_type?, signatories? } */
+  function renderSheet(root, row, options) {
+    options = options || {};
+    root = root || document;
+    var q = function (sel) {
+      return root.querySelector(sel);
+    };
+    var text = function (sel, val) {
+      var el = q(sel);
+      if (el) el.textContent = val == null ? '' : String(val);
+    };
+
+    var code = String(row.verify_code || '').trim();
+
+    text("[data-cert='recipient']", row.student_name || '—');
+    text("[data-cert='course']", row.course_title || '—');
+    text("[data-cert='date']", formatDate(row.issue_date) || '—');
+    text("[data-cert='id']", code || '—');
+
+    // Signatures: a record carries 0-3 signatories ({ name, title }). The
+    // sheet has two signature slots; when a record supplies fewer signatories
+    // than slots the empty slot is hidden (matching the backend renderer,
+    // which only draws the signatories the record actually has). The demo
+    // page passes two signatories, so both of its slots stay filled.
+    var signers = Array.isArray(row.signatories) ? row.signatories : [];
+    var roles = [
+      {
+        key: 'founder',
+        role: 'Founder & Director',
+        fallbackName: 'Zun Synthesis Academy',
+      },
+      {
+        key: 'instructor',
+        role: 'Course Instructor',
+        fallbackName: 'Zun Synthesis Academy',
+      },
+    ];
+    roles.forEach(function (r, i) {
+      var svgSlot = q("[data-sig='" + r.key + "']");
+      if (svgSlot) svgSlot.innerHTML = SIGNATURES[r.key];
+      var signer = signers[i] || {};
+      var rawName = String(signer.name || '').trim();
+      var rawTitle = String(signer.title || signer.role || '').trim();
+      // Accept both { name: person, title: role } and legacy demo records
+      // where name contains the role and title contains the person's name.
+      var roleFirst =
+        /^(founder|course instructor|director|instructor)\b/i.test(rawName);
+      var role = roleFirst ? rawName : rawTitle;
+      var legacyPlaceholder =
+        roleFirst &&
+        (rawTitle === 'Zun Synthesis Academy' ||
+          rawTitle === String(row.course_title || '').trim());
+      var name = legacyPlaceholder
+        ? 'Demo signature'
+        : roleFirst
+          ? rawTitle
+          : rawName;
+      text("[data-sig-role='" + r.key + "']", role || r.role);
+      text("[data-sig-name='" + r.key + "']", name || r.fallbackName);
+      var block = svgSlot ? svgSlot.parentElement : null;
+      if (block) block.hidden = !name;
+    });
+
+    // When the row carries 3 signatories the 2-slot footer cannot show the
+    // third one; surface it in the certificate metadata row instead.
+    var extra = signers.slice(roles.length).filter(function (s) {
+      return s && String(s.name || '').trim();
+    });
+    var extraMeta = q("[data-cert='third-signer']");
+    if (extraMeta) {
+      if (extra.length) {
+        extraMeta.hidden = false;
+        text(
+          "[data-cert='third-role']",
+          String(extra[0].title || extra[0].role || 'Signatory'),
+        );
+        text("[data-cert='third-name']", String(extra[0].name));
+      } else {
+        extraMeta.hidden = true;
+      }
+    }
+
+    // QR: verification link for this verify_code
+    var canvas = q("[data-cert='qr']");
+    var verifyBase =
+      options.verifyBaseUrl ||
+      (root.documentElement &&
+        root.documentElement.dataset &&
+        root.documentElement.dataset.verifyBase) ||
+      'verify.html';
+    var link = '';
+    if (code) {
+      var sep = verifyBase.indexOf('?') === -1 ? '?' : '&';
+      link = verifyBase + sep + 'id=' + encodeURIComponent(code);
+    }
+    if (canvas) {
+      if (link) {
+        var prevJob = canvas._zsaQrJob;
+        if (prevJob) prevJob.catch(function () {});
+        var job = drawQR(canvas, link).then(
+          function (text) {
+            if (canvas._zsaQrJob === job)
+              canvas.setAttribute('data-qr-done', '1');
+            return text;
+          },
+          function (err) {
+            if (canvas._zsaQrJob === job) {
+              canvas.setAttribute('data-qr-error', err.message || String(err));
+            }
+            throw err;
+          },
+        );
+        canvas._zsaQrJob = job;
+        trackQr(canvas, job);
+      }
+    }
+    // Title/meta may wrap to more lines for long names; fit again next frame.
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(function () {
+        fitSheet(q('.cert-sheet'));
+      });
+    }
+    return link;
+  }
+
+  /* ---------- Export: PNG / PDF, fully client-side ---------- */
+  function ensureExportLibs() {
+    return Promise.all([
+      loadScript(CDN.html2canvas, 'html2canvas'),
+      loadScript(CDN.jsPDF, 'jspdf'),
+    ]).then(function (libs) {
+      // jsPDF's UMD bundle exposes `window.jspdf = { jsPDF }`; fall back to a
+      // plain `window.jsPDF` constructor when bundled differently.
+      var jspdfGlobal = libs[1];
+      var JsPDF =
+        (jspdfGlobal && jspdfGlobal.jsPDF) ||
+        (typeof global.jsPDF === 'function' ? global.jsPDF : null);
+      if (typeof JsPDF !== 'function') {
+        throw new Error('jsPDF loaded but its constructor is unavailable.');
+      }
+      return { html2canvas: libs[0], jsPDF: JsPDF };
+    });
+  }
+
+  /* html2canvas clones into an iframe; local images and canvas are captured.
+     The sheet uses only CSS (no external fonts required), so it is safe.
+     On narrow viewports the sheet is CSS-scaled; capture at full design size
+     by temporarily neutralizing the transform. */
+  function captureSheet(sheet) {
+    // The QR code is painted asynchronously; wait for it (and the export
+    // libraries) before capturing so the first download is never blank.
+    return Promise.all([waitForQR(sheet), ensureExportLibs()]).then(
+      function (results) {
+        var libs = results[1];
+        var scale = Math.min(
+          3,
+          Math.max(2, window.devicePixelRatio || 1) * 1.5,
+        );
+        var prevTransform = sheet.style.transform;
+        var prevTransformOrigin = sheet.style.transformOrigin;
+        sheet.style.transform = 'none';
+        sheet.style.transformOrigin = 'top left';
+        var restore = function () {
+          sheet.style.transform = prevTransform;
+          sheet.style.transformOrigin = prevTransformOrigin;
+        };
+        return libs
+          .html2canvas(sheet, {
+            backgroundColor: null,
+            scale: scale,
+            useCORS: true,
+            allowTaint: false,
+            logging: false,
+            imageTimeout: 8000,
+          })
+          .then(function (canvas) {
+            restore();
+            return { canvas: canvas, libs: libs };
+          })
+          .catch(function (err) {
+            restore();
+            throw err;
+          });
+      },
+    );
+  }
+
+  function fileBase(row) {
+    var code = (row && row.verify_code) || 'certificate';
+    var name = (row && row.student_name) || '';
+    var slug = String(name)
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    return 'ZSA-Certificate-' + (slug ? slug + '-' : '') + code;
+  }
+
+  function downloadDataUrl(url, filename) {
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      a.remove();
+    }, 0);
+  }
+
+  function exportPNG(sheet, row) {
+    return captureSheet(sheet).then(function (res) {
+      var url = res.canvas.toDataURL('image/png');
+      var filename = fileBase(row) + '.png';
+      downloadDataUrl(url, filename);
+      return filename;
+    });
+  }
+
+  function exportPDF(sheet, row) {
+    return captureSheet(sheet).then(function (res) {
+      var canvas = res.canvas;
+      var JsPDF = res.libs.jsPDF;
+      // Landscape A4 (297 x 210 mm) — matches the sheet aspect ratio (1.414:1).
+      var pdf = new JsPDF({
+        orientation: 'landscape',
+        unit: 'mm',
+        format: 'a4',
+        compress: true,
+      });
+      var pageW = pdf.internal.pageSize.getWidth();
+      var pageH = pdf.internal.pageSize.getHeight();
+      var imgW = pageW - 12;
+      var imgH = (canvas.height / canvas.width) * imgW;
+      if (imgH > pageH - 12) {
+        imgH = pageH - 12;
+        imgW = (canvas.width / canvas.height) * imgH;
+      }
+      var x = (pageW - imgW) / 2;
+      var y = (pageH - imgH) / 2;
+      pdf.addImage(
+        canvas.toDataURL('image/png'),
+        'PNG',
+        x,
+        y,
+        imgW,
+        imgH,
+        undefined,
+        'FAST',
+      );
+      var filename = fileBase(row) + '.pdf';
+      pdf.save(filename);
+      return filename;
+    });
+  }
+
+  /* ---------- Theme toggle (3-state, matches the site) ---------- */
+  function initTheme(button) {
+    var states = ['light', 'dark', 'system'];
+    var theme = localStorage.getItem('zsa-theme') || 'light';
+    if (states.indexOf(theme) === -1) theme = 'light';
+    var mq = window.matchMedia
+      ? window.matchMedia('(prefers-color-scheme: dark)')
+      : null;
+    var icons = {
+      light:
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+      dark: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>',
+      system:
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+    };
+    function apply() {
+      var dark = theme === 'dark' || (theme === 'system' && mq && mq.matches);
+      document.documentElement.classList.toggle('dark', dark);
+      if (button) {
+        button.innerHTML = icons[theme];
+        button.title = 'Theme: ' + theme;
+        button.setAttribute(
+          'aria-label',
+          'Theme: ' + theme + '. Click to change.',
+        );
+      }
+    }
+    if (button) {
+      button.addEventListener('click', function () {
+        theme = states[(states.indexOf(theme) + 1) % states.length];
+        localStorage.setItem('zsa-theme', theme);
+        apply();
+      });
+    }
+    if (mq && mq.addEventListener) {
+      mq.addEventListener('change', function () {
+        if (theme === 'system') apply();
+      });
+    }
+    apply();
+    return { apply: apply };
+  }
+
+  function toast(message, ms) {
+    var el = document.getElementById('vcToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'vcToast';
+      el.className = 'vc-toast';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      document.body.appendChild(el);
+    }
+    el.textContent = message;
+    el.classList.add('is-visible');
+    clearTimeout(el._t);
+    el._t = setTimeout(function () {
+      el.classList.remove('is-visible');
+    }, ms || 3200);
+  }
+
+  /* Make every <img data-logo> use the inlined data URI when available so
+     html2canvas never taints/fails and the logo works from file:// too. */
+  function applyInlineLogo() {
+    var uri = global.ZSA_LOGO_DATA_URI;
+    if (!uri) return;
+    Array.prototype.forEach.call(
+      document.querySelectorAll('img[data-logo]'),
+      function (img) {
+        img.src = uri;
+      },
+    );
+  }
+
+  /* On narrow viewports the certificate keeps its 980px design layout and is
+     scaled down as a whole so text never overlaps/clips.
+
+     The sheet is sized explicitly (width * ratio) instead of relying on
+     CSS aspect-ratio: all of its content is absolutely positioned, and
+     Chromium does not always resolve an aspect-ratio-only height for such
+     elements (it collapsed to a fraction of the correct height). */
+  var DESIGN_WIDTH = 980;
+  var SHEET_RATIO = 1.4141;
+  var DESIGN_HEIGHT = Math.round(DESIGN_WIDTH / SHEET_RATIO);
+  function fitSheet(sheet) {
+    if (!sheet) return;
+    var fit = sheet.parentElement;
+    if (!fit || !fit.classList.contains('cert-fit')) return;
+    var available = fit.clientWidth;
+    if (!available) return;
+    sheet.style.height = DESIGN_HEIGHT + 'px';
+    var scale = Math.min(1, available / DESIGN_WIDTH);
+    fit.classList.toggle('is-scaled', scale < 1);
+    if (scale < 1) {
+      fit.style.setProperty('--sheet-scale', String(scale));
+      fit.style.setProperty(
+        '--sheet-fit-height',
+        Math.ceil(DESIGN_HEIGHT * scale) + 'px',
+      );
+    } else {
+      fit.style.removeProperty('--sheet-scale');
+      fit.style.removeProperty('--sheet-fit-height');
+    }
+  }
+
+  /* Keep the sheet fitted on resize (debounced with rAF). */
+  function observeFit(sheet) {
+    fitSheet(sheet);
+    var raf = 0;
+    var onResize = function () {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(function () {
+        fitSheet(sheet);
+      });
+    };
+    window.addEventListener('resize', onResize);
+    if (window.ResizeObserver) {
+      var ro = new ResizeObserver(onResize);
+      ro.observe(sheet.parentElement);
+    }
+    return onResize;
+  }
+
+  global.ZSA_CERT = {
+    CDN: CDN,
+    SIGNATURES: SIGNATURES,
+    FALLBACK_LOGO: FALLBACK_LOGO,
+    loadScript: loadScript,
+    drawQR: drawQR,
+    formatDate: formatDate,
+    escapeHtml: escapeHtml,
+    renderSheet: renderSheet,
+    fitSheet: fitSheet,
+    observeFit: observeFit,
+    exportPNG: exportPNG,
+    exportPDF: exportPDF,
+    fileBase: fileBase,
+    initTheme: initTheme,
+    toast: toast,
+    applyInlineLogo: applyInlineLogo,
+    ensureExportLibs: ensureExportLibs,
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+  </script>
+  <script>
+    (function () {
+      "use strict";
+
+      var DEMO = {
+        verify_code: "ZSA-2026-NGS001",
+        student_name: "Md Nafizur Rahman",
+        course_title: "Next Generation Sequencing",
+        issue_date: "2026-12-18",
+        certificate_type: "course",
+        signatories: [
+          { name: "Demo Signature", title: "Founder & Director" },
+          { name: "Demo Signature", title: "Course Instructor" }
+        ],
+        status: "valid"
+      };
+
+      window.ZSA_CERT.initTheme(document.getElementById("themeToggle"));
+      window.ZSA_CERT.applyInlineLogo();
+
+      /* The QR encodes "verify.html?id=ZSA-2026-NGS001": the verification page
+         next to this demo file, resolved relative to the current page. */
+      var verifyBase = (function () {
+        try {
+          return new URL("verify.html", window.location.href).href;
+        } catch (_) {
+          return "verify.html";
+        }
+      })();
+      window.ZSA_CERT.renderSheet(document, DEMO, { verifyBaseUrl: verifyBase });
+      window.ZSA_CERT.observeFit(document.getElementById("certSheet"));
+
+      var sheet = document.getElementById("certSheet");
+      var btnPdf = document.getElementById("btnPdf");
+      var btnPng = document.getElementById("btnPng");
+      var btnPrint = document.getElementById("btnPrint");
+
+      function exportAs(kind, button) {
+        var original = button.innerHTML;
+        button.disabled = true;
+        button.textContent = kind === "pdf" ? "Preparing PDF…" : "Preparing PNG…";
+        var fn = kind === "pdf" ? window.ZSA_CERT.exportPDF : window.ZSA_CERT.exportPNG;
+        fn(sheet, DEMO)
+          .then(function (filename) { window.ZSA_CERT.toast("Downloaded " + filename); })
+          .catch(function (err) {
+            console.error("[ZSA demo export]", err);
+            window.ZSA_CERT.toast("Export failed: " + (err.message || "please try again"));
+          })
+          .finally(function () {
+            button.disabled = false;
+            button.innerHTML = original;
+          });
+      }
+
+      btnPdf.addEventListener("click", function () { exportAs("pdf", btnPdf); });
+      btnPng.addEventListener("click", function () { exportAs("png", btnPng); });
+      btnPrint.addEventListener("click", function () { window.print(); });
+    })();
+  </script>
+</body>
+
+</html>

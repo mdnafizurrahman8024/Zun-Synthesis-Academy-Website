@@ -10,9 +10,12 @@
 --    * The browser reads with the publishable (anon) key ONLY.
 --    * Row Level Security is enabled; anon may SELECT only rows whose
 --      status is 'valid' (verification pages never see revoked records).
---    * No INSERT/UPDATE/DELETE policy is granted to anon: writes are done
---      from the trusted admin/backend context only.
---    * No service_role key or database password is ever used in client code.
+--    * No INSERT/UPDATE/DELETE policy is granted to anon.
+--    * Optional browser batch issuance: the bulk importer connects separately
+--      with Supabase Auth. To enable it, configure app_metadata.role = 'admin'
+--      or 'super_admin' on trusted Supabase users, then apply the INSERT policy
+--      below. Never authorize by user_metadata (users can edit that themselves).
+--    * Never expose a service_role key or database password in browser code.
 -- ============================================================================
 
 create extension if not exists "pgcrypto";
@@ -117,3 +120,20 @@ values
     'valid'
   )
 on conflict (verify_code) do nothing;
+
+-- Optional authenticated-admin browser INSERT for the bulk CSV/XLSX importer.
+-- Configure auth.users app_metadata.role = 'admin'/'super_admin' only through a
+-- trusted server/Admin API (never user_metadata). Apply the following statements
+-- to allow those signed-in users to insert valid metadata. anon remains SELECT-
+-- only; this does not grant UPDATE/DELETE. No PDF/PNG is uploaded by the UI.
+--
+-- grant usage on schema public to authenticated;
+-- grant insert on table public.certificates to authenticated;
+-- drop policy if exists "Authenticated admins can issue certificates" on public.certificates;
+-- create policy "Authenticated admins can issue certificates"
+--   on public.certificates
+--   for insert to authenticated
+--   with check (
+--     status = 'valid'
+--     and (auth.jwt() -> 'app_metadata' ->> 'role') in ('admin', 'super_admin')
+--   );
