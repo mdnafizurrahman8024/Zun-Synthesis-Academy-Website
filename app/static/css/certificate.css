@@ -1161,6 +1161,71 @@ html.dark .vc-note a {
   }
 }
 
+.vc-matches-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.vc-match-card {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--cert-line, rgba(16, 37, 63, 0.14));
+  background: var(--cert-surface, rgba(255, 255, 255, 0.72));
+  color: inherit;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.vc-match-card:hover,
+.vc-match-card:focus-visible {
+  transform: translateY(-1px);
+  border-color: #0e7470;
+  box-shadow: 0 8px 22px rgba(14, 116, 112, 0.14);
+  outline: none;
+}
+
+.vc-match-card__name {
+  display: block;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.vc-match-card__course {
+  display: block;
+  font-size: 0.9rem;
+  opacity: 0.85;
+  margin-top: 2px;
+}
+
+.vc-match-card__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-size: 0.82rem;
+  opacity: 0.8;
+}
+
+.vc-match-card__code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 600;
+  color: #0e7470;
+}
+
+@media (max-width: 520px) {
+  .vc-match-card__meta {
+    align-items: flex-start;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vc-spinner {
     animation-duration: 2.4s;

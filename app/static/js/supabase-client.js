@@ -64,6 +64,24 @@
     return cachedClient;
   }
 
+  var PUBLIC_COLUMNS =
+    "verify_code, student_name, course_title, issue_date, certificate_type, signatories, status";
+
+  function escapeLike(value) {
+    return String(value || "").replace(/[\\%_]/g, "\\$&");
+  }
+
+  function digitsOnly(value) {
+    return String(value || "").replace(/\D+/g, "");
+  }
+
+  function isLikelyPhone(value) {
+    var trimmed = String(value || "").trim();
+    if (!trimmed || trimmed.indexOf("@") !== -1) return false;
+    if (/[a-zA-Z]/.test(trimmed)) return false;
+    return digitsOnly(trimmed).length >= 6;
+  }
+
   /**
    * Fetch a single public certificate row by its verification code.
    * Returns the row or null when not found. Throws on network/RLS errors.
@@ -75,19 +93,92 @@
     var client = await getClient();
     var result = await client
       .from(config.certificatesTable)
-      .select(
-        "verify_code, student_name, student_email, course_title, issue_date, certificate_type, signatories, status"
-      )
-      .eq("verify_code", code)
+      .select(PUBLIC_COLUMNS)
+      .ilike("verify_code", escapeLike(code))
+      .limit(1)
       .maybeSingle();
 
     if (result.error) throw result.error;
     return result.data || null;
   }
 
+  /**
+   * Multi-field public certificate lookup:
+   * - Certificate ID (verify_code, exact case-insensitive)
+   * - Email (student_email, exact case-insensitive)
+   * - Phone (student_phone, digit-normalized match)
+   * - Full Name (student_name, partial case-insensitive)
+   *
+   * Never returns raw email or phone in result rows.
+   */
+  async function searchCertificates(query) {
+    var raw = String(query || "").trim();
+    if (!raw) throw new Error("Enter a Certificate ID, name, email, or phone number.");
+
+    var client = await getClient();
+    var table = config.certificatesTable;
+
+    if (raw.indexOf("@") !== -1) {
+      var emailRes = await client
+        .from(table)
+        .select(PUBLIC_COLUMNS)
+        .ilike("student_email", escapeLike(raw))
+        .order("issue_date", { ascending: false })
+        .limit(20);
+      if (emailRes.error) throw emailRes.error;
+      return emailRes.data || [];
+    }
+
+    if (isLikelyPhone(raw)) {
+      var needle = digitsOnly(raw);
+      var tail = needle.slice(-6);
+      var phoneRes = await client
+        .from(table)
+        .select(PUBLIC_COLUMNS + ", student_phone")
+        .not("student_phone", "is", null)
+        .ilike("student_phone", "%" + escapeLike(tail.slice(-4)) + "%")
+        .order("issue_date", { ascending: false })
+        .limit(50);
+      if (phoneRes.error) throw phoneRes.error;
+
+      var rows = phoneRes.data || [];
+      return rows
+        .filter(function (row) {
+          var rowDigits = digitsOnly(row.student_phone);
+          return rowDigits && (rowDigits.indexOf(needle) !== -1 || needle.indexOf(rowDigits) !== -1);
+        })
+        .slice(0, 20)
+        .map(function (row) {
+          var copy = Object.assign({}, row);
+          delete copy.student_phone;
+          return copy;
+        });
+    }
+
+    var exactIdRes = await client
+      .from(table)
+      .select(PUBLIC_COLUMNS)
+      .ilike("verify_code", escapeLike(raw))
+      .limit(1);
+    if (exactIdRes.error) throw exactIdRes.error;
+    if (exactIdRes.data && exactIdRes.data.length > 0) {
+      return exactIdRes.data;
+    }
+
+    var nameRes = await client
+      .from(table)
+      .select(PUBLIC_COLUMNS)
+      .ilike("student_name", "%" + escapeLike(raw) + "%")
+      .order("issue_date", { ascending: false })
+      .limit(20);
+    if (nameRes.error) throw nameRes.error;
+    return nameRes.data || [];
+  }
+
   var api = {
     getClient: getClient,
     getCertificate: getCertificate,
+    searchCertificates: searchCertificates,
     config: config,
   };
 

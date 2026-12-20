@@ -28,6 +28,7 @@ create table if not exists public.certificates (
   verify_code       text        not null unique,
   student_name      text        not null,
   student_email     text        not null default '',
+  student_phone     text,
   course_title      text        not null,
   issue_date        date        not null default current_date,
   certificate_type  text        not null default 'course',
@@ -48,6 +49,7 @@ comment on table  public.certificates is 'Zun Synthesis Academy issued certifica
 comment on column public.certificates.verify_code      is 'Human-readable verification / credential ID, e.g. ZSA-2026-NGS001.';
 comment on column public.certificates.student_name     is 'Recipient full name as printed on the certificate.';
 comment on column public.certificates.student_email    is 'Recipient email (kept private in UI; never exposed on the public verify page).';
+comment on column public.certificates.student_phone    is 'Recipient phone number (optional; kept private in UI and indexed for lookup).';
 comment on column public.certificates.course_title     is 'Program / course title shown on the certificate.';
 comment on column public.certificates.issue_date       is 'Date the certificate was issued.';
 comment on column public.certificates.certificate_type is 'course | workshop | seminar | internship | award.';
@@ -57,6 +59,7 @@ comment on column public.certificates.status           is 'valid | revoked | exp
 -- Lookup index for verification pages (verify_code already has a unique index).
 create index if not exists certificates_status_idx on public.certificates (status);
 create index if not exists certificates_issue_date_idx on public.certificates (issue_date);
+create index if not exists idx_certificates_phone on public.certificates (student_phone);
 
 -- Keep updated_at fresh on updates.
 create or replace function public.certificates_set_updated_at()

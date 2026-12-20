@@ -4,9 +4,17 @@
   var MAX_ROWS = 200;
   var MAX_FILE_BYTES = 5 * 1024 * 1024;
   var TYPES = ['course', 'workshop', 'seminar', 'internship', 'award'];
-  var COLUMNS = [
+  var REQUIRED_COLUMNS = [
     'student_name',
     'student_email',
+    'course_title',
+    'issue_date',
+    'certificate_type',
+  ];
+  var TEMPLATE_COLUMNS = [
+    'student_name',
+    'student_email',
+    'student_phone',
     'course_title',
     'issue_date',
     'certificate_type',
@@ -256,6 +264,7 @@
       [
         row.student_name,
         row.student_email,
+        row.student_phone || '',
         row.course_title,
         row.issue_date,
         row.certificate_type,
@@ -289,7 +298,7 @@
       map[String(name).trim().toLowerCase()] = name;
       return map;
     }, {});
-    var missing = COLUMNS.filter(function (name) {
+    var missing = REQUIRED_COLUMNS.filter(function (name) {
       return !Object.prototype.hasOwnProperty.call(headers, name);
     });
     if (missing.length)
@@ -300,12 +309,14 @@
     records.forEach(function (record, index) {
       var rowNumber = index + 2;
       var value = function (key) {
+        if (!Object.prototype.hasOwnProperty.call(headers, key)) return '';
         return String(
           record[headers[key]] == null ? '' : record[headers[key]],
         ).trim();
       };
       var name = value('student_name');
       var email = value('student_email');
+      var phone = value('student_phone');
       var course = value('course_title');
       var date = normalizeDate(record[headers.issue_date], xlsx);
       var type = value('certificate_type').toLowerCase();
@@ -314,6 +325,8 @@
         problems.push('student_name is required (max 200 characters)');
       if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
         problems.push('student_email is not a valid email');
+      if (phone && phone.length > 40)
+        problems.push('student_phone must be 40 characters or fewer');
       if (!course || course.length > 300)
         problems.push('course_title is required (max 300 characters)');
       if (!date)
@@ -328,6 +341,7 @@
         output.push({
           student_name: name,
           student_email: email,
+          student_phone: phone || null,
           course_title: course,
           issue_date: date,
           certificate_type: type,
@@ -362,17 +376,18 @@
       '<div class="flex flex-wrap items-center gap-3 mb-4"><button id="bulkSampleButton" type="button" class="px-4 py-2 rounded-full border border-slate-300 dark:border-white/10 text-sm font-semibold hover:border-gold"><i class="fas fa-download mr-2"></i>Download Sample CSV Template</button><button id="bulkSupabaseLoginButton" type="button" class="px-4 py-2 rounded-full border border-slate-300 dark:border-white/10 text-sm font-semibold hover:border-primary">Connect Supabase admin</button><button id="bulkSupabaseLogoutButton" type="button" class="hidden px-4 py-2 rounded-full border border-slate-300 dark:border-white/10 text-sm font-semibold">Disconnect Supabase</button><span id="bulkSupabaseSession" class="text-xs text-slate-500" role="status">Supabase admin connection required</span></div>' +
       '<form id="bulkSupabaseLoginForm" class="hidden grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-3 mb-4"><div><label for="bulkSupabaseEmail" class="block text-sm mb-1">Supabase admin email</label><input id="bulkSupabaseEmail" type="email" autocomplete="username" required class="w-full rounded-xl px-3 py-2.5 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div><div><label for="bulkSupabasePassword" class="block text-sm mb-1">Supabase admin password</label><input id="bulkSupabasePassword" type="password" autocomplete="current-password" required class="w-full rounded-xl px-3 py-2.5 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div><button class="self-end px-5 py-2.5 rounded-full bg-primary text-white font-bold">Connect</button></form><p id="bulkSupabaseAuthMessage" class="hidden text-sm mb-3" role="alert"></p>' +
       '<div class="flex flex-wrap items-end gap-3"><div class="min-w-[240px] flex-1"><label for="bulkCertificateFile" class="block text-sm mb-1">CSV or Excel file (.csv, .xlsx)</label><input id="bulkCertificateFile" type="file" accept=".csv,.xlsx,.xls" class="w-full rounded-xl px-3 py-2 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div><button id="bulkSaveButton" type="button" disabled class="px-5 py-2.5 rounded-full bg-gradient-to-r from-navy to-zsaTeal text-white font-bold disabled:opacity-50"><i class="fas fa-cloud-arrow-up mr-2"></i>Generate &amp; Save All to Supabase</button><button id="bulkExportButton" type="button" disabled class="px-4 py-2.5 rounded-full border border-slate-300 dark:border-white/10 text-sm font-semibold disabled:opacity-50"><i class="fas fa-file-csv mr-2"></i>Download Generated CSV</button></div>' +
-      '<p class="text-xs text-slate-500 mt-2">Required headers: <code>student_name, student_email, course_title, issue_date, certificate_type</code>. Maximum ' +
+      '<p class="text-xs text-slate-500 mt-2">Required headers: <code>student_name, student_email, course_title, issue_date, certificate_type</code>. Optional header: <code>student_phone</code>. Maximum ' +
       MAX_ROWS +
       ' rows. Supabase insert access is enforced by RLS for trusted <code>app_metadata.role</code> admin users; the publishable key alone cannot write.</p><p id="bulkCertificateMessage" class="hidden text-sm mt-3" role="status"></p>' +
-      '<div id="bulkCertificatePreviewWrap" class="hidden mt-4 overflow-x-auto rounded-xl border border-slate-200 dark:border-white/10"><table class="w-full min-w-[900px] text-sm"><thead class="bg-slate-50 dark:bg-dark-900/60 text-slate-500 text-left text-xs uppercase"><tr><th class="px-3 py-2">Student</th><th class="px-3 py-2">Email</th><th class="px-3 py-2">Course</th><th class="px-3 py-2">Issue date</th><th class="px-3 py-2">Type</th><th class="px-3 py-2">Verification code</th><th class="px-3 py-2">Verification URL</th></tr></thead><tbody id="bulkCertificatePreviewBody" class="divide-y divide-slate-200 dark:divide-white/10"></tbody></table></div>';
+      '<div id="bulkCertificatePreviewWrap" class="hidden mt-4 overflow-x-auto rounded-xl border border-slate-200 dark:border-white/10"><table class="w-full min-w-[980px] text-sm"><thead class="bg-slate-50 dark:bg-dark-900/60 text-slate-500 text-left text-xs uppercase"><tr><th class="px-3 py-2">Student</th><th class="px-3 py-2">Email</th><th class="px-3 py-2">Phone</th><th class="px-3 py-2">Course</th><th class="px-3 py-2">Issue date</th><th class="px-3 py-2">Type</th><th class="px-3 py-2">Verification code</th><th class="px-3 py-2">Verification URL</th></tr></thead><tbody id="bulkCertificatePreviewBody" class="divide-y divide-slate-200 dark:divide-white/10"></tbody></table></div>';
     anchor.parentElement.insertBefore(section, anchor.nextSibling);
 
     field('bulkSampleButton').addEventListener('click', function () {
-      downloadCsv('ZSA-Certificate-Import-Template.csv', COLUMNS, [
+      downloadCsv('ZSA-Certificate-Import-Template.csv', TEMPLATE_COLUMNS, [
         {
           student_name: 'Ada Lovelace',
           student_email: 'ada@example.com',
+          student_phone: '+8801800000000',
           course_title: 'Example Course',
           issue_date: '2026-12-19',
           certificate_type: 'course',
@@ -550,6 +565,7 @@
             verify_code: row.verify_code,
             student_name: row.student_name,
             student_email: row.student_email,
+            student_phone: row.student_phone || null,
             course_title: row.course_title,
             issue_date: row.issue_date,
             certificate_type: row.certificate_type,
@@ -589,7 +605,7 @@
 
     field('bulkExportButton').addEventListener('click', function () {
       if (!rows.length) return;
-      var headers = COLUMNS.concat([
+      var headers = TEMPLATE_COLUMNS.concat([
         'verify_code',
         'verification_url',
         'status',

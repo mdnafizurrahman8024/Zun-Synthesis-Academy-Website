@@ -45,12 +45,11 @@
     <section id="vcLookup" class="vc-panel" hidden>
       <p class="vc-eyebrow">Credential lookup</p>
       <h1>Verify a certificate</h1>
-      <p class="vc-lead">Enter the unique Certificate ID printed on the certificate to confirm that it was issued by
-        Zun Synthesis Academy.</p>
+      <p class="vc-lead">Search by Certificate ID, full name, email address, or phone number to confirm that a certificate was issued by Zun Synthesis Academy.</p>
       <form id="vcForm" class="vc-form" autocomplete="off">
-        <label for="vcCode" class="sr-only" style="position:absolute;left:-9999px">Certificate ID</label>
-        <input id="vcCode" name="id" type="text" placeholder="e.g. ZSA-2026-NGS001" spellcheck="false"
-          autocapitalize="characters" required>
+        <label for="vcCode" class="sr-only" style="position:absolute;left:-9999px">Certificate ID, Name, Email, or Phone</label>
+        <input id="vcCode" name="id" type="text" placeholder="Enter Certificate ID, Name, Email, or Phone" spellcheck="false"
+          required>
         <button class="cert-btn cert-btn--primary" type="submit">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
             stroke-linejoin="round" aria-hidden="true">
@@ -61,6 +60,17 @@
         </button>
       </form>
       <p class="vc-hint">Try the demo record: <code>ZSA-2026-NGS001</code></p>
+    </section>
+
+    <!-- Multiple matches state -->
+    <section id="vcMatches" class="vc-panel" hidden aria-live="polite">
+      <p class="vc-eyebrow">Multiple records found</p>
+      <h2>Select a certificate</h2>
+      <p id="vcMatchesSummary" class="vc-lead">Choose a record below to view and verify the full certificate.</p>
+      <div id="vcMatchesList" class="vc-matches-list"></div>
+      <div style="margin-top:16px">
+        <a class="cert-btn" href="/verify.html">New search</a>
+      </div>
     </section>
 
     <!-- Loading state -->
@@ -83,10 +93,10 @@
         </span>
         <div>
           <h2 id="vcErrorTitle">Certificate not found</h2>
-          <p id="vcErrorMessage">No certificate matches this Certificate ID.</p>
+          <p id="vcErrorMessage">No certificate matches your search. Try a Certificate ID, full name, email, or phone number.</p>
           <code id="vcErrorCode"></code>
           <div style="margin-top:14px">
-            <a class="cert-btn" href="/verify.html">Try another ID</a>
+            <a class="cert-btn" href="/verify.html">Try another search</a>
           </div>
         </div>
       </div>
@@ -256,6 +266,9 @@
 
       var els = {
         lookup: document.getElementById("vcLookup"),
+        matches: document.getElementById("vcMatches"),
+        matchesSummary: document.getElementById("vcMatchesSummary"),
+        matchesList: document.getElementById("vcMatchesList"),
         loading: document.getElementById("vcLoading"),
         loadingCode: document.getElementById("vcLoadingCode"),
         error: document.getElementById("vcError"),
@@ -276,15 +289,15 @@
       var fitObserver = null;
 
       function show(section) {
-        [els.lookup, els.loading, els.error, els.result].forEach(function (el) {
+        [els.lookup, els.matches, els.loading, els.error, els.result].forEach(function (el) {
           if (el) el.hidden = el !== section;
         });
       }
 
-      function getCodeFromUrl() {
+      function getQueryFromUrl() {
         try {
           var params = new URLSearchParams(window.location.search);
-          return (params.get("id") || params.get("code") || params.get("verify_code") || "").trim();
+          return (params.get("id") || params.get("q") || params.get("code") || params.get("verify_code") || "").trim();
         } catch (_) {
           return "";
         }
@@ -297,46 +310,97 @@
         return base + "?id=" + encodeURIComponent(code);
       }
 
-      /* Fetch metadata from Supabase, falling back to LOCAL_DEMO for the demo code. */
-      function fetchCertificate(code) {
+      function fetchCertificates(query) {
         var client = window.ZSA && window.ZSA.supabase;
         if (!client) {
           return Promise.reject(new Error("Supabase client is not loaded."));
         }
-        return client.getCertificate(code).then(function (row) {
-          if (row) return { row: row, source: "supabase" };
-          return null;
+        if (typeof client.searchCertificates === "function") {
+          return client.searchCertificates(query).then(function (rows) {
+            return Array.isArray(rows) ? rows : [];
+          });
+        }
+        return client.getCertificate(query).then(function (row) {
+          return row ? [row] : [];
         });
       }
 
-      function verify(code) {
-        els.loadingCode.textContent = "Looking up " + code + "…";
+      function renderMatches(rows, query) {
+        els.matchesSummary.textContent = rows.length + " matching certificates found for \"" + query + "\". Select one to view and verify.";
+        els.matchesList.replaceChildren();
+        rows.forEach(function (row) {
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "vc-match-card";
+
+          var left = document.createElement("span");
+          var name = document.createElement("span");
+          name.className = "vc-match-card__name";
+          name.textContent = row.student_name || "—";
+          var course = document.createElement("span");
+          course.className = "vc-match-card__course";
+          course.textContent = row.course_title || "—";
+          left.append(name, course);
+
+          var right = document.createElement("span");
+          right.className = "vc-match-card__meta";
+          var code = document.createElement("span");
+          code.className = "vc-match-card__code";
+          code.textContent = row.verify_code || "";
+          var date = document.createElement("span");
+          date.textContent = window.ZSA_CERT.formatDate(row.issue_date) || row.issue_date || "";
+          right.append(code, date);
+
+          button.append(left, right);
+          button.addEventListener("click", function () {
+            var url = new URL(window.location.href);
+            url.searchParams.delete("q");
+            url.searchParams.set("id", row.verify_code);
+            window.history.pushState({}, "", url);
+            render(row, "Verified via Supabase");
+          });
+          els.matchesList.appendChild(button);
+        });
+        show(els.matches);
+      }
+
+      function verify(query) {
+        var trimmed = String(query || "").trim();
+        if (!trimmed) {
+          show(els.lookup);
+          return;
+        }
+        els.loadingCode.textContent = "Searching for " + trimmed + "…";
         show(els.loading);
 
-        fetchCertificate(code)
-          .then(function (hit) {
-            if (hit && hit.row) {
-              render(hit.row, "Verified via Supabase");
+        fetchCertificates(trimmed)
+          .then(function (rows) {
+            if (rows.length === 1) {
+              render(rows[0], "Verified via Supabase");
               return;
             }
-            if (code.toUpperCase() === LOCAL_DEMO.verify_code) {
+            if (rows.length > 1) {
+              renderMatches(rows, trimmed);
+              return;
+            }
+            if (trimmed.toUpperCase() === LOCAL_DEMO.verify_code) {
               render(LOCAL_DEMO, "Local demo fallback (Supabase record unavailable)");
               return;
             }
-            notFound(code);
+            notFound(trimmed);
           })
           .catch(function (err) {
-            if (code.toUpperCase() === LOCAL_DEMO.verify_code) {
+            if (trimmed.toUpperCase() === LOCAL_DEMO.verify_code) {
               render(LOCAL_DEMO, "Local demo fallback (Supabase: " + (err.message || "unavailable") + ")");
               return;
             }
-            showError("Verification unavailable", "We could not reach the certificate registry. Please try again.", code);
+            showError("Verification unavailable", "We could not reach the certificate registry. Please try again.", trimmed);
             console.warn("[ZSA verify]", err);
           });
       }
 
-      function notFound(code) {
-        showError("Certificate not found", "No certificate matches this Certificate ID. Check the ID and try again.", code);
+      function notFound(query) {
+        showError("No certificate found", "No matching certificate was found. Double-check your Certificate ID, full name, email, or phone number and try again.", query);
       }
 
       function showError(title, message, code) {
@@ -421,20 +485,26 @@
 
       els.form.addEventListener("submit", function (event) {
         event.preventDefault();
-        var code = (els.input.value || "").trim().toUpperCase();
-        if (!code) return;
+        var query = (els.input.value || "").trim();
+        if (!query) return;
         var url = new URL(window.location.href);
-        url.searchParams.set("id", code);
+        url.searchParams.delete("q");
+        url.searchParams.set("id", query);
         window.history.pushState({}, "", url);
-        verify(code);
+        verify(query);
       });
 
       window.addEventListener("popstate", function () {
-        var code = getCodeFromUrl();
-        if (code) verify(code); else show(els.lookup);
+        var query = getQueryFromUrl();
+        if (query) {
+          els.input.value = query;
+          verify(query);
+        } else {
+          show(els.lookup);
+        }
       });
 
-      var initial = getCodeFromUrl();
+      var initial = getQueryFromUrl();
       if (initial) {
         els.input.value = initial;
         verify(initial);
