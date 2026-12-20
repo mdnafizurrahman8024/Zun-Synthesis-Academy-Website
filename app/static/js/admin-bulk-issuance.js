@@ -203,7 +203,7 @@
   function readBatchControls() {
     var tier = field('bulkDefaultTier') ? field('bulkDefaultTier').value : 'free';
     var type = field('bulkDefaultType') ? field('bulkDefaultType').value : (tier === 'paid' ? 'completion' : 'participation');
-    var showSeal = field('bulkShowSeal') ? field('bulkShowSeal').checked : tier === 'paid';
+    var showSeal = field('bulkShowSeal') ? field('bulkShowSeal').checked : false;
     var sigCount = Number(field('bulkSigCount') ? field('bulkSigCount').value : 2);
     var signatories = [];
     for (var i = 1; i <= sigCount; i++) {
@@ -529,12 +529,12 @@
       '<div><label class="block text-xs font-semibold mb-1">Default Tier</label><select id="bulkDefaultTier" class="w-full rounded-lg px-3 py-2 bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"><option value="free">Free</option><option value="paid">Paid</option></select></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Certificate Type</label><select id="bulkDefaultType" class="w-full rounded-lg px-3 py-2 bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"><option value="participation">Participation</option><option value="completion">Completion</option><option value="excellence">Excellence</option><option value="appreciation">Appreciation</option></select></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Signatures (1–3)</label><select id="bulkSigCount" class="w-full rounded-lg px-3 py-2 bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"><option value="1">1 Signature</option><option value="2" selected>2 Signatures</option><option value="3">3 Signatures</option></select></div>' +
-      '<label class="flex items-center gap-2 pt-5 text-sm font-medium cursor-pointer"><input id="bulkShowSeal" type="checkbox" checked class="rounded border-slate-300"> Show Official Seal</label>' +
+      '<label class="flex items-center gap-2 pt-5 text-sm font-medium cursor-pointer"><input id="bulkShowSeal" type="checkbox" class="rounded border-slate-300"> Show Official Seal (optional)</label>' +
       '</div>' +
       '<div id="bulkSigFields" class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">' +
-      '<div class="space-y-1 p-2.5 rounded-xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"><p class="font-bold">Signatory 1</p><input id="bulkSigName1" placeholder="Name" value="Md. Nafizur Rahman" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"><input id="bulkSigRole1" placeholder="Title / Role" value="Founder & Director" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"><input id="bulkSigUrl1" placeholder="Signature SVG or URL (optional)" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"></div>' +
-      '<div class="space-y-1 p-2.5 rounded-xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"><p class="font-bold">Signatory 2</p><input id="bulkSigName2" placeholder="Name" value="Course Instructor" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"><input id="bulkSigRole2" placeholder="Title / Role" value="Lead Instructor" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"><input id="bulkSigUrl2" placeholder="Signature SVG or URL (optional)" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"></div>' +
-      '<div id="bulkSigWrap3" class="hidden space-y-1 p-2.5 rounded-xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"><p class="font-bold">Signatory 3</p><input id="bulkSigName3" placeholder="Name" value="Program Coordinator" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"><input id="bulkSigRole3" placeholder="Title / Role" value="Zun Synthesis Academy" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"><input id="bulkSigUrl3" placeholder="Signature SVG or URL (optional)" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"></div>' +
+      '<div class="space-y-1 p-2.5 rounded-xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"><p class="font-bold">Signatory 1 (Serial #1)</p><input id="bulkSigName1" placeholder="Full name" value="Md. Nafizur Rahman" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"><input id="bulkSigRole1" placeholder="Designation / Role" value="Founder & Director" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"><input id="bulkSigUrl1" placeholder="Digital signature SVG or image URL (optional)" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"></div>' +
+      '<div id="bulkSigWrap2" class="space-y-1 p-2.5 rounded-xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"><p class="font-bold">Signatory 2 (Serial #2)</p><input id="bulkSigName2" placeholder="Full name" value="ZSA Instructor" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"><input id="bulkSigRole2" placeholder="Designation / Role" value="Course Instructor" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"><input id="bulkSigUrl2" placeholder="Digital signature SVG or image URL (optional)" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"></div>' +
+      '<div id="bulkSigWrap3" class="hidden space-y-1 p-2.5 rounded-xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"><p class="font-bold">Signatory 3 (Serial #3)</p><input id="bulkSigName3" placeholder="Full name" value="Program Convener" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"><input id="bulkSigRole3" placeholder="Designation / Role" value="Zun Synthesis Academy" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"><input id="bulkSigUrl3" placeholder="Digital signature SVG or image URL (optional)" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"></div>' +
       '</div>' +
       '<details class="text-xs"><summary class="cursor-pointer font-semibold text-slate-600 dark:text-slate-300">Optional Collaboration Logos (0–3)</summary>' +
       '<div class="grid grid-cols-1 md:grid-cols-3 gap-2 mt-2">' +
@@ -570,10 +570,10 @@
       '<div class="cert-frame-layer" data-cert-frame aria-hidden="true"></div>' +
       '<div class="cert-body">' +
       '<div class="cert-head"><div class="cert-collab" data-cert="collab" hidden><span class="cert-collab__label">In Collaboration With</span><div class="cert-collab__logos" data-cert="collab-logos"></div></div>' +
-      '<div class="cert-head__center"><img class="cert-head__logo" src="" alt="ZSA" data-logo><span class="cert-head__name">Zun Synthesis Academy</span><span class="cert-head__tagline">Academy of Life Sciences, Research &amp; Training</span></div>' +
+      '<div class="cert-head__center"><img class="cert-head__logo" src="/zsa-cert-logo.png" alt="ZSA" data-logo><span class="cert-head__name">Zun Synthesis Academy</span><span class="cert-head__tagline">Academy of Life Sciences, Research &amp; Training</span></div>' +
       '<div class="cert-head__meta"><span class="cert-head__meta-item">Credential ID:<span class="cert-head__meta-value" data-cert="id">—</span></span><span class="cert-head__meta-item">Issue Date:<span class="cert-head__meta-value cert-head__meta-value--sans" data-cert="date">—</span></span></div></div>' +
       '<div class="cert-main"><h1 class="cert-title" data-cert="heading">Certificate of Completion</h1><div class="cert-title__rule"></div><p class="cert-presented">This is proudly presented to</p><p class="cert-recipient" data-cert="recipient">—</p><p class="cert-completed" data-cert="phrase">for successfully completing</p><p class="cert-course" data-cert="course">—</p><p class="cert-desc" data-cert="description" hidden></p></div>' +
-      '<div class="cert-foot"><div class="cert-sigs-wrap"><span class="cert-sigs-label">Authorized Signatures</span><div class="cert-sigs-grid" data-cert="signatures"></div></div><div class="cert-seal" data-cert="seal" hidden></div><div class="cert-qr"><span class="cert-qr__label">Scan to Verify</span><span class="cert-qr__frame"><canvas class="cert-qr__canvas" data-cert="qr" width="232" height="232"></canvas></span></div></div>' +
+      '<div class="cert-foot"><div class="cert-sigs-wrap"><div class="cert-sigs-grid" data-cert="signatures"></div></div><div class="cert-seal" data-cert="seal" hidden></div><div class="cert-qr" data-cert="qr-wrap"><span class="cert-qr__label">Scan to Verify</span><span class="cert-qr__frame"><canvas class="cert-qr__canvas" data-cert="qr" width="232" height="232"></canvas></span></div><div class="cert-free-date" data-cert="free-date" hidden><span class="cert-free-date__value" data-cert="free-date-value">—</span><span class="cert-free-date__line"></span><span class="cert-free-date__label">Issue Date</span><span class="cert-free-date__sub">Zun Synthesis Academy</span></div></div>' +
       '</div></div></div></div></div>';
     document.body.appendChild(modal);
     field('bulkPreviewCloseBtn').addEventListener('click', closePreviewModal);
@@ -581,12 +581,12 @@
 
     field('bulkSigCount').addEventListener('change', function () {
       var n = Number(field('bulkSigCount').value);
+      field('bulkSigWrap2').classList.toggle('hidden', n < 2);
       field('bulkSigWrap3').classList.toggle('hidden', n < 3);
     });
     field('bulkDefaultTier').addEventListener('change', function () {
       var isPaid = field('bulkDefaultTier').value === 'paid';
       field('bulkDefaultType').value = isPaid ? 'completion' : 'participation';
-      field('bulkShowSeal').checked = isPaid;
     });
     field('bulkApplyControlsBtn').addEventListener('click', function () {
       var defaults = readBatchControls();

@@ -1,4 +1,4 @@
-﻿# Builds demo-certificates/demo-certificate.html as a single self-contained file
+# Builds demo-certificates/demo-certificate.html as a single self-contained file
 # (CSS, certificate.js, inline logo and the QR micro-library are embedded) so it
 # opens directly from disk via file://.
 #
@@ -8,9 +8,15 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $outPath = Join-Path $PSScriptRoot 'demo-certificate.html'
 
-$css = [System.IO.File]::ReadAllText((Join-Path $root 'app\static\css\certificate.css'))
-$certJs = [System.IO.File]::ReadAllText((Join-Path $root 'app\static\js\certificate.js'))
-$logoJs = [System.IO.File]::ReadAllText((Join-Path $root 'app\static\js\zsa-logo-data.js'))
+# Read inputs as UTF-8 so em-dashes and symbols are never mangled by PowerShell 5.1.
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+$css = [System.IO.File]::ReadAllText((Join-Path $root 'app\static\css\certificate.css'), $utf8)
+$certJs = [System.IO.File]::ReadAllText((Join-Path $root 'app\static\js\certificate.js'), $utf8)
+$logoJs = [System.IO.File]::ReadAllText((Join-Path $root 'app\static\js\zsa-logo-data.js'), $utf8)
+$frameBytes = [System.IO.File]::ReadAllBytes((Join-Path $root 'app\static\certificate-frame-gold.png'))
+$frameJs = 'window.ZSA_FRAME_DATA_URI = "data:image/png;base64,' + [Convert]::ToBase64String($frameBytes) + '";'
+$certLogoBytes = [System.IO.File]::ReadAllBytes((Join-Path $root 'app\static\zsa-cert-logo.png'))
+$certLogoJs = 'window.ZSA_CERT_LOGO_DATA_URI = "data:image/png;base64,' + [Convert]::ToBase64String($certLogoBytes) + '";'
 
 # Reflect the local build timestamp so the demo is clearly a demo.
 $built = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm') + ' UTC'
@@ -24,12 +30,12 @@ $html = @'
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="robots" content="noindex">
-  <title>Demo Certificate — ZSA-2026-NGS001 | Zun Synthesis Academy</title>
+  <title>Demo Certificate &mdash; ZSA-2026-NGS001 | Zun Synthesis Academy</title>
   <!-- Built __BUILT__ by demo-certificates/build-demo.ps1 — do not edit the generated copy by hand. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Inter:wght@400;500;600;700&display=swap"
     rel="stylesheet">
   <style>
 /* ---- app/static/css/certificate.css ---- */
@@ -37,6 +43,8 @@ __CSS__
   </style>
   <script>
 __LOGO_JS__
+__CERT_LOGO_JS__
+__FRAME_JS__
   </script>
 </head>
 
@@ -66,7 +74,7 @@ __LOGO_JS__
       <div class="cert-tools" style="justify-content:center;margin-bottom:14px" role="group" aria-label="Demo certificate preset">
         <button type="button" class="cert-btn cert-btn--primary" data-preset="default">Default (ZSA-2026-NGS001)</button>
         <button type="button" class="cert-btn" data-preset="free">Free / Participation (2 Signs)</button>
-        <button type="button" class="cert-btn" data-preset="paid">Paid / Completion (Seal &amp; 3 Signs)</button>
+        <button type="button" class="cert-btn" data-preset="paid">Paid / Completion (3 Signs)</button>
       </div>
       <div class="cert-stage">
         <div class="cert-fit">
@@ -86,7 +94,7 @@ __LOGO_JS__
 
                 <div class="cert-head__center">
                   <img class="cert-head__logo" src="__LOGO_FALLBACK__" alt="Zun Synthesis Academy" data-logo>
-                  <script>document.currentScript.previousElementSibling.src = window.ZSA_LOGO_DATA_URI || document.currentScript.previousElementSibling.src;</script>
+                  <script>document.currentScript.previousElementSibling.src = window.ZSA_CERT_LOGO_DATA_URI || document.currentScript.previousElementSibling.src;</script>
                   <span class="cert-head__name">Zun Synthesis Academy</span>
                   <span class="cert-head__tagline">Academy of Life Sciences, Research &amp; Training</span>
                 </div>
@@ -110,21 +118,27 @@ __LOGO_JS__
                 <p class="cert-desc" data-cert="description" hidden></p>
               </div>
 
-              <!-- Footer: Authorized Signatures (1-3) + optional Seal + QR (right) -->
+              <!-- Footer: Direct Signatures (1-3) + optional Seal + QR (right) -->
               <div class="cert-foot">
                 <div class="cert-sigs-wrap">
-                  <span class="cert-sigs-label">Authorized Signatures</span>
                   <div class="cert-sigs-grid" data-cert="signatures"></div>
                 </div>
 
                 <div class="cert-seal" data-cert="seal" hidden></div>
 
-                <div class="cert-qr">
+                <div class="cert-qr" data-cert="qr-wrap">
                   <span class="cert-qr__label">Scan to Verify</span>
                   <span class="cert-qr__frame">
                     <canvas class="cert-qr__canvas" data-cert="qr" width="232" height="232"
                       aria-label="QR code pointing to verify.html?id=ZSA-2026-NGS001"></canvas>
                   </span>
+                </div>
+
+                <div class="cert-free-date" data-cert="free-date" hidden>
+                  <span class="cert-free-date__value" data-cert="free-date-value">18 December 2026</span>
+                  <span class="cert-free-date__line"></span>
+                  <span class="cert-free-date__label">Issue Date</span>
+                  <span class="cert-free-date__sub">Zun Synthesis Academy</span>
                 </div>
               </div>
             </div>
@@ -158,7 +172,7 @@ __LOGO_JS__
             Print
           </button>
         </div>
-        <span class="vc-source">Standalone demo file — no server required</span>
+        <span class="vc-source">Standalone demo file &mdash; no server required</span>
       </div>
 
       <p class="vc-note">
@@ -182,21 +196,21 @@ __CERT_JS__
           verify_code: "ZSA-2026-NGS001",
           student_name: "Md Nafizur Rahman",
           course_title: "Next Generation Sequencing",
-          course_description: "",
+          course_description: "An intensive specialized training program covering sequence QC, alignment, variant calling, and reproducible life science research synthesis.",
           issue_date: "2026-12-18",
           program_tier: "paid",
           certificate_type: "completion",
-          show_seal: true,
+          show_seal: false,
           collaboration_logos: [],
           signatories: [
             { name: "Md. Nafizur Rahman", title: "Founder & Director" },
-            { name: "Course Instructor", title: "Next Generation Sequencing" }
+            { name: "ZSA Instructor", title: "Course Instructor" }
           ],
           status: "valid"
         },
         free: {
           verify_code: "ZSA-2026-FR001",
-          student_name: "Demo Participant",
+          student_name: "Md Nafizur Rahman",
           course_title: "Introductory Research Methodology Webinar",
           course_description: "",
           issue_date: "2026-12-18",
@@ -212,18 +226,18 @@ __CERT_JS__
         },
         paid: {
           verify_code: "ZSA-2026-PD001",
-          student_name: "Demo Graduate",
+          student_name: "Md Nafizur Rahman",
           course_title: "Applied Bioinformatics & NGS Pipeline Analysis",
           course_description: "Hands-on training covering sequence QC, alignment, variant calling, and reproducible reporting.",
           issue_date: "2026-12-18",
           program_tier: "paid",
           certificate_type: "completion",
-          show_seal: true,
+          show_seal: false,
           collaboration_logos: [],
           signatories: [
             { name: "Md. Nafizur Rahman", title: "Founder & Director" },
-            { name: "Lead Instructor", title: "Bioinformatics Track" },
-            { name: "Program Coordinator", title: "Zun Synthesis Academy" }
+            { name: "ZSA Faculty", title: "Lead Instructor" },
+            { name: "Program Convener", title: "Zun Synthesis Academy" }
           ],
           status: "valid"
         }
@@ -293,7 +307,7 @@ __CERT_JS__
 # static server never requests a broken relative logo URL. applyInlineLogo()
 # immediately swaps both marked images to the embedded academy logo above.
 $logoUri = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='
-$html = $html.Replace('__BUILT__', $built).Replace('__CSS__', $css).Replace('__LOGO_JS__', $logoJs).Replace('__CERT_JS__', $certJs).Replace('__LOGO_FALLBACK__', $logoUri)
+$html = $html.Replace('__BUILT__', $built).Replace('__CSS__', $css).Replace('__LOGO_JS__', $logoJs).Replace('__CERT_LOGO_JS__', $certLogoJs).Replace('__FRAME_JS__', $frameJs).Replace('__CERT_JS__', $certJs).Replace('__LOGO_FALLBACK__', $logoUri)
 
 [System.IO.File]::WriteAllText($outPath, $html, (New-Object System.Text.UTF8Encoding($false)))
 Write-Output "Built $outPath ($($html.Length) chars)"

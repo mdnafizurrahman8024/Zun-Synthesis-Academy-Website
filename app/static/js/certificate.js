@@ -85,25 +85,22 @@
   /* ---------- Demo signatures (inline SVG, hand-written look) ---------- */
   var SIGNATURES = {
     founder:
-      '<svg class="cert-sign__svg" viewBox="0 0 220 74" role="img" aria-label="Founder and Director signature">' +
-      '<path d="M12 52 C22 26, 34 14, 40 18 C46 23, 28 52, 26 58 C24 64, 38 50, 52 36 C60 28, 66 34, 60 46 C56 54, 66 56, 78 42 C88 30, 98 18, 100 26 C102 34, 84 58, 88 60 C94 62, 110 34, 122 24 C130 17, 130 30, 126 44 C124 52, 132 52, 144 38 C152 28, 162 22, 164 30 C166 38, 154 48, 150 56 C148 62, 162 50, 176 38 C188 28, 200 30, 206 38" ' +
-      'fill="none" stroke="#10253f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<path d="M30 64 C70 58, 120 60, 196 54" fill="none" stroke="#c98a1c" stroke-width="2" stroke-linecap="round" opacity="0.9"/>' +
-      '<circle cx="198" cy="60" r="2.4" fill="#0e7470"/>' +
+      '<svg class="cert-sign__svg" viewBox="0 0 220 64" role="img" aria-label="Founder signature">' +
+      '<path d="M12 46 C22 14, 34 10, 32 42 C30 56, 44 26, 56 18 C64 12, 60 36, 56 46 C66 38, 76 26, 84 30 C92 34, 80 50, 92 46 C104 42, 118 16, 124 22 C128 28, 114 48, 126 44 C138 40, 148 28, 154 34 C160 40, 174 28, 186 36 C194 41, 202 38, 208 34" ' +
+      'fill="none" stroke="#0B2545" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M24 52 C70 47, 134 49, 198 46" fill="none" stroke="#0B2545" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>' +
       '</svg>',
     instructor:
-      '<svg class="cert-sign__svg" viewBox="0 0 220 74" role="img" aria-label="Course Instructor signature">' +
-      '<path d="M14 56 C12 36, 20 16, 34 16 C44 16, 40 34, 30 44 C22 52, 30 58, 44 48 C56 40, 64 20, 72 22 C80 24, 64 48, 70 54 C76 60, 92 34, 102 28 C112 22, 104 42, 100 52 C96 62, 112 46, 126 34 C136 26, 130 46, 134 54 C138 62, 152 44, 166 34 C180 24, 170 46, 174 54 C178 62, 192 50, 204 40" ' +
-      'fill="none" stroke="#0b3b3a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<path d="M58 20 C70 12, 92 12, 104 20" fill="none" stroke="#0b3b3a" stroke-width="2" stroke-linecap="round" opacity="0.75"/>' +
-      '<path d="M24 64 C72 60, 130 62, 200 56" fill="none" stroke="#c98a1c" stroke-width="2" stroke-linecap="round" opacity="0.9"/>' +
-      '<circle cx="202" cy="62" r="2.4" fill="#0e7470"/>' +
+      '<svg class="cert-sign__svg" viewBox="0 0 220 64" role="img" aria-label="Instructor signature">' +
+      '<path d="M16 44 C14 20, 30 10, 42 18 C52 26, 34 44, 52 44 C66 44, 72 22, 82 20 C90 18, 84 44, 96 42 C108 40, 118 18, 126 24 C132 30, 120 46, 136 42 C150 38, 162 24, 172 32 C180 38, 192 32, 204 28" ' +
+      'fill="none" stroke="#0B2545" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M62 18 C82 13, 108 12, 132 16" fill="none" stroke="#0B2545" stroke-width="1.4" stroke-linecap="round" opacity="0.7"/>' +
       '</svg>',
     extra:
-      '<svg class="cert-sign__svg" viewBox="0 0 220 74" role="img" aria-label="Signatory signature">' +
-      '<path d="M18 50 C28 18, 48 16, 46 42 C44 58, 60 48, 74 30 C84 18, 94 28, 86 48 C82 58, 102 44, 118 28 C130 16, 138 30, 128 48 C122 58, 146 44, 164 34 C178 26, 188 32, 198 42" ' +
-      'fill="none" stroke="#0b2545" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<path d="M28 62 C78 58, 132 60, 196 55" fill="none" stroke="#c98a1c" stroke-width="2" stroke-linecap="round" opacity="0.85"/>' +
+      '<svg class="cert-sign__svg" viewBox="0 0 220 64" role="img" aria-label="Signatory signature">' +
+      '<path d="M18 42 C30 14, 48 12, 46 38 C44 50, 62 32, 74 24 C84 18, 84 40, 96 42 C110 44, 122 18, 132 24 C138 30, 128 46, 144 40 C158 34, 172 28, 186 36 C194 40, 200 36, 206 32" ' +
+      'fill="none" stroke="#0B2545" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M34 50 C88 46, 144 47, 194 45" fill="none" stroke="#0B2545" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>' +
       '</svg>',
   };
 
@@ -161,262 +158,101 @@
     var W = 980;
     var H = 693;
     var navy = '#0B2545';
-    var teal = '#0E7470';
-    var gold = '#C98A1C';
+    var gold = '#B6841D';
+    var bg = '#FFFFFF';
+    var cx = W / 2;
+    var cy = H / 2;
 
-    var hLen = 178;
-    var vLen = 122;
-    var amp = 8.5;
+    // Exact connected geometric border matching the Master Template:
+    // sharp inner rectangle (58px inset) + outer connected corner-bevel rails
+    // + smooth intertwining navy/gold DNA helices + continuous center X-diamond knots.
+    function hHelix(x0, y0, len) {
+      return (
+        '<g stroke="' + navy + '" stroke-width="1.25">' +
+        helixRungs(x0, y0, len, 10.5, 1.5, false) +
+        '</g>' +
+        '<path d="' + helixPath(x0, y0, len, 10.5, 1.5, false, 0) +
+        '" fill="none" stroke="' + navy + '" stroke-width="2.0" stroke-linecap="round"/>' +
+        '<path d="' + helixPath(x0, y0, len, 10.5, 1.5, false, Math.PI) +
+        '" fill="none" stroke="' + gold + '" stroke-width="2.0" stroke-linecap="round"/>'
+      );
+    }
 
-    var segments = [
-      // Top-left & top-right DNA motifs
-      { x: 108, y: 28, len: hLen, periods: 2, v: false },
-      { x: W - 108 - hLen, y: 28, len: hLen, periods: 2, v: false },
-      // Bottom-left & bottom-right DNA motifs
-      { x: 108, y: H - 28, len: hLen, periods: 2, v: false },
-      { x: W - 108 - hLen, y: H - 28, len: hLen, periods: 2, v: false },
-      // Left top & bottom DNA motifs
-      { x: 28, y: 102, len: vLen, periods: 2, v: true },
-      { x: 28, y: H - 102 - vLen, len: vLen, periods: 2, v: true },
-      // Right top & bottom DNA motifs
-      { x: W - 28, y: 102, len: vLen, periods: 2, v: true },
-      { x: W - 28, y: H - 102 - vLen, len: vLen, periods: 2, v: true },
-    ];
+    function vHelix(x0, y0, len) {
+      return (
+        '<g stroke="' + navy + '" stroke-width="1.25">' +
+        helixRungs(x0, y0, len, 10.5, 1.5, true) +
+        '</g>' +
+        '<path d="' + helixPath(x0, y0, len, 10.5, 1.5, true, 0) +
+        '" fill="none" stroke="' + navy + '" stroke-width="2.0" stroke-linecap="round"/>' +
+        '<path d="' + helixPath(x0, y0, len, 10.5, 1.5, true, Math.PI) +
+        '" fill="none" stroke="' + gold + '" stroke-width="2.0" stroke-linecap="round"/>'
+      );
+    }
 
-    var dnaSvg = segments
-      .map(function (s) {
-        return (
-          '<g stroke="' +
-          gold +
-          '" stroke-width="1" stroke-opacity="0.85">' +
-          helixRungs(s.x, s.y, s.len, amp, s.periods, s.v) +
-          '</g>' +
-          '<path d="' +
-          helixPath(s.x, s.y, s.len, amp, s.periods, s.v, 0) +
-          '" fill="none" stroke="' +
-          navy +
-          '" stroke-width="2" stroke-linecap="round"/>' +
-          '<path d="' +
-          helixPath(s.x, s.y, s.len, amp, s.periods, s.v, Math.PI) +
-          '" fill="none" stroke="' +
-          teal +
-          '" stroke-width="2" stroke-linecap="round"/>'
-        );
-      })
-      .join('');
+    function hBand(dirY) {
+      // dirY = +1 for top edge, -1 for bottom edge (mirrors around y = cy)
+      var y = dirY === 1 ? 30 : H - 30;
+      var outer = y - dirY * 10;
+      var inner = y + dirY * 10;
+      var mid = y;
+      return (
+        // Outer navy ribbon connected cleanly into center X-diamond knot
+        '<path d="M 224 ' + outer + ' L 244 ' + outer + ' L 266 ' + inner + ' L ' + (cx - 26) + ' ' + inner + ' L ' + cx + ' ' + (mid - dirY * 17) + ' L ' + (cx + 26) + ' ' + inner + ' L ' + (W - 266) + ' ' + inner + ' L ' + (W - 244) + ' ' + outer + ' L ' + (W - 224) + ' ' + outer + '" fill="none" stroke="' + navy + '" stroke-width="1.9" stroke-linejoin="miter"/>' +
+        // Inner navy ribbon crossing over to form the outer diamond X-knot
+        '<path d="M 224 ' + inner + ' L 244 ' + inner + ' L 266 ' + outer + ' L ' + (cx - 26) + ' ' + outer + ' L ' + cx + ' ' + (mid + dirY * 17) + ' L ' + (cx + 26) + ' ' + outer + ' L ' + (W - 266) + ' ' + outer + ' L ' + (W - 244) + ' ' + inner + ' L ' + (W - 224) + ' ' + inner + '" fill="none" stroke="' + navy + '" stroke-width="1.9" stroke-linejoin="miter"/>' +
+        // Crisp gold center line + inner chevron
+        '<line x1="268" y1="' + mid + '" x2="' + (cx - 18) + '" y2="' + mid + '" stroke="' + gold + '" stroke-width="1.8"/>' +
+        '<line x1="' + (cx + 18) + '" y1="' + mid + '" x2="' + (W - 268) + '" y2="' + mid + '" stroke="' + gold + '" stroke-width="1.8"/>' +
+        '<path d="M ' + (cx - 9) + ' ' + mid + ' L ' + cx + ' ' + (mid - dirY * 9) + ' L ' + (cx + 9) + ' ' + mid + '" fill="none" stroke="' + gold + '" stroke-width="1.7"/>' +
+        // DNA double helices left & right
+        hHelix(110, mid, 114) +
+        hHelix(W - 224, mid, 114)
+      );
+    }
+
+    function vBand(dirX) {
+      // dirX = +1 for left edge, -1 for right edge
+      var x = dirX === 1 ? 30 : W - 30;
+      var outer = x - dirX * 10;
+      var inner = x + dirX * 10;
+      var mid = x;
+      return (
+        '<path d="M ' + outer + ' 200 L ' + outer + ' 220 L ' + inner + ' 242 L ' + inner + ' ' + (cy - 26) + ' L ' + (mid - dirX * 17) + ' ' + cy + ' L ' + inner + ' ' + (cy + 26) + ' L ' + inner + ' ' + (H - 242) + ' L ' + outer + ' ' + (H - 220) + ' L ' + outer + ' ' + (H - 200) + '" fill="none" stroke="' + navy + '" stroke-width="1.9" stroke-linejoin="miter"/>' +
+        '<path d="M ' + inner + ' 200 L ' + inner + ' 220 L ' + outer + ' 242 L ' + outer + ' ' + (cy - 26) + ' L ' + (mid + dirX * 17) + ' ' + cy + ' L ' + outer + ' ' + (cy + 26) + ' L ' + outer + ' ' + (H - 242) + ' L ' + inner + ' ' + (H - 220) + ' L ' + inner + ' ' + (H - 200) + '" fill="none" stroke="' + navy + '" stroke-width="1.9" stroke-linejoin="miter"/>' +
+        '<line x1="' + mid + '" y1="244" x2="' + mid + '" y2="' + (cy - 18) + '" stroke="' + gold + '" stroke-width="1.8"/>' +
+        '<line x1="' + mid + '" y1="' + (cy + 18) + '" x2="' + mid + '" y2="' + (H - 244) + '" stroke="' + gold + '" stroke-width="1.8"/>' +
+        '<path d="M ' + mid + ' ' + (cy - 9) + ' L ' + (mid - dirX * 9) + ' ' + cy + ' L ' + mid + ' ' + (cy + 9) + '" fill="none" stroke="' + gold + '" stroke-width="1.7"/>' +
+        vHelix(mid, 100, 100) +
+        vHelix(mid, H - 200, 100)
+      );
+    }
+
+    function corner(sx, sy, ox, oy) {
+      return (
+        '<g transform="translate(' + ox + ',' + oy + ') scale(' + sx + ',' + sy + ')" fill="none" stroke-linejoin="miter">' +
+        '<polyline points="20,100 20,20 110,20" stroke="' + navy + '" stroke-width="2.0"/>' +
+        '<polyline points="30,100 30,30 110,30" stroke="' + gold + '" stroke-width="1.9"/>' +
+        '<polyline points="40,100 40,40 110,40" stroke="' + navy + '" stroke-width="1.9"/>' +
+        '<polygon points="20,82 40,100 40,82 20,64" fill="' + bg + '" stroke="none"/>' +
+        '<line x1="20" y1="74" x2="40" y2="96" stroke="' + navy + '" stroke-width="1.9"/>' +
+        '<line x1="80" y1="20" x2="104" y2="40" stroke="' + navy + '" stroke-width="1.9"/>' +
+        '</g>'
+      );
+    }
 
     return (
-      '<svg viewBox="0 0 ' +
-      W +
-      ' ' +
-      H +
-      '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="none">' +
-      '<rect width="' +
-      W +
-      '" height="' +
-      H +
-      '" fill="#FCFBF6"/>' +
-      // Subtle geometric corner and edge linework
-      '<rect x="14" y="14" width="' +
-      (W - 28) +
-      '" height="' +
-      (H - 28) +
-      '" fill="none" stroke="' +
-      navy +
-      '" stroke-width="2.2"/>' +
-      '<rect x="42" y="42" width="' +
-      (W - 84) +
-      '" height="' +
-      (H - 84) +
-      '" fill="none" stroke="' +
-      gold +
-      '" stroke-width="1.2" stroke-opacity="0.88"/>' +
-      '<rect x="48" y="48" width="' +
-      (W - 96) +
-      '" height="' +
-      (H - 96) +
-      '" fill="none" stroke="' +
-      teal +
-      '" stroke-width="0.9" stroke-opacity="0.5"/>' +
-      // Clean center straight rails connecting the DNA motifs
-      '<line x1="286" y1="24" x2="472" y2="24" stroke="' +
-      navy +
-      '" stroke-width="1.6"/>' +
-      '<line x1="286" y1="32" x2="472" y2="32" stroke="' +
-      teal +
-      '" stroke-width="1.2"/>' +
-      '<line x1="508" y1="24" x2="694" y2="24" stroke="' +
-      navy +
-      '" stroke-width="1.6"/>' +
-      '<line x1="508" y1="32" x2="694" y2="32" stroke="' +
-      teal +
-      '" stroke-width="1.2"/>' +
-      '<line x1="286" y1="' +
-      (H - 24) +
-      '" x2="472" y2="' +
-      (H - 24) +
-      '" stroke="' +
-      navy +
-      '" stroke-width="1.6"/>' +
-      '<line x1="286" y1="' +
-      (H - 32) +
-      '" x2="472" y2="' +
-      (H - 32) +
-      '" stroke="' +
-      teal +
-      '" stroke-width="1.2"/>' +
-      '<line x1="508" y1="' +
-      (H - 24) +
-      '" x2="694" y2="' +
-      (H - 24) +
-      '" stroke="' +
-      navy +
-      '" stroke-width="1.6"/>' +
-      '<line x1="508" y1="' +
-      (H - 32) +
-      '" x2="694" y2="' +
-      (H - 32) +
-      '" stroke="' +
-      teal +
-      '" stroke-width="1.2"/>' +
-      // Left & right straight rails
-      '<line x1="24" y1="224" x2="24" y2="328" stroke="' +
-      navy +
-      '" stroke-width="1.6"/>' +
-      '<line x1="32" y1="224" x2="32" y2="328" stroke="' +
-      teal +
-      '" stroke-width="1.2"/>' +
-      '<line x1="24" y1="365" x2="24" y2="469" stroke="' +
-      navy +
-      '" stroke-width="1.6"/>' +
-      '<line x1="32" y1="365" x2="32" y2="469" stroke="' +
-      teal +
-      '" stroke-width="1.2"/>' +
-      '<line x1="' +
-      (W - 24) +
-      '" y1="224" x2="' +
-      (W - 24) +
-      '" y2="328" stroke="' +
-      navy +
-      '" stroke-width="1.6"/>' +
-      '<line x1="' +
-      (W - 32) +
-      '" y1="224" x2="' +
-      (W - 32) +
-      '" y2="328" stroke="' +
-      teal +
-      '" stroke-width="1.2"/>' +
-      '<line x1="' +
-      (W - 24) +
-      '" y1="365" x2="' +
-      (W - 24) +
-      '" y2="469" stroke="' +
-      navy +
-      '" stroke-width="1.6"/>' +
-      '<line x1="' +
-      (W - 32) +
-      '" y1="365" x2="' +
-      (W - 32) +
-      '" y2="469" stroke="' +
-      teal +
-      '" stroke-width="1.2"/>' +
-      // Gold accent mid-rails
-      '<line x1="296" y1="28" x2="466" y2="28" stroke="' +
-      gold +
-      '" stroke-width="1"/>' +
-      '<line x1="514" y1="28" x2="684" y2="28" stroke="' +
-      gold +
-      '" stroke-width="1"/>' +
-      '<line x1="296" y1="' +
-      (H - 28) +
-      '" x2="466" y2="' +
-      (H - 28) +
-      '" stroke="' +
-      gold +
-      '" stroke-width="1"/>' +
-      '<line x1="514" y1="' +
-      (H - 28) +
-      '" x2="684" y2="' +
-      (H - 28) +
-      '" stroke="' +
-      gold +
-      '" stroke-width="1"/>' +
-      // Corner diamonds & L-brackets
-      '<g fill="none" stroke="' +
-      gold +
-      '" stroke-width="1.8">' +
-      '<path d="M22 92 V22 H92"/>' +
-      '<path d="M' +
-      (W - 92) +
-      ' 22 H' +
-      (W - 22) +
-      ' V92"/>' +
-      '<path d="M22 ' +
-      (H - 92) +
-      ' V' +
-      (H - 22) +
-      ' H92"/>' +
-      '<path d="M' +
-      (W - 92) +
-      ' ' +
-      (H - 22) +
-      ' H' +
-      (W - 22) +
-      ' V' +
-      (H - 92) +
-      '"/>' +
-      '</g>' +
-      // Center diamond medallions on all 4 sides
-      '<g fill="#FCFBF6" stroke="' +
-      navy +
-      '" stroke-width="1.8">' +
-      '<polygon points="490,14 504,28 490,42 476,28"/>' +
-      '<polygon points="490,' +
-      (H - 42) +
-      ' 504,' +
-      (H - 28) +
-      ' 490,' +
-      (H - 14) +
-      ' 476,' +
-      (H - 28) +
-      '"/>' +
-      '<polygon points="14,346 28,332 42,346 28,360"/>' +
-      '<polygon points="' +
-      (W - 42) +
-      ',346 ' +
-      (W - 28) +
-      ',332 ' +
-      (W - 14) +
-      ',346 ' +
-      (W - 28) +
-      ',360"/>' +
-      '</g>' +
-      '<g fill="' +
-      gold +
-      '">' +
-      '<polygon points="490,22 496,28 490,34 484,28"/>' +
-      '<polygon points="490,' +
-      (H - 34) +
-      ' 496,' +
-      (H - 28) +
-      ' 490,' +
-      (H - 22) +
-      ' 484,' +
-      (H - 28) +
-      '"/>' +
-      '<polygon points="22,346 28,340 34,346 28,352"/>' +
-      '<polygon points="' +
-      (W - 34) +
-      ',346 ' +
-      (W - 28) +
-      ',340 ' +
-      (W - 22) +
-      ',346 ' +
-      (W - 28) +
-      ',352"/>' +
-      '</g>' +
-      // DNA double-helix motifs on all 4 edges
-      dnaSvg +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="none">' +
+      '<rect width="' + W + '" height="' + H + '" fill="' + bg + '"/>' +
+      // Crisp sharp inner navy border frame
+      '<rect x="58" y="58" width="' + (W - 116) + '" height="' + (H - 116) + '" fill="none" stroke="' + navy + '" stroke-width="1.8"/>' +
+      // Connected continuous 4-side DNA + X-diamond borders
+      hBand(1) + hBand(-1) + vBand(1) + vBand(-1) +
+      // Seamless connected corners
+      corner(1, 1, 0, 0) +
+      corner(-1, 1, W, 0) +
+      corner(1, -1, 0, H) +
+      corner(-1, -1, W, H) +
       '</svg>'
     );
   }
@@ -568,15 +404,32 @@
 
     var frameSlot = q('[data-cert-frame]');
     if (frameSlot && !frameSlot.firstChild) {
-      frameSlot.innerHTML = buildDnaFrameSvg();
+      var frameImg = document.createElement('img');
+      frameImg.src = global.ZSA_FRAME_DATA_URI || '/certificate-frame-gold.png';
+      frameImg.alt = '';
+      frameImg.setAttribute('aria-hidden', 'true');
+      frameImg.decoding = 'async';
+      frameSlot.appendChild(frameImg);
     }
+
+    var isFree = preset.tier === 'free';
+    var formattedDate = formatDate(row.issue_date) || '—';
 
     text("[data-cert='heading']", preset.heading);
     text("[data-cert='phrase']", preset.phrase);
     text("[data-cert='recipient']", row.student_name || '—');
     text("[data-cert='course']", row.course_title || '—');
-    text("[data-cert='date']", formatDate(row.issue_date) || '—');
+    text("[data-cert='date']", formattedDate);
+    text("[data-cert='free-date-value']", formattedDate);
     text("[data-cert='id']", code || '—');
+
+    // Free tier: hide top-right ID/date and QR code; show Issue Date at bottom-right.
+    var headMeta = q('.cert-head__meta');
+    if (headMeta) headMeta.hidden = isFree;
+    var qrWrap = q("[data-cert='qr-wrap']");
+    if (qrWrap) qrWrap.hidden = isFree;
+    var freeDateWrap = q("[data-cert='free-date']");
+    if (freeDateWrap) freeDateWrap.hidden = !isFree;
 
     // Optional short program description (hidden when empty).
     var descEl = q("[data-cert='description']");
@@ -591,7 +444,7 @@
     // Optional official circular SVG ZSA seal.
     var sealEl = q("[data-cert='seal']");
     if (sealEl) {
-      var showSeal = typeof row.show_seal === 'boolean' ? row.show_seal : preset.tier === 'paid';
+      var showSeal = row.show_seal === true;
       if (showSeal) {
         if (!sealEl.firstChild) sealEl.innerHTML = buildSealSvg();
         sealEl.hidden = false;
@@ -628,12 +481,21 @@
             typeof partner === 'object' && partner.name
               ? partner.name
               : 'Partner logo';
+          var rowItem = document.createElement('span');
+          rowItem.className = 'cert-collab__item';
           var img = document.createElement('img');
           img.className = 'cert-collab__logo';
           img.src = src;
           img.alt = alt;
           img.loading = 'eager';
-          collabLogosEl.appendChild(img);
+          rowItem.appendChild(img);
+          if (typeof partner === 'object' && partner.name) {
+            var labelEl = document.createElement('span');
+            labelEl.className = 'cert-collab__name';
+            labelEl.textContent = partner.name;
+            rowItem.appendChild(labelEl);
+          }
+          collabLogosEl.appendChild(rowItem);
         });
         collabWrap.hidden = false;
       } else {
@@ -710,13 +572,13 @@
 
         var line = document.createElement('span');
         line.className = 'cert-sign__line';
-        var roleEl = document.createElement('span');
-        roleEl.className = 'cert-sign__role';
-        roleEl.textContent = signer.role;
         var nameEl = document.createElement('span');
         nameEl.className = 'cert-sign__name';
         nameEl.textContent = signer.name;
-        block.append(line, roleEl, nameEl);
+        var roleEl = document.createElement('span');
+        roleEl.className = 'cert-sign__role';
+        roleEl.textContent = signer.role;
+        block.append(line, nameEl, roleEl);
         sigsGrid.appendChild(block);
       });
     }
@@ -959,11 +821,15 @@
      html2canvas never taints/fails and the logo works from file:// too. */
   function applyInlineLogo() {
     var uri = global.ZSA_LOGO_DATA_URI;
-    if (!uri) return;
+    var certUri = global.ZSA_CERT_LOGO_DATA_URI || '/zsa-cert-logo.png';
     Array.prototype.forEach.call(
       document.querySelectorAll('img[data-logo]'),
       function (img) {
-        img.src = uri;
+        if (img.classList.contains('cert-head__logo')) {
+          img.src = certUri;
+        } else if (uri) {
+          img.src = uri;
+        }
       },
     );
   }

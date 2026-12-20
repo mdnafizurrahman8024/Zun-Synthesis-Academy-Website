@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Inter:wght@400;500;600;700&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="/css/certificate.css">
   <script src="/js/zsa-logo-data.js"></script>
@@ -133,9 +133,8 @@
                   </div>
 
                   <div class="cert-head__center">
-                    <img class="cert-head__logo" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="
+                    <img class="cert-head__logo" src="/zsa-cert-logo.png"
                       alt="Zun Synthesis Academy" data-logo decoding="async" loading="eager" fetchpriority="high">
-                    <script>document.currentScript.previousElementSibling.src = window.ZSA_LOGO_DATA_URI || document.currentScript.previousElementSibling.src;</script>
                     <span class="cert-head__name">Zun Synthesis Academy</span>
                     <span class="cert-head__tagline">Academy of Life Sciences, Research &amp; Training</span>
                   </div>
@@ -161,21 +160,27 @@
                   <p class="cert-desc" data-cert="description" hidden></p>
                 </div>
 
-                <!-- Footer: Authorized Signatures (1-3) + optional Seal + QR (right) -->
+                <!-- Footer: Direct Signatures (1-3) + optional Seal + QR (right) -->
                 <div class="cert-foot">
                   <div class="cert-sigs-wrap">
-                    <span class="cert-sigs-label">Authorized Signatures</span>
                     <div class="cert-sigs-grid" data-cert="signatures"></div>
                   </div>
 
                   <div class="cert-seal" data-cert="seal" hidden></div>
 
-                  <div class="cert-qr">
+                  <div class="cert-qr" data-cert="qr-wrap">
                     <span class="cert-qr__label">Scan to Verify</span>
                     <span class="cert-qr__frame">
                       <canvas class="cert-qr__canvas" data-cert="qr" width="232" height="232"
                         aria-label="QR code to verify this certificate"></canvas>
                     </span>
+                  </div>
+
+                  <div class="cert-free-date" data-cert="free-date" hidden>
+                    <span class="cert-free-date__value" data-cert="free-date-value">&mdash;</span>
+                    <span class="cert-free-date__line"></span>
+                    <span class="cert-free-date__label">Issue Date</span>
+                    <span class="cert-free-date__sub">Zun Synthesis Academy</span>
                   </div>
                 </div>
               </div>
