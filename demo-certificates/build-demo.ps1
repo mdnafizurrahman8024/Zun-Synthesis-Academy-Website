@@ -1,4 +1,4 @@
-﻿# Builds demo-certificates/demo-certificate.html as a single self-contained file
+# Builds demo-certificates/demo-certificate.html as a single self-contained file
 # (CSS, certificate.js, inline logo and the QR micro-library are embedded) so it
 # opens directly from disk via file://.
 #
@@ -29,7 +29,7 @@ $html = @'
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap"
     rel="stylesheet">
   <style>
 /* ---- app/static/css/certificate.css ---- */
@@ -69,83 +69,55 @@ __LOGO_JS__
           aria-label="Demo Certificate of Completion for Md Nafizur Rahman">
           <div class="cert-sheet__shadow"></div>
           <div class="cert-paper">
-            <span class="cert-ribbon"></span>
-            <span class="cert-watermark"></span>
-            <span class="cert-watermark cert-watermark--left"></span>
-            <span class="cert-demo-flag">Demo certificate</span>
-
-            <svg class="cert-corner cert-corner--tl" viewBox="0 0 60 60" fill="none" stroke="currentColor"
-              stroke-width="2" stroke-linecap="round" aria-hidden="true">
-              <path d="M4 26V4h22M4 14h10V4" />
-              <circle cx="8" cy="8" r="2" fill="currentColor" stroke="none" />
-            </svg>
-            <svg class="cert-corner cert-corner--br" viewBox="0 0 60 60" fill="none" stroke="currentColor"
-              stroke-width="2" stroke-linecap="round" aria-hidden="true">
-              <path d="M4 26V4h22M4 14h10V4" />
-              <circle cx="8" cy="8" r="2" fill="currentColor" stroke="none" />
-            </svg>
+            <div class="cert-frame-layer" data-cert-frame aria-hidden="true"></div>
 
             <div class="cert-body">
+              <!-- 3-column Header -->
               <div class="cert-head">
-                <div class="cert-head__brand">
+                <div class="cert-collab" data-cert="collab" hidden>
+                  <span class="cert-collab__label">In Collaboration With</span>
+                  <div class="cert-collab__logos" data-cert="collab-logos"></div>
+                </div>
+
+                <div class="cert-head__center">
                   <img class="cert-head__logo" src="__LOGO_FALLBACK__" alt="Zun Synthesis Academy" data-logo>
                   <script>document.currentScript.previousElementSibling.src = window.ZSA_LOGO_DATA_URI || document.currentScript.previousElementSibling.src;</script>
-                  <span class="cert-head__titles">
-                    <span class="cert-head__name">Zun Synthesis Academy</span>
-                    <span class="cert-head__tagline">Education &bull; Research &bull; Skills</span>
-                  </span>
+                  <span class="cert-head__name">Zun Synthesis Academy</span>
+                  <span class="cert-head__tagline">Academy of Life Sciences, Research &amp; Training</span>
                 </div>
-                <span class="cert-head__badge">Sample</span>
+
+                <div class="cert-head__meta">
+                  <span class="cert-head__meta-item">Credential ID:<span class="cert-head__meta-value" data-cert="id">ZSA-2026-NGS001</span></span>
+                  <span class="cert-head__meta-item">Issue Date:<span class="cert-head__meta-value cert-head__meta-value--sans" data-cert="date">18 December 2026</span></span>
+                </div>
               </div>
 
+              <!-- Main body -->
               <div class="cert-main">
-                <p class="cert-kicker">Certificate</p>
                 <h1 class="cert-title">Certificate of Completion</h1>
-                <div class="cert-title__rule" aria-hidden="true"><i></i></div>
+                <div class="cert-title__rule" aria-hidden="true"></div>
 
-                <p class="cert-presented">This is to certify that</p>
+                <p class="cert-presented">This is proudly presented to</p>
                 <p class="cert-recipient" data-cert="recipient">Md Nafizur Rahman</p>
 
-                <p class="cert-completed">has successfully completed the course</p>
+                <p class="cert-completed">for successfully completing the specialized professional program in</p>
                 <p class="cert-course" data-cert="course">Next Generation Sequencing</p>
-
-                <div class="cert-meta-row">
-                  <div class="cert-meta">
-                    <span class="cert-meta__label">Issue Date</span>
-                    <span class="cert-meta__value" data-cert="date">December 18, 2026</span>
-                  </div>
-                  <div class="cert-meta">
-                    <span class="cert-meta__label">Certificate ID</span>
-                    <span class="cert-meta__value cert-meta__value--mono" data-cert="id">ZSA-2026-NGS001</span>
-                  </div>
-                  <div class="cert-meta" data-cert="third-signer" hidden>
-                    <span class="cert-meta__label" data-cert="third-role">Signatory</span>
-                    <span class="cert-meta__value" data-cert="third-name">&mdash;</span>
-                  </div>
-                </div>
+                <p class="cert-desc" data-cert="description" hidden></p>
               </div>
 
+              <!-- Footer: Authorized Signatures (1-3) + QR (right) -->
               <div class="cert-foot">
-                <div class="cert-sign">
-                  <span data-sig="founder" aria-hidden="true"></span>
-                  <span class="cert-sign__line"></span>
-                  <span class="cert-sign__role" data-sig-role="founder">Founder &amp; Director</span>
-                  <span class="cert-sign__name" data-sig-name="founder">Demo signature</span>
+                <div class="cert-sigs-wrap">
+                  <span class="cert-sigs-label">Authorized Signatures</span>
+                  <div class="cert-sigs-grid" data-cert="signatures"></div>
                 </div>
 
                 <div class="cert-qr">
+                  <span class="cert-qr__label">Scan to Verify</span>
                   <span class="cert-qr__frame">
                     <canvas class="cert-qr__canvas" data-cert="qr" width="232" height="232"
                       aria-label="QR code pointing to verify.html?id=ZSA-2026-NGS001"></canvas>
                   </span>
-                  <span class="cert-qr__label">Scan to verify</span>
-                </div>
-
-                <div class="cert-sign">
-                  <span data-sig="instructor" aria-hidden="true"></span>
-                  <span class="cert-sign__line"></span>
-                  <span class="cert-sign__role" data-sig-role="instructor">Course Instructor</span>
-                  <span class="cert-sign__name" data-sig-name="instructor">Demo signature</span>
                 </div>
               </div>
             </div>
@@ -204,9 +176,11 @@ __CERT_JS__
         course_title: "Next Generation Sequencing",
         issue_date: "2026-12-18",
         certificate_type: "course",
+        partner_logos: [],
+        program_description: "",
         signatories: [
-          { name: "Demo Signature", title: "Founder & Director" },
-          { name: "Demo Signature", title: "Course Instructor" }
+          { name: "Md. Nafizur Rahman", title: "Founder & Director" },
+          { name: "Course Instructor", title: "Next Generation Sequencing" }
         ],
         status: "valid"
       };

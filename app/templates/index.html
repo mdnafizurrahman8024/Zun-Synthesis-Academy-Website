@@ -233,14 +233,24 @@
 
         <!-- Learner Account Actions -->
         <button id="joinNavButton" type="button" onclick="toggleJoinModal()"
-          class="px-5 py-2 bg-gradient-to-r from-primary to-secondary text-white rounded-full text-sm font-semibold hover:shadow-lg hover:shadow-primary/30 transition-all hover:-translate-y-0.5">
+          class="px-5 py-2 bg-gradient-to-r from-primary to-secondary text-white rounded-full text-sm font-semibold hover:shadow-lg hover:shadow-primary/30 transition-all hover:-translate-y-0.5 whitespace-nowrap">
           Join Now
         </button>
-        <button id="studentDashboardNav" type="button" onclick="openStudentDashboard()"
-          class="hidden items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-full text-sm font-semibold hover:border-primary transition-colors">
-          <span id="studentAvatar" class="w-7 h-7 rounded-full bg-gradient-to-br from-primary to-secondary text-white flex items-center justify-center text-xs font-bold">ZS</span>
-          <span>My Dashboard</span>
-        </button>
+        <div id="navProfileWrap" class="relative">
+          <button id="studentDashboardNav" type="button" aria-expanded="false" aria-haspopup="menu" aria-controls="navProfileMenu"
+            class="hidden items-center gap-2 px-3 py-1.5 bg-white/90 dark:bg-slate-800/90 border border-slate-200 dark:border-white/10 rounded-full text-sm font-semibold hover:border-primary transition-colors">
+            <span id="studentAvatar" class="w-7 h-7 rounded-full bg-gradient-to-br from-primary to-secondary text-white flex items-center justify-center text-xs font-bold">ZS</span>
+            <span id="studentNavLabel" class="max-w-[110px] truncate">Account</span>
+            <i class="fas fa-chevron-down text-[10px] text-slate-400" aria-hidden="true"></i>
+          </button>
+          <div id="navProfileMenu" role="menu" hidden
+            class="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-dark-900/95 backdrop-blur-xl shadow-xl p-2 z-50">
+            <p id="navProfileEmail" class="px-3 py-2 text-xs text-slate-500 dark:text-slate-400 truncate border-b border-slate-200 dark:border-white/10 mb-1"></p>
+            <button id="navMenuDashboard" type="button" role="menuitem" class="w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors">Dashboard</button>
+            <button id="navMenuCertificates" type="button" role="menuitem" class="w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors">My Certificates</button>
+            <button id="navMenuLogout" type="button" role="menuitem" class="w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">Log Out</button>
+          </div>
+        </div>
       </div>
 
       <!-- Mobile / Tablet Controls -->
@@ -270,74 +280,93 @@
           class="hidden w-full items-center justify-center gap-2 px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl text-sm font-semibold hover:border-primary transition-colors">
           <span>My Dashboard</span>
         </button>
+        <button id="mobileMyCertsNav" type="button"
+          class="hidden w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:border-primary transition-colors">
+          My Certificates
+        </button>
+        <button id="mobileLogoutNav" type="button"
+          class="hidden w-full px-4 py-2.5 rounded-xl text-sm font-semibold text-red-600 dark:text-red-400 border border-red-200/70 dark:border-red-500/20 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
+          Log Out
+        </button>
       </div>
     </div>
   </nav>
 
-  <!-- Join Modal (Professional Registration) -->
+  <!-- Join Modal (Supabase Auth + Email OTP Verification) -->
   <div id="joinModal"
-    class="fixed inset-0 z-[130] hidden items-center justify-center bg-black/60 backdrop-blur-sm transition-opacity">
+    class="fixed inset-0 z-[130] hidden items-center justify-center bg-black/60 backdrop-blur-sm transition-opacity p-4">
     <div
-      class="bg-white dark:bg-slate-800 w-full max-w-md rounded-2xl p-8 shadow-2xl relative mx-4 animate-[float_0.3s_ease-out]">
+      class="bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 w-full max-w-md rounded-2xl p-6 sm:p-8 shadow-2xl relative">
       <!-- Close Button -->
-      <button onclick="toggleJoinModal()"
+      <button type="button" onclick="toggleJoinModal()" aria-label="Close authentication modal"
         class="absolute top-4 right-4 text-slate-400 hover:text-red-500 transition-colors">
         <i class="fas fa-times text-xl"></i>
       </button>
 
       <div class="text-center mb-6">
-        <h3 class="text-2xl font-bold text-slate-800 dark:text-white mb-2">Create an Account</h3>
-        <p class="text-slate-500 dark:text-slate-400 text-sm">Join Zun Synthesis Academy today to start learning.</p>
+        <h3 id="joinModalTitle" class="text-2xl font-bold text-slate-800 dark:text-white mb-2">Create an Account</h3>
+        <p id="joinModalSubtitle" class="text-slate-500 dark:text-slate-400 text-sm">Join Zun Synthesis Academy to manage your profile and certificates.</p>
       </div>
 
-      <!-- OAuth Buttons -->
-      <button
-        class="w-full flex items-center justify-center gap-3 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-white py-2.5 rounded-lg font-medium hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors mb-3">
-        <img src="https://cdn-icons-png.flaticon.com/512/2991/2991148.png" class="w-5 h-5" alt="Google"> Continue with
-        Google
-      </button>
-      <button
-        class="w-full flex items-center justify-center gap-3 bg-[#24292e] text-white py-2.5 rounded-lg font-medium hover:bg-black transition-colors mb-6">
-        <i class="fab fa-github text-xl"></i> Continue with GitHub
-      </button>
+      <!-- Message banner -->
+      <p id="studentAuthMessage" class="hidden text-sm mb-4" role="status" aria-live="polite"></p>
 
-      <!-- Divider -->
-      <div class="relative flex items-center mb-6">
-        <div class="flex-grow border-t border-slate-200 dark:border-slate-600"></div>
-        <span class="flex-shrink-0 mx-4 text-slate-400 text-sm">Or register with email</span>
-        <div class="flex-grow border-t border-slate-200 dark:border-slate-600"></div>
-      </div>
-
-      <!-- Form -->
+      <!-- Sign Up / Log In / Forgot Password Form -->
       <form id="studentAuthForm" class="space-y-4">
         <div id="studentNameField">
-          <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Full Name</label>
+          <label for="studentFullName" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Full Name</label>
           <input type="text"
             id="studentFullName" name="full_name" autocomplete="name" minlength="2" required
-            class="w-full bg-slate-50 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10 rounded-lg px-4 py-2.5 text-slate-800 dark:text-white focus:outline-none focus:border-primary transition-colors"
-            placeholder="John Doe">
+            class="w-full bg-slate-50 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/40 transition-colors"
+            placeholder="Your full name">
         </div>
         <div>
-          <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Email Address</label>
+          <label for="studentEmail" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Email Address</label>
           <input type="email"
             id="studentEmail" name="email" autocomplete="email" required
-            class="w-full bg-slate-50 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10 rounded-lg px-4 py-2.5 text-slate-800 dark:text-white focus:outline-none focus:border-primary transition-colors"
-            placeholder="john@example.com">
+            class="w-full bg-slate-50 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/40 transition-colors"
+            placeholder="you@example.com">
         </div>
-        <div>
-          <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Password</label>
+        <div id="studentPasswordField">
+          <label for="studentPassword" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Password</label>
           <input type="password"
-            id="studentPassword" name="password" autocomplete="new-password" required minlength="12"
-            class="w-full bg-slate-50 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10 rounded-lg px-4 py-2.5 text-slate-800 dark:text-white focus:outline-none focus:border-primary transition-colors"
-            placeholder="********">
+            id="studentPassword" name="password" autocomplete="new-password" required minlength="8"
+            class="w-full bg-slate-50 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/40 transition-colors"
+            placeholder="At least 8 characters">
+          <div id="passwordStrengthWrap" class="mt-2">
+            <div class="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+              <div id="passwordStrengthBar" class="h-full rounded-full transition-all duration-200" style="width:0%"></div>
+            </div>
+            <p id="passwordStrengthLabel" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 h-4"></p>
+          </div>
+          <div id="forgotPasswordLinkWrap" class="hidden mt-1.5 text-right">
+            <button id="forgotPasswordBtn" type="button" class="text-xs font-medium text-primary hover:underline">Forgot password?</button>
+          </div>
         </div>
-        <p id="studentAuthMessage" class="hidden text-sm text-red-500" role="status"></p>
         <button id="studentAuthSubmit" type="submit"
-          class="w-full py-3 bg-gradient-to-r from-primary to-secondary text-white rounded-lg font-bold hover:shadow-lg transition-all mt-2">Sign Up</button>
+          class="w-full py-3 bg-gradient-to-r from-primary to-secondary text-white rounded-xl font-bold hover:shadow-lg transition-all mt-2 disabled:opacity-60">Create Account</button>
+      </form>
+
+      <!-- 6-Digit Email Verification Code (OTP) Form -->
+      <form id="otpVerifyForm" class="hidden space-y-4">
+        <p class="text-xs text-slate-500 dark:text-slate-400 text-center">
+          Check <strong id="otpEmailLabel" class="text-slate-700 dark:text-slate-200">your email</strong> for the 6-digit verification code.
+        </p>
+        <div>
+          <label for="otpCodeInput" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">6-Digit Verification Code</label>
+          <input type="text" id="otpCodeInput" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" required
+            class="w-full text-center tracking-[0.4em] text-xl font-mono bg-slate-50 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/40"
+            placeholder="000000">
+        </div>
+        <button id="otpVerifySubmit" type="submit"
+          class="w-full py-3 bg-gradient-to-r from-primary to-secondary text-white rounded-xl font-bold hover:shadow-lg transition-all disabled:opacity-60">Verify &amp; Continue</button>
+        <div class="text-center">
+          <button id="otpResendBtn" type="button" class="text-sm font-medium text-primary hover:underline disabled:opacity-50 disabled:cursor-not-allowed">Resend Verification Code</button>
+        </div>
       </form>
 
       <p class="text-center text-sm text-slate-500 dark:text-slate-400 mt-6">
-        <span id="studentAuthPrompt">Already have an account?</span> <button id="studentAuthModeToggle" type="button" class="text-primary hover:underline">Log in</button>
+        <span id="studentAuthPrompt">Already have an account?</span> <button id="studentAuthModeToggle" type="button" class="text-primary font-semibold hover:underline">Log in</button>
       </p>
     </div>
   </div>
@@ -355,11 +384,8 @@
         <div class="mb-8"><h3 id="dashboardWelcome" class="text-2xl md:text-3xl font-heading font-bold text-slate-900 dark:text-white">Welcome back</h3><p id="dashboardEmail" class="text-slate-500 dark:text-slate-400 mt-1"></p></div>
         <div id="dashboardError" class="hidden mb-5 p-4 rounded-xl bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300" role="alert"></div>
         <div class="flex gap-2 overflow-x-auto pb-2 mb-8" role="tablist" aria-label="Student dashboard sections">
-          <button type="button" data-dashboard-tab="courses" class="dashboard-tab px-5 py-2.5 rounded-full bg-primary text-white font-semibold whitespace-nowrap">My Courses</button>
-          <button type="button" data-dashboard-tab="payments" class="dashboard-tab px-5 py-2.5 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/10 font-semibold whitespace-nowrap">Payment &amp; Billing</button>
-          <button type="button" data-dashboard-tab="certificates" class="dashboard-tab px-5 py-2.5 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/10 font-semibold whitespace-nowrap">Certificates</button>
-          <button type="button" data-dashboard-tab="aid" class="dashboard-tab px-5 py-2.5 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/10 font-semibold whitespace-nowrap">Financial Aid Status</button>
-          <button type="button" data-dashboard-tab="profile" class="dashboard-tab px-5 py-2.5 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/10 font-semibold whitespace-nowrap">Profile</button>
+          <button type="button" data-dashboard-tab="profile" class="dashboard-tab px-5 py-2.5 rounded-full bg-primary text-white font-semibold whitespace-nowrap text-sm">Profile</button>
+          <button type="button" data-dashboard-tab="certificates" class="dashboard-tab px-5 py-2.5 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/10 font-semibold whitespace-nowrap text-sm">My Certificates</button>
         </div>
         <section id="studentDashboardPanel" class="grid grid-cols-1 lg:grid-cols-2 gap-5" aria-live="polite"></section>
       </main>
@@ -1932,234 +1958,7 @@
       }
     });
 
-    let studentAuthMode = 'register';
-    document.getElementById('studentAuthModeToggle').addEventListener('click', () => {
-      studentAuthMode = studentAuthMode === 'register' ? 'login' : 'register';
-      const registering = studentAuthMode === 'register';
-      document.getElementById('studentNameField').classList.toggle('hidden', !registering);
-      document.getElementById('studentFullName').required = registering;
-      document.getElementById('studentPassword').minLength = registering ? 12 : 1;
-      document.getElementById('studentPassword').autocomplete = registering ? 'new-password' : 'current-password';
-      document.getElementById('studentAuthSubmit').textContent = registering ? 'Sign Up' : 'Log In';
-      document.getElementById('studentAuthPrompt').textContent = registering ? 'Already have an account?' : 'New to the academy?';
-      document.getElementById('studentAuthModeToggle').textContent = registering ? 'Log in' : 'Create an account';
-      document.querySelector('#joinModal h3').textContent = registering ? 'Create an Account' : 'Welcome Back';
-      document.getElementById('studentAuthMessage').classList.add('hidden');
-    });
-    document.getElementById('studentAuthForm').addEventListener('submit', async event => {
-      event.preventDefault();
-      const message = document.getElementById('studentAuthMessage');
-      message.classList.add('hidden');
-      const registering = studentAuthMode === 'register';
-      const payload = {
-        email: document.getElementById('studentEmail').value,
-        password: document.getElementById('studentPassword').value
-      };
-      if (registering) payload.full_name = document.getElementById('studentFullName').value;
-      try {
-        const response = await fetch(registering ? '/api/students/register' : '/api/students/login', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-        });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.detail || 'Account request failed.');
-        sessionStorage.setItem('zsa-student-token', result.access_token);
-        sessionStorage.setItem('zsa-student-name', result.student?.full_name || document.getElementById('studentFullName').value);
-        sessionStorage.setItem('zsa-student-email', result.student?.email || payload.email);
-        toggleJoinModal();
-        updateStudentNavigation();
-        refreshLiveStats();
-      } catch (error) {
-        message.textContent = error.message;
-        message.classList.remove('hidden');
-      }
-    });
-
-    let studentDashboardData = null;
-    let activeDashboardTab = 'courses';
-    function updateStudentNavigation() {
-      const signedIn = Boolean(sessionStorage.getItem('zsa-student-token'));
-      document.getElementById('joinNavButton').classList.toggle('hidden', signedIn);
-      const dashboardButton = document.getElementById('studentDashboardNav');
-      dashboardButton.classList.toggle('hidden', !signedIn);
-      dashboardButton.classList.toggle('flex', signedIn);
-      const mobileJoinButton = document.getElementById('mobileJoinNavButton');
-      const mobileDashboardButton = document.getElementById('mobileStudentDashboardNav');
-      if (mobileJoinButton) mobileJoinButton.classList.toggle('hidden', signedIn);
-      if (mobileDashboardButton) {
-        mobileDashboardButton.classList.toggle('hidden', !signedIn);
-        mobileDashboardButton.classList.toggle('flex', signedIn);
-      }
-      const name = sessionStorage.getItem('zsa-student-name') || 'Learner';
-      const initials = name.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() || '').join('') || 'ZS';
-      document.getElementById('studentAvatar').textContent = initials;
-      document.getElementById('dashboardAvatar').textContent = initials;
-      if (signedIn) document.getElementById('studentDashboardTitle').textContent = 'My Dashboard';
-    }
-
-    async function loadStudentDashboard() {
-      const token = sessionStorage.getItem('zsa-student-token');
-      const error = document.getElementById('dashboardError');
-      error.classList.add('hidden');
-      try {
-        const response = await fetch('/api/students/me/dashboard', { headers: { 'Authorization': `Bearer ${token}` } });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.detail || 'Unable to load your dashboard. Please sign in again.');
-        studentDashboardData = result;
-        sessionStorage.setItem('zsa-student-name', result.student.full_name);
-        sessionStorage.setItem('zsa-student-email', result.student.email);
-        updateStudentNavigation();
-        document.getElementById('dashboardWelcome').textContent = `Welcome back, ${result.student.full_name}`;
-        document.getElementById('dashboardEmail').textContent = result.student.email;
-        renderStudentDashboardTab(activeDashboardTab);
-      } catch (exception) {
-        error.textContent = exception.message;
-        error.classList.remove('hidden');
-      }
-    }
-
-    function dashboardEmpty(message) {
-      const empty = document.createElement('div');
-      empty.className = 'lg:col-span-2 p-8 text-center rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400';
-      empty.textContent = message;
-      return empty;
-    }
-
-    function dashboardCard() {
-      const card = document.createElement('article');
-      card.className = 'p-6 rounded-2xl bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border border-slate-200 dark:border-white/10 shadow-lg';
-      return card;
-    }
-
-    function renderStudentDashboardTab(tab) {
-      activeDashboardTab = tab;
-      document.querySelectorAll('[data-dashboard-tab]').forEach(button => {
-        const active = button.dataset.dashboardTab === tab;
-        button.className = `dashboard-tab px-5 py-2.5 rounded-full font-semibold whitespace-nowrap ${active ? 'bg-primary text-white' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/10'}`;
-        button.setAttribute('aria-selected', String(active));
-      });
-      const panel = document.getElementById('studentDashboardPanel');
-      panel.replaceChildren();
-      if (!studentDashboardData) return;
-
-      if (tab === 'courses') {
-        const courses = studentDashboardData.courses || [];
-        if (!courses.length) { panel.appendChild(dashboardEmpty('You are not enrolled in a course yet. Explore a program to get started.')); return; }
-        const filterBar = document.createElement('div'); filterBar.className = 'lg:col-span-2 flex gap-2';
-        const courseGrid = document.createElement('div'); courseGrid.className = 'lg:col-span-2 grid grid-cols-1 lg:grid-cols-2 gap-5';
-        const renderCourses = filter => {
-          courseGrid.replaceChildren();
-          const visible = courses.filter(item => filter === 'all' || (filter === 'completed' ? item.completed : !item.completed));
-          if (!visible.length) { const empty = dashboardEmpty(filter === 'completed' ? 'Completed courses and certificates will appear here.' : 'No active courses yet.'); empty.classList.remove('lg:col-span-2'); courseGrid.appendChild(empty); return; }
-          visible.forEach(item => {
-            const card = dashboardCard();
-            const completed = item.completed;
-            const heading = document.createElement('h3'); heading.className = 'text-xl font-bold text-slate-900 dark:text-white'; heading.textContent = item.course.title;
-            const meta = document.createElement('p'); meta.className = 'text-sm text-slate-500 dark:text-slate-400 mt-1'; meta.textContent = `${completed ? 'Completed' : 'Active learning'} · ${item.course.schedule || 'Schedule to be announced'}`;
-            const progressLabel = document.createElement('div'); progressLabel.className = 'flex justify-between text-xs font-semibold mt-6 mb-2';
-            const label = document.createElement('span'); label.textContent = 'Course progress';
-            const value = document.createElement('span'); value.className = 'text-primary'; value.textContent = `${item.progress_percent}%`;
-            progressLabel.append(label, value);
-            const track = document.createElement('div'); track.className = 'h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden';
-            const fill = document.createElement('div'); fill.className = `h-full rounded-full ${completed ? 'bg-emerald-500' : 'bg-gradient-to-r from-primary to-secondary'}`; fill.style.width = `${Math.max(0, Math.min(100, item.progress_percent))}%`; track.appendChild(fill);
-            card.append(heading, meta, progressLabel, track);
-            courseGrid.appendChild(card);
-          });
-        };
-        [['active', 'Active'], ['completed', 'Completed'], ['all', 'All courses']].forEach(([filter, label]) => {
-          const button = document.createElement('button'); button.type = 'button'; button.className = 'px-4 py-2 rounded-full border border-slate-200 dark:border-white/10 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:border-primary'; button.textContent = label;
-          button.addEventListener('click', () => { filterBar.querySelectorAll('button').forEach(item => item.className = 'px-4 py-2 rounded-full border border-slate-200 dark:border-white/10 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:border-primary'); button.className = 'px-4 py-2 rounded-full bg-primary text-white text-sm font-semibold'; renderCourses(filter); });
-          filterBar.appendChild(button);
-          if (filter === 'active') button.className = 'px-4 py-2 rounded-full bg-primary text-white text-sm font-semibold';
-        });
-        panel.append(filterBar, courseGrid);
-        renderCourses('active');
-      } else if (tab === 'payments') {
-        const payments = studentDashboardData.payments || [];
-        if (!payments.length) { panel.appendChild(dashboardEmpty('Invoices and payment activity will appear here.')); return; }
-        payments.forEach(payment => {
-          const card = dashboardCard();
-          const heading = document.createElement('h3'); heading.className = 'text-lg font-bold text-slate-900 dark:text-white'; heading.textContent = payment.course_title;
-          const invoice = document.createElement('p'); invoice.className = 'text-sm text-slate-500 mt-1'; invoice.textContent = `Invoice ${payment.invoice_number} · ${new Date(payment.created_at).toLocaleDateString()}`;
-          const details = document.createElement('p'); details.className = 'mt-4 font-semibold'; details.textContent = `${payment.currency} ${(payment.amount_cents / 100).toFixed(2)} · ${payment.status.toUpperCase()}`;
-          const actions = document.createElement('div'); actions.className = 'flex flex-wrap gap-3 mt-4';
-          const invoiceButton = document.createElement('button'); invoiceButton.className = 'text-primary font-semibold hover:underline'; invoiceButton.textContent = 'Download invoice'; invoiceButton.addEventListener('click', () => downloadStudentFile(`/api/students/me/payments/${payment.id}/invoice`, `${payment.invoice_number}.html`));
-          actions.appendChild(invoiceButton);
-          if (payment.status === 'pending') {
-            const payButton = document.createElement('button'); payButton.className = 'px-4 py-2 rounded-full bg-gradient-to-r from-primary to-secondary text-white text-sm font-semibold'; payButton.textContent = 'Complete mock payment';
-            payButton.addEventListener('click', async () => {
-              const response = await fetch(`/api/payments/${payment.id}/mock-confirm`, { method: 'POST', headers: { 'Authorization': `Bearer ${sessionStorage.getItem('zsa-student-token')}` } });
-              if (response.ok) { await loadStudentDashboard(); refreshLiveStats(); }
-              else { const result = await response.json(); document.getElementById('dashboardError').textContent = result.detail || 'Payment could not be completed.'; document.getElementById('dashboardError').classList.remove('hidden'); }
-            });
-            actions.appendChild(payButton);
-          }
-          card.append(heading, invoice, details, actions); panel.appendChild(card);
-        });
-      } else if (tab === 'certificates') {
-        const certificates = studentDashboardData.certificates || [];
-        if (!certificates.length) { panel.appendChild(dashboardEmpty('Certificates issued to your learner account will appear here.')); return; }
-        certificates.forEach(certificate => {
-          const card = dashboardCard();
-          const heading = document.createElement('h3'); heading.className = 'text-lg font-bold text-slate-900 dark:text-white'; heading.textContent = certificate.course_title;
-          const issueDate = document.createElement('p'); issueDate.className = 'text-sm text-slate-500 mt-1'; issueDate.textContent = `Issued ${new Date(certificate.issued_at).toLocaleDateString()} · ${certificate.verified ? `Certificate ID ${certificate.credential_id || certificate.verification_code}` : 'Unverified certificate'}${certificate.revoked ? ' · Revoked' : ''}`;
-          const actions = document.createElement('div'); actions.className = 'flex flex-wrap gap-3 mt-5';
-          if (certificate.verify_url && !certificate.revoked) { const view = document.createElement('a'); view.href = certificate.verify_url; view.target = '_blank'; view.rel = 'noopener noreferrer'; view.className = 'px-4 py-2 rounded-full bg-gradient-to-r from-primary to-secondary text-white text-sm font-semibold'; view.textContent = 'View Certificate'; actions.appendChild(view); }
-          ['pdf', 'png', 'svg'].forEach(format => { const download = document.createElement('button'); download.type = 'button'; download.className = 'px-4 py-2 rounded-full border border-slate-200 dark:border-white/10 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:border-primary'; download.textContent = `Download ${format.toUpperCase()}`; download.addEventListener('click', () => downloadStudentFile(`/api/students/me/certificates/${certificate.id}/download?format=${format}`, `ZSA-Certificate-${certificate.credential_id || certificate.id}.${format}`)); actions.appendChild(download); });
-          if (certificate.verify_url && !certificate.revoked) { const share = document.createElement('button'); share.type = 'button'; share.className = 'px-4 py-2 rounded-full border border-slate-200 dark:border-white/10 text-sm font-semibold text-primary'; share.textContent = 'Share link'; share.addEventListener('click', async () => { const url = new URL(certificate.verify_url, location.origin).href; try { await navigator.clipboard.writeText(url); share.textContent = 'Link copied'; } catch (_) { window.prompt('Copy this certificate link', url); } }); actions.appendChild(share); }
-          card.append(heading, issueDate, actions); panel.appendChild(card);
-        });
-      } else if (tab === 'aid') {
-        const requests = studentDashboardData.financial_aid || [];
-        if (!requests.length) { panel.appendChild(dashboardEmpty('Your financial aid and fee waiver applications will appear here.')); return; }
-        requests.forEach(request => {
-          const card = dashboardCard();
-          const heading = document.createElement('h3'); heading.className = 'text-lg font-bold text-slate-900 dark:text-white'; heading.textContent = request.course_title;
-          const status = document.createElement('p'); status.className = 'mt-3 inline-flex px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase'; status.textContent = request.status;
-          const amount = document.createElement('p'); amount.className = 'text-sm mt-3'; amount.textContent = `Requested discount: ${(request.requested_amount_cents / 100).toFixed(2)}`;
-          const note = document.createElement('p'); note.className = 'text-sm text-slate-500 dark:text-slate-400 mt-2'; note.textContent = request.review_note ? `Review note: ${request.review_note}` : 'No review note yet.';
-          card.append(heading, status, amount, note); panel.appendChild(card);
-        });
-      } else if (tab === 'profile') {
-        const profile = studentDashboardData.profile || {};
-        const card = dashboardCard(); card.classList.add('lg:col-span-2');
-        const form = document.createElement('form'); form.className = 'space-y-4';
-        const title = document.createElement('h3'); title.className = 'text-xl font-bold text-slate-900 dark:text-white'; title.textContent = 'Learner profile';
-        const fields = [
-          ['program_interest', 'Program interest', profile.program_interest || '', 'text'],
-          ['timezone', 'Timezone', profile.timezone || '', 'text']
-        ];
-        form.appendChild(title);
-        fields.forEach(([name, label, value, type]) => { const wrap = document.createElement('div'); const caption = document.createElement('label'); caption.className = 'block text-sm mb-1'; caption.textContent = label; const input = document.createElement('input'); input.name = name; input.type = type; input.value = value; input.className = 'w-full rounded-xl px-4 py-3 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10'; wrap.append(caption, input); form.appendChild(wrap); });
-        const bioWrap = document.createElement('div'); const bioLabel = document.createElement('label'); bioLabel.className = 'block text-sm mb-1'; bioLabel.textContent = 'About you'; const bio = document.createElement('textarea'); bio.name = 'bio'; bio.rows = 4; bio.maxLength = 2000; bio.value = profile.bio || ''; bio.className = 'w-full rounded-xl px-4 py-3 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10'; bioWrap.append(bioLabel, bio); form.appendChild(bioWrap);
-        const save = document.createElement('button'); save.type = 'submit'; save.className = 'px-5 py-2.5 rounded-full bg-gradient-to-r from-primary to-secondary text-white font-bold'; save.textContent = 'Save profile'; form.appendChild(save);
-        form.addEventListener('submit', async event => { event.preventDefault(); const values = Object.fromEntries(new FormData(form).entries()); const response = await fetch('/api/students/me/profile', { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sessionStorage.getItem('zsa-student-token')}` }, body: JSON.stringify(values) }); if (response.ok) { studentDashboardData.profile = await response.json(); save.textContent = 'Saved'; } });
-        const logout = document.createElement('button'); logout.type = 'button'; logout.className = 'block mt-6 text-red-500 font-semibold hover:underline'; logout.textContent = 'Log out of this device'; logout.addEventListener('click', () => { sessionStorage.removeItem('zsa-student-token'); sessionStorage.removeItem('zsa-student-name'); sessionStorage.removeItem('zsa-student-email'); updateStudentNavigation(); closeStudentDashboard(); });
-        card.append(form, logout); panel.appendChild(card);
-      }
-    }
-
-    async function downloadStudentFile(path, filename) {
-      const response = await fetch(path, { headers: { 'Authorization': `Bearer ${sessionStorage.getItem('zsa-student-token')}` } });
-      if (!response.ok) { document.getElementById('dashboardError').textContent = 'The requested download is unavailable.'; document.getElementById('dashboardError').classList.remove('hidden'); return; }
-      const blobUrl = URL.createObjectURL(await response.blob());
-      const link = document.createElement('a'); link.href = blobUrl; link.download = filename; link.click(); window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-    }
-
-    async function openStudentDashboard() {
-      const modal = document.getElementById('studentDashboard');
-      modal.classList.remove('hidden');
-      document.body.classList.add('overflow-hidden');
-      activeDashboardTab = 'courses';
-      await loadStudentDashboard();
-    }
-    function closeStudentDashboard() {
-      document.getElementById('studentDashboard').classList.add('hidden');
-      document.body.classList.remove('overflow-hidden');
-    }
-    window.openStudentDashboard = openStudentDashboard;
-    window.closeStudentDashboard = closeStudentDashboard;
-    document.querySelectorAll('[data-dashboard-tab]').forEach(button => button.addEventListener('click', () => renderStudentDashboardTab(button.dataset.dashboardTab)));
-    updateStudentNavigation();
+    // Auth, email OTP verification, profile, and certificates dashboard are handled by /js/zsa-auth.js.
 
     // FAQ controls are native buttons for keyboard activation; animate the associated answer region.
     document.querySelectorAll('#faq [aria-controls]').forEach(button => {
@@ -2199,6 +1998,8 @@
       keepalive: true
     }).catch(() => {}).finally(refreshLiveStats);
   </script>
+  <script src="/js/supabase-config.js"></script>
+  <script src="/js/zsa-auth.js"></script>
 </body>
 
 </html>

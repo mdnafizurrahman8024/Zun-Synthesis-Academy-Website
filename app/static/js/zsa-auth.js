@@ -1,0 +1,804 @@
+(function (global) {
+  'use strict';
+
+  var AUTH_STORAGE_KEY = 'zsa-supabase-auth';
+  var RESEND_COOLDOWN_SEC = 60;
+  var authClient = null;
+  var loadingPromise = null;
+  var resendTimer = null;
+  var resendRemaining = 0;
+  var pendingVerifyEmail = '';
+  var currentSession = null;
+  var currentProfile = null;
+  var currentMode = 'signup'; // 'signup' | 'login' | 'verify' | 'forgot'
+  var activeTab = 'profile'; // 'profile' | 'certificates'
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function digitsOnly(value) {
+    return String(value || '').replace(/\D+/g, '');
+  }
+
+  function escapeLike(value) {
+    return String(value || '').replace(/[\\%_]/g, '\\$&');
+  }
+
+  function initialsFrom(name, email) {
+    var base = String(name || email || 'ZS').trim();
+    var parts = base.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return base.slice(0, 2).toUpperCase();
+  }
+
+  function shortDisplayName(name, email) {
+    var clean = String(name || '').trim();
+    if (clean) return clean.split(/\s+/)[0];
+    return String(email || 'Account').split('@')[0];
+  }
+
+  function evaluatePasswordStrength(pw) {
+    var s = String(pw || '');
+    var score = 0;
+    if (s.length >= 8) score += 1;
+    if (s.length >= 12) score += 1;
+    if (/[A-Z]/.test(s) && /[a-z]/.test(s)) score += 1;
+    if (/\d/.test(s)) score += 1;
+    if (/[^A-Za-z0-9]/.test(s)) score += 1;
+
+    if (!s) return { label: '', pct: 0, color: 'bg-slate-300' };
+    if (score <= 1) return { label: 'Weak', pct: 25, color: 'bg-red-500' };
+    if (score === 2) return { label: 'Fair', pct: 50, color: 'bg-amber-500' };
+    if (score === 3 || score === 4) return { label: 'Good', pct: 75, color: 'bg-sky-500' };
+    return { label: 'Strong', pct: 100, color: 'bg-emerald-500' };
+  }
+
+  function loadSupabaseLibrary() {
+    if (global.supabase && typeof global.supabase.createClient === 'function') {
+      return Promise.resolve(global.supabase);
+    }
+    if (loadingPromise) return loadingPromise;
+    var config = global.ZSA_SUPABASE_CONFIG;
+    if (!config) return Promise.reject(new Error('Supabase config is not loaded.'));
+    loadingPromise = new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = config.supabaseJsCdn;
+      script.async = true;
+      script.onload = function () {
+        if (global.supabase && typeof global.supabase.createClient === 'function') {
+          resolve(global.supabase);
+        } else {
+          reject(new Error('Supabase library failed to initialize.'));
+        }
+      };
+      script.onerror = function () {
+        reject(new Error('Could not load Supabase Auth library. Check your connection.'));
+      };
+      document.head.appendChild(script);
+    });
+    return loadingPromise;
+  }
+
+  async function getAuthClient() {
+    if (authClient) return authClient;
+    var config = global.ZSA_SUPABASE_CONFIG;
+    if (!config) throw new Error('Supabase configuration is missing.');
+    var lib = await loadSupabaseLibrary();
+    authClient = lib.createClient(config.url, config.publishableKey, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        storageKey: AUTH_STORAGE_KEY,
+      },
+    });
+    return authClient;
+  }
+
+  function friendlyError(err) {
+    var msg = (err && err.message) || String(err || 'Something went wrong.');
+    if (/invalid login credentials/i.test(msg)) return 'Incorrect email or password. Please try again.';
+    if (/email not confirmed/i.test(msg)) return 'Please verify your email with the 6-digit code we sent you.';
+    if (/user already registered/i.test(msg)) return 'An account with this email already exists. Try logging in.';
+    if (/token has expired|invalid.*otp|invalid.*token/i.test(msg)) return 'That verification code is invalid or expired. Request a new code.';
+    if (/rate limit|too many requests|for security purposes/i.test(msg)) return 'Too many attempts. Please wait a moment and try again.';
+    if (/relation "public\.profiles" does not exist/i.test(msg)) return 'Profile storage is not initialized yet. Run supabase/profiles_schema.sql in Supabase SQL Editor.';
+    return msg;
+  }
+
+  function setAuthMessage(text, isError) {
+    var el = $('studentAuthMessage');
+    if (!el) return;
+    if (!text) {
+      el.classList.add('hidden');
+      el.textContent = '';
+      return;
+    }
+    el.textContent = text;
+    el.className = 'text-sm rounded-lg px-3 py-2 ' + (isError
+      ? 'bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300 border border-red-200 dark:border-red-500/20'
+      : 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/20');
+  }
+
+  function startResendCooldown() {
+    var btn = $('otpResendBtn');
+    if (!btn) return;
+    clearInterval(resendTimer);
+    resendRemaining = RESEND_COOLDOWN_SEC;
+    btn.disabled = true;
+    btn.textContent = 'Resend code (' + resendRemaining + 's)';
+    resendTimer = setInterval(function () {
+      resendRemaining -= 1;
+      if (resendRemaining <= 0) {
+        clearInterval(resendTimer);
+        btn.disabled = false;
+        btn.textContent = 'Resend Verification Code';
+      } else {
+        btn.textContent = 'Resend code (' + resendRemaining + 's)';
+      }
+    }, 1000);
+  }
+
+  function setAuthMode(mode, messageText, messageIsError) {
+    currentMode = mode;
+    var isSignup = mode === 'signup';
+    var isLogin = mode === 'login';
+    var isVerify = mode === 'verify';
+    var isForgot = mode === 'forgot';
+
+    var title = $('joinModalTitle');
+    var subtitle = $('joinModalSubtitle');
+    var authForm = $('studentAuthForm');
+    var verifyForm = $('otpVerifyForm');
+    var nameField = $('studentNameField');
+    var nameInput = $('studentFullName');
+    var passwordField = $('studentPasswordField');
+    var passwordInput = $('studentPassword');
+    var strengthWrap = $('passwordStrengthWrap');
+    var forgotLinkWrap = $('forgotPasswordLinkWrap');
+    var submitBtn = $('studentAuthSubmit');
+    var promptText = $('studentAuthPrompt');
+    var toggleBtn = $('studentAuthModeToggle');
+    var verifyEmailLabel = $('otpEmailLabel');
+
+    if (authForm) authForm.classList.toggle('hidden', isVerify);
+    if (verifyForm) verifyForm.classList.toggle('hidden', !isVerify);
+    if (nameField) nameField.classList.toggle('hidden', !isSignup);
+    if (nameInput) nameInput.required = isSignup;
+    if (passwordField) passwordField.classList.toggle('hidden', isForgot);
+    if (passwordInput) {
+      passwordInput.required = !isForgot;
+      passwordInput.minLength = isSignup ? 8 : 1;
+      passwordInput.autocomplete = isSignup ? 'new-password' : 'current-password';
+    }
+    if (strengthWrap) strengthWrap.classList.toggle('hidden', !isSignup);
+    if (forgotLinkWrap) forgotLinkWrap.classList.toggle('hidden', !isLogin);
+
+    if (isSignup) {
+      if (title) title.textContent = 'Create an Account';
+      if (subtitle) subtitle.textContent = 'Join Zun Synthesis Academy to manage your profile and certificates.';
+      if (submitBtn) submitBtn.textContent = 'Create Account';
+      if (promptText) promptText.textContent = 'Already have an account?';
+      if (toggleBtn) toggleBtn.textContent = 'Log in';
+    } else if (isLogin) {
+      if (title) title.textContent = 'Welcome Back';
+      if (subtitle) subtitle.textContent = 'Log in to access your ZSA profile and verified certificates.';
+      if (submitBtn) submitBtn.textContent = 'Log In';
+      if (promptText) promptText.textContent = 'New to the academy?';
+      if (toggleBtn) toggleBtn.textContent = 'Create an account';
+    } else if (isVerify) {
+      if (title) title.textContent = 'Verify Your Email';
+      if (subtitle) subtitle.textContent = 'Enter the 6-digit verification code sent to your email.';
+      if (verifyEmailLabel) verifyEmailLabel.textContent = pendingVerifyEmail || 'your email';
+      if (promptText) promptText.textContent = 'Wrong email?';
+      if (toggleBtn) toggleBtn.textContent = 'Back to sign up';
+    } else if (isForgot) {
+      if (title) title.textContent = 'Reset Password';
+      if (subtitle) subtitle.textContent = 'Enter your account email and we will send you a reset link.';
+      if (submitBtn) submitBtn.textContent = 'Send Reset Link';
+      if (promptText) promptText.textContent = 'Remembered your password?';
+      if (toggleBtn) toggleBtn.textContent = 'Log in';
+    }
+
+    setAuthMessage(messageText || '', Boolean(messageIsError));
+  }
+
+  function closeJoinModal() {
+    var modal = $('joinModal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+
+  function openJoinModal(mode) {
+    var modal = $('joinModal');
+    if (!modal) return;
+    setAuthMode(mode || 'login');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+
+  global.toggleJoinModal = function () {
+    var modal = $('joinModal');
+    if (!modal) return;
+    if (modal.classList.contains('hidden')) {
+      openJoinModal('signup');
+    } else {
+      closeJoinModal();
+    }
+  };
+
+  function toggleProfileMenu(forceOpen) {
+    var menu = $('navProfileMenu');
+    var trigger = $('studentDashboardNav');
+    if (!menu) return;
+    var nextOpen = typeof forceOpen === 'boolean' ? forceOpen : menu.hidden;
+    menu.hidden = !nextOpen;
+    if (trigger) trigger.setAttribute('aria-expanded', String(nextOpen));
+  }
+
+  function updateNavbar() {
+    var signedIn = Boolean(currentSession && currentSession.user);
+    var user = signedIn ? currentSession.user : null;
+    var fullName = (currentProfile && currentProfile.full_name) || (user && user.user_metadata && user.user_metadata.full_name) || '';
+    var email = (user && user.email) || '';
+    var initials = initialsFrom(fullName, email);
+    var firstName = shortDisplayName(fullName, email);
+
+    var joinBtn = $('joinNavButton');
+    var dashBtn = $('studentDashboardNav');
+    var avatar = $('studentAvatar');
+    var navLabel = $('studentNavLabel');
+    var menuEmail = $('navProfileEmail');
+    var mobileJoinBtn = $('mobileJoinNavButton');
+    var mobileDashBtn = $('mobileStudentDashboardNav');
+    var mobileCertBtn = $('mobileMyCertsNav');
+    var mobileLogoutBtn = $('mobileLogoutNav');
+
+    if (joinBtn) joinBtn.classList.toggle('hidden', signedIn);
+    if (dashBtn) {
+      dashBtn.classList.toggle('hidden', !signedIn);
+      dashBtn.classList.toggle('flex', signedIn);
+    }
+    if (avatar) avatar.textContent = initials;
+    if (navLabel) navLabel.textContent = firstName;
+    if (menuEmail) menuEmail.textContent = email;
+
+    if (mobileJoinBtn) mobileJoinBtn.classList.toggle('hidden', signedIn);
+    if (mobileDashBtn) {
+      mobileDashBtn.classList.toggle('hidden', !signedIn);
+      mobileDashBtn.classList.toggle('flex', signedIn);
+      var mobileSpan = mobileDashBtn.querySelector('span');
+      if (mobileSpan) mobileSpan.textContent = signedIn ? firstName + ' — Dashboard' : 'My Dashboard';
+    }
+    if (mobileCertBtn) mobileCertBtn.classList.toggle('hidden', !signedIn);
+    if (mobileLogoutBtn) mobileLogoutBtn.classList.toggle('hidden', !signedIn);
+
+    if (!signedIn) toggleProfileMenu(false);
+
+    var dashAvatar = $('dashboardAvatar');
+    var dashWelcome = $('dashboardWelcome');
+    var dashEmail = $('dashboardEmail');
+    if (dashAvatar) dashAvatar.textContent = initials;
+    if (dashWelcome) dashWelcome.textContent = signedIn ? 'Welcome back, ' + firstName : 'Learner Dashboard';
+    if (dashEmail) dashEmail.textContent = email;
+  }
+
+  async function fetchProfile() {
+    if (!currentSession || !currentSession.user) return null;
+    var client = await getAuthClient();
+    var user = currentSession.user;
+    var res = await client
+      .from('profiles')
+      .select('id, full_name, email, phone, institution, role, avatar_url, updated_at')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (res.error) throw res.error;
+    currentProfile = res.data || {
+      id: user.id,
+      full_name: (user.user_metadata && user.user_metadata.full_name) || '',
+      email: user.email || '',
+      phone: '',
+      institution: '',
+      role: 'student',
+      avatar_url: '',
+    };
+    return currentProfile;
+  }
+
+  async function fetchMyCertificates() {
+    if (!currentSession || !currentSession.user) return [];
+    var client = await getAuthClient();
+    var config = global.ZSA_SUPABASE_CONFIG;
+    var table = (config && config.certificatesTable) || 'certificates';
+    var email = String(currentSession.user.email || '').trim();
+    var phone = String((currentProfile && currentProfile.phone) || '').trim();
+    var byCode = {};
+
+    if (email) {
+      var emailRes = await client
+        .from(table)
+        .select('verify_code, student_name, course_title, issue_date, certificate_type, status')
+        .ilike('student_email', escapeLike(email))
+        .order('issue_date', { ascending: false });
+      if (emailRes.error) throw emailRes.error;
+      (emailRes.data || []).forEach(function (row) {
+        byCode[row.verify_code] = row;
+      });
+    }
+
+    var phoneDigits = digitsOnly(phone);
+    if (phoneDigits.length >= 6) {
+      var phoneRes = await client
+        .from(table)
+        .select('verify_code, student_name, student_phone, course_title, issue_date, certificate_type, status')
+        .not('student_phone', 'is', null)
+        .ilike('student_phone', '%' + escapeLike(phoneDigits.slice(-4)) + '%')
+        .order('issue_date', { ascending: false })
+        .limit(50);
+      if (!phoneRes.error && phoneRes.data) {
+        phoneRes.data.forEach(function (row) {
+          var rd = digitsOnly(row.student_phone);
+          if (rd && (rd.indexOf(phoneDigits) !== -1 || phoneDigits.indexOf(rd) !== -1)) {
+            var copy = Object.assign({}, row);
+            delete copy.student_phone;
+            byCode[copy.verify_code] = copy;
+          }
+        });
+      }
+    }
+
+    return Object.keys(byCode)
+      .map(function (k) { return byCode[k]; })
+      .sort(function (a, b) {
+        return String(b.issue_date || '').localeCompare(String(a.issue_date || ''));
+      });
+  }
+
+  function formatDateShort(value) {
+    if (!value) return '';
+    var d = new Date(String(value).length <= 10 ? value + 'T00:00:00' : value);
+    if (isNaN(d.getTime())) return String(value);
+    var months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+  }
+
+  function setDashboardError(text) {
+    var el = $('dashboardError');
+    if (!el) return;
+    if (!text) {
+      el.classList.add('hidden');
+      el.textContent = '';
+    } else {
+      el.textContent = text;
+      el.classList.remove('hidden');
+    }
+  }
+
+  function renderProfileTab(panel) {
+    var profile = currentProfile || {};
+    var card = document.createElement('div');
+    card.className = 'lg:col-span-2 bg-white/85 dark:bg-slate-800/80 backdrop-blur-xl rounded-3xl border border-slate-200 dark:border-white/10 p-6 sm:p-8 shadow-sm';
+
+    card.innerHTML =
+      '<div class="flex flex-wrap items-start justify-between gap-4 mb-6">' +
+      '<div>' +
+      '<h3 class="text-xl font-heading font-bold text-slate-900 dark:text-white">My Profile</h3>' +
+      '<p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Keep your details updated so certificates issued to your email or phone appear automatically.</p>' +
+      '</div>' +
+      '<span class="inline-flex items-center px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold uppercase tracking-wide">' +
+      (profile.role || 'student') +
+      '</span>' +
+      '</div>' +
+      '<form id="zsaProfileForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">' +
+      '<div>' +
+      '<label for="profileFullName" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Full Name</label>' +
+      '<input id="profileFullName" name="full_name" type="text" required minlength="2" maxlength="120" class="w-full rounded-xl px-4 py-2.5 bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/40">' +
+      '</div>' +
+      '<div>' +
+      '<label for="profileEmail" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Verified Email</label>' +
+      '<input id="profileEmail" type="email" disabled class="w-full rounded-xl px-4 py-2.5 bg-slate-100 dark:bg-dark-900/30 border border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 cursor-not-allowed">' +
+      '</div>' +
+      '<div>' +
+      '<label for="profilePhone" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Phone Number</label>' +
+      '<input id="profilePhone" name="phone" type="tel" maxlength="40" placeholder="e.g. +880 1849-288024" class="w-full rounded-xl px-4 py-2.5 bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/40">' +
+      '</div>' +
+      '<div>' +
+      '<label for="profileInstitution" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Institution / Organization</label>' +
+      '<input id="profileInstitution" name="institution" type="text" maxlength="160" placeholder="e.g. University of Rajshahi" class="w-full rounded-xl px-4 py-2.5 bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/40">' +
+      '</div>' +
+      '<div class="md:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-2">' +
+      '<div class="flex items-center gap-3">' +
+      '<button id="profileSaveBtn" type="submit" class="px-6 py-2.5 rounded-full bg-gradient-to-r from-primary to-secondary text-white text-sm font-semibold shadow-sm hover:opacity-95 transition-opacity">Save Changes</button>' +
+      '<span id="profileSaveStatus" class="hidden text-sm font-medium" role="status"></span>' +
+      '</div>' +
+      '<button id="dashboardLogoutBtn" type="button" class="text-sm font-semibold text-red-600 dark:text-red-400 hover:underline">Log Out</button>' +
+      '</div>' +
+      '</form>';
+
+    panel.appendChild(card);
+    $('profileFullName').value = profile.full_name || '';
+    $('profileEmail').value = (currentSession && currentSession.user && currentSession.user.email) || profile.email || '';
+    $('profilePhone').value = profile.phone || '';
+    $('profileInstitution').value = profile.institution || '';
+
+    $('dashboardLogoutBtn').addEventListener('click', handleSignOut);
+    $('zsaProfileForm').addEventListener('submit', async function (event) {
+      event.preventDefault();
+      var saveBtn = $('profileSaveBtn');
+      var status = $('profileSaveStatus');
+      var updates = {
+        full_name: $('profileFullName').value.trim(),
+        phone: $('profilePhone').value.trim(),
+        institution: $('profileInstitution').value.trim(),
+      };
+      if (updates.full_name.length < 2) {
+        status.textContent = 'Full name must be at least 2 characters.';
+        status.className = 'text-sm font-medium text-red-600 dark:text-red-400';
+        return;
+      }
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving…';
+      status.classList.add('hidden');
+      try {
+        var client = await getAuthClient();
+        var res = await client
+          .from('profiles')
+          .update(updates)
+          .eq('id', currentSession.user.id)
+          .select('id, full_name, email, phone, institution, role, avatar_url, updated_at')
+          .single();
+        if (res.error) throw res.error;
+        currentProfile = res.data;
+        updateNavbar();
+        status.textContent = 'Profile saved.';
+        status.className = 'text-sm font-medium text-emerald-600 dark:text-emerald-400';
+      } catch (err) {
+        status.textContent = friendlyError(err);
+        status.className = 'text-sm font-medium text-red-600 dark:text-red-400';
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save Changes';
+      }
+    });
+  }
+
+  async function renderCertificatesTab(panel) {
+    panel.innerHTML = '<div class="lg:col-span-2 bg-white/80 dark:bg-slate-800/70 rounded-3xl border border-slate-200 dark:border-white/10 p-8 text-center text-slate-500">Loading your certificates…</div>';
+    try {
+      var certs = await fetchMyCertificates();
+      panel.innerHTML = '';
+      if (!certs.length) {
+        panel.innerHTML =
+          '<div class="lg:col-span-2 bg-white/80 dark:bg-slate-800/70 backdrop-blur-xl rounded-3xl border border-dashed border-slate-300 dark:border-white/15 p-8 text-center">' +
+          '<p class="text-slate-700 dark:text-slate-200 font-semibold">No certificates linked to your account yet.</p>' +
+          '<p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Certificates issued to your verified email or phone number will appear here automatically.</p>' +
+          '<a href="/verify.html" class="inline-flex mt-4 px-5 py-2.5 rounded-full border border-slate-300 dark:border-white/15 text-sm font-semibold hover:border-primary transition-colors">Search Certificate Registry</a>' +
+          '</div>';
+        return;
+      }
+
+      certs.forEach(function (cert) {
+        var card = document.createElement('article');
+        card.className = 'bg-white/85 dark:bg-slate-800/80 backdrop-blur-xl rounded-3xl border border-slate-200 dark:border-white/10 p-6 shadow-sm flex flex-col justify-between gap-5';
+        var verifyUrl = '/verify.html?id=' + encodeURIComponent(cert.verify_code);
+
+        card.innerHTML =
+          '<div>' +
+          '<div class="flex items-center justify-between gap-2 mb-3">' +
+          '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300 text-xs font-semibold uppercase tracking-wide">Verified</span>' +
+          '<span class="text-xs font-mono text-slate-500 dark:text-slate-400"></span>' +
+          '</div>' +
+          '<h3 class="text-lg font-bold text-slate-900 dark:text-white leading-snug"></h3>' +
+          '<p class="text-sm text-slate-500 dark:text-slate-400 mt-1"></p>' +
+          '</div>' +
+          '<div class="flex flex-wrap gap-2.5">' +
+          '<a href="' + verifyUrl + '" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-full bg-gradient-to-r from-primary to-secondary text-white text-sm font-semibold hover:opacity-95 transition-opacity">View Certificate</a>' +
+          '<a href="' + verifyUrl + '" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-full border border-slate-300 dark:border-white/15 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:border-primary transition-colors">Download PDF / PNG</a>' +
+          '</div>';
+
+        card.querySelector('.font-mono').textContent = cert.verify_code;
+        card.querySelector('h3').textContent = cert.course_title;
+        card.querySelector('p').textContent = 'Issued ' + formatDateShort(cert.issue_date);
+        panel.appendChild(card);
+      });
+    } catch (err) {
+      panel.innerHTML = '';
+      setDashboardError(friendlyError(err));
+    }
+  }
+
+  function renderDashboardTab(tab) {
+    activeTab = tab || activeTab;
+    document.querySelectorAll('[data-dashboard-tab]').forEach(function (button) {
+      var isActive = button.dataset.dashboardTab === activeTab;
+      button.className = isActive
+        ? 'dashboard-tab px-5 py-2.5 rounded-full bg-primary text-white font-semibold whitespace-nowrap text-sm'
+        : 'dashboard-tab px-5 py-2.5 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/10 font-semibold whitespace-nowrap text-sm';
+    });
+    var panel = $('studentDashboardPanel');
+    if (!panel) return;
+    setDashboardError('');
+    panel.innerHTML = '';
+    if (activeTab === 'certificates') {
+      renderCertificatesTab(panel);
+    } else {
+      renderProfileTab(panel);
+    }
+  }
+
+  global.openStudentDashboard = async function (tab) {
+    toggleProfileMenu(false);
+    if (!currentSession || !currentSession.user) {
+      openJoinModal('login');
+      setAuthMessage('Please log in to access your dashboard.', true);
+      return;
+    }
+    var modal = $('studentDashboard');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    document.body.classList.add('overflow-hidden');
+    setDashboardError('');
+    try {
+      await fetchProfile();
+    } catch (err) {
+      setDashboardError(friendlyError(err));
+    }
+    updateNavbar();
+    renderDashboardTab(tab || 'profile');
+  };
+
+  global.closeStudentDashboard = function () {
+    var modal = $('studentDashboard');
+    if (modal) modal.classList.add('hidden');
+    document.body.classList.remove('overflow-hidden');
+  };
+
+  async function handleSignOut() {
+    try {
+      var client = await getAuthClient();
+      await client.auth.signOut();
+    } catch (_) {}
+    currentSession = null;
+    currentProfile = null;
+    toggleProfileMenu(false);
+    global.closeStudentDashboard();
+    updateNavbar();
+  }
+
+  function wireEvents() {
+    var toggleBtn = $('studentAuthModeToggle');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', function () {
+        if (currentMode === 'signup') setAuthMode('login');
+        else if (currentMode === 'login') setAuthMode('signup');
+        else if (currentMode === 'verify') setAuthMode('signup');
+        else setAuthMode('login');
+      });
+    }
+
+    var forgotBtn = $('forgotPasswordBtn');
+    if (forgotBtn) {
+      forgotBtn.addEventListener('click', function () {
+        setAuthMode('forgot');
+      });
+    }
+
+    var pwInput = $('studentPassword');
+    if (pwInput) {
+      pwInput.addEventListener('input', function () {
+        var bar = $('passwordStrengthBar');
+        var label = $('passwordStrengthLabel');
+        if (!bar || !label) return;
+        var res = evaluatePasswordStrength(pwInput.value);
+        bar.style.width = res.pct + '%';
+        bar.className = 'h-full rounded-full transition-all duration-200 ' + res.color;
+        label.textContent = res.label ? 'Strength: ' + res.label : '';
+      });
+    }
+
+    var authForm = $('studentAuthForm');
+    if (authForm) {
+      authForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        var submitBtn = $('studentAuthSubmit');
+        var email = $('studentEmail').value.trim();
+        var password = $('studentPassword').value;
+        var fullName = $('studentFullName').value.trim();
+
+        setAuthMessage('');
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          setAuthMessage('Please enter a valid email address.', true);
+          return;
+        }
+        if (currentMode === 'signup' && fullName.length < 2) {
+          setAuthMessage('Please enter your full name.', true);
+          return;
+        }
+        if (currentMode === 'signup' && password.length < 8) {
+          setAuthMessage('Password must be at least 8 characters.', true);
+          return;
+        }
+
+        var origText = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Please wait…';
+
+        try {
+          var client = await getAuthClient();
+          if (currentMode === 'signup') {
+            var signUpRes = await client.auth.signUp({
+              email: email,
+              password: password,
+              options: { data: { full_name: fullName } },
+            });
+            if (signUpRes.error) throw signUpRes.error;
+            pendingVerifyEmail = email;
+            if (signUpRes.data && signUpRes.data.session) {
+              currentSession = signUpRes.data.session;
+              await fetchProfile().catch(function () {});
+              updateNavbar();
+              closeJoinModal();
+              global.openStudentDashboard('profile');
+              return;
+            }
+            setAuthMode('verify', 'We sent a 6-digit verification code to ' + email + '.', false);
+            startResendCooldown();
+          } else if (currentMode === 'login') {
+            var signInRes = await client.auth.signInWithPassword({ email: email, password: password });
+            if (signInRes.error) {
+              if (/email not confirmed/i.test(signInRes.error.message || '')) {
+                pendingVerifyEmail = email;
+                setAuthMode('verify', 'Your email is not verified yet. Enter the 6-digit code or resend it.', true);
+                return;
+              }
+              throw signInRes.error;
+            }
+            currentSession = signInRes.data.session;
+            await fetchProfile().catch(function () {});
+            updateNavbar();
+            closeJoinModal();
+            global.openStudentDashboard('profile');
+          } else if (currentMode === 'forgot') {
+            var resetRes = await client.auth.resetPasswordForEmail(email, {
+              redirectTo: window.location.origin + '/#home',
+            });
+            if (resetRes.error) throw resetRes.error;
+            setAuthMessage('Password reset instructions sent to ' + email + '.', false);
+          }
+        } catch (err) {
+          setAuthMessage(friendlyError(err), true);
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = origText;
+        }
+      });
+    }
+
+    var otpForm = $('otpVerifyForm');
+    if (otpForm) {
+      otpForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        var code = digitsOnly($('otpCodeInput').value).slice(0, 6);
+        var btn = $('otpVerifySubmit');
+        if (code.length !== 6) {
+          setAuthMessage('Please enter the 6-digit verification code.', true);
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Verifying…';
+        setAuthMessage('');
+        try {
+          var client = await getAuthClient();
+          var res = await client.auth.verifyOtp({
+            email: pendingVerifyEmail,
+            token: code,
+            type: 'signup',
+          });
+          if (res.error) throw res.error;
+          currentSession = res.data.session;
+          await fetchProfile().catch(function () {});
+          updateNavbar();
+          closeJoinModal();
+          global.openStudentDashboard('profile');
+        } catch (err) {
+          setAuthMessage(friendlyError(err), true);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Verify & Continue';
+        }
+      });
+    }
+
+    var resendBtn = $('otpResendBtn');
+    if (resendBtn) {
+      resendBtn.addEventListener('click', async function () {
+        if (!pendingVerifyEmail || resendRemaining > 0) return;
+        try {
+          var client = await getAuthClient();
+          var res = await client.auth.resend({ type: 'signup', email: pendingVerifyEmail });
+          if (res.error) throw res.error;
+          setAuthMessage('A new 6-digit code has been sent to ' + pendingVerifyEmail + '.', false);
+          startResendCooldown();
+        } catch (err) {
+          setAuthMessage(friendlyError(err), true);
+        }
+      });
+    }
+
+    var dashTrigger = $('studentDashboardNav');
+    if (dashTrigger) {
+      dashTrigger.addEventListener('click', function (e) {
+        e.stopPropagation();
+        toggleProfileMenu();
+      });
+    }
+    var menuDashboard = $('navMenuDashboard');
+    if (menuDashboard) menuDashboard.addEventListener('click', function () { global.openStudentDashboard('profile'); });
+    var menuCerts = $('navMenuCertificates');
+    if (menuCerts) menuCerts.addEventListener('click', function () { global.openStudentDashboard('certificates'); });
+    var menuLogout = $('navMenuLogout');
+    if (menuLogout) menuLogout.addEventListener('click', handleSignOut);
+
+    var mobileCerts = $('mobileMyCertsNav');
+    if (mobileCerts) mobileCerts.addEventListener('click', function () { global.openStudentDashboard('certificates'); });
+    var mobileLogout = $('mobileLogoutNav');
+    if (mobileLogout) mobileLogout.addEventListener('click', handleSignOut);
+
+    document.addEventListener('click', function (event) {
+      var wrap = $('navProfileWrap');
+      if (wrap && !wrap.contains(event.target)) toggleProfileMenu(false);
+    });
+
+    document.querySelectorAll('[data-dashboard-tab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        renderDashboardTab(btn.dataset.dashboardTab);
+      });
+    });
+  }
+
+  async function init() {
+    wireEvents();
+    updateNavbar();
+    try {
+      var client = await getAuthClient();
+      var sessionRes = await client.auth.getSession();
+      currentSession = sessionRes.data && sessionRes.data.session;
+      if (currentSession && currentSession.user) {
+        await fetchProfile().catch(function () {});
+      }
+      updateNavbar();
+
+      client.auth.onAuthStateChange(function (_event, session) {
+        currentSession = session;
+        if (session && session.user) {
+          fetchProfile().then(updateNavbar).catch(updateNavbar);
+        } else {
+          currentProfile = null;
+          updateNavbar();
+        }
+      });
+    } catch (err) {
+      console.warn('[ZSA auth init]', err);
+    }
+  }
+
+  global.ZSA = global.ZSA || {};
+  global.ZSA.auth = {
+    getClient: getAuthClient,
+    getSession: function () { return currentSession; },
+    getProfile: function () { return currentProfile; },
+    openDashboard: global.openStudentDashboard,
+    openAuthModal: openJoinModal,
+    signOut: handleSignOut,
+    evaluatePasswordStrength: evaluatePasswordStrength,
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

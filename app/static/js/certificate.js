@@ -99,7 +99,145 @@
       '<path d="M24 64 C72 60, 130 62, 200 56" fill="none" stroke="#c98a1c" stroke-width="2" stroke-linecap="round" opacity="0.9"/>' +
       '<circle cx="202" cy="62" r="2.4" fill="#0e7470"/>' +
       '</svg>',
+    extra:
+      '<svg class="cert-sign__svg" viewBox="0 0 220 74" role="img" aria-label="Signatory signature">' +
+      '<path d="M18 50 C28 18, 48 16, 46 42 C44 58, 60 48, 74 30 C84 18, 94 28, 86 48 C82 58, 102 44, 118 28 C130 16, 138 30, 128 48 C122 58, 146 44, 164 34 C178 26, 188 32, 198 42" ' +
+      'fill="none" stroke="#0b2545" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M28 62 C78 58, 132 60, 196 55" fill="none" stroke="#c98a1c" stroke-width="2" stroke-linecap="round" opacity="0.85"/>' +
+      '</svg>',
   };
+
+  /* ---------- Symmetrical DNA double-helix border frame (inline SVG) ---------- */
+  function helixPath(x0, y0, length, amp, periods, vertical, phase) {
+    var steps = periods * 16;
+    var pts = [];
+    for (var i = 0; i <= steps; i++) {
+      var t = i / steps;
+      var offset = Math.sin(t * periods * Math.PI * 2 + phase) * amp;
+      var x = vertical ? x0 + offset : x0 + t * length;
+      var y = vertical ? y0 + t * length : y0 + offset;
+      pts.push((i === 0 ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(1));
+    }
+    return pts.join(' ');
+  }
+
+  function helixRungs(x0, y0, length, amp, periods, vertical) {
+    var count = periods * 6;
+    var out = '';
+    for (var i = 1; i < count; i++) {
+      var t = i / count;
+      var o = Math.sin(t * periods * Math.PI * 2) * amp;
+      if (Math.abs(o) < 2.2) continue;
+      if (vertical) {
+        var yy = (y0 + t * length).toFixed(1);
+        out +=
+          '<line x1="' + (x0 - o).toFixed(1) + '" y1="' + yy +
+          '" x2="' + (x0 + o).toFixed(1) + '" y2="' + yy + '"/>';
+      } else {
+        var xx = (x0 + t * length).toFixed(1);
+        out +=
+          '<line x1="' + xx + '" y1="' + (y0 - o).toFixed(1) +
+          '" x2="' + xx + '" y2="' + (y0 + o).toFixed(1) + '"/>';
+      }
+    }
+    return out;
+  }
+
+  function buildDnaFrameSvg() {
+    var W = 980;
+    var H = 693;
+    var navy = '#0B2545';
+    var teal = '#0E7470';
+    var gold = '#C98A1C';
+
+    var hLen = 178;
+    var vLen = 122;
+    var amp = 8.5;
+
+    var segments = [
+      // Top-left & top-right DNA motifs
+      { x: 108, y: 28, len: hLen, periods: 2, v: false },
+      { x: W - 108 - hLen, y: 28, len: hLen, periods: 2, v: false },
+      // Bottom-left & bottom-right DNA motifs
+      { x: 108, y: H - 28, len: hLen, periods: 2, v: false },
+      { x: W - 108 - hLen, y: H - 28, len: hLen, periods: 2, v: false },
+      // Left top & bottom DNA motifs
+      { x: 28, y: 102, len: vLen, periods: 2, v: true },
+      { x: 28, y: H - 102 - vLen, len: vLen, periods: 2, v: true },
+      // Right top & bottom DNA motifs
+      { x: W - 28, y: 102, len: vLen, periods: 2, v: true },
+      { x: W - 28, y: H - 102 - vLen, len: vLen, periods: 2, v: true },
+    ];
+
+    var dnaSvg = segments
+      .map(function (s) {
+        return (
+          '<g stroke="' + gold + '" stroke-width="1" stroke-opacity="0.85">' +
+          helixRungs(s.x, s.y, s.len, amp, s.periods, s.v) +
+          '</g>' +
+          '<path d="' + helixPath(s.x, s.y, s.len, amp, s.periods, s.v, 0) +
+          '" fill="none" stroke="' + navy + '" stroke-width="2" stroke-linecap="round"/>' +
+          '<path d="' + helixPath(s.x, s.y, s.len, amp, s.periods, s.v, Math.PI) +
+          '" fill="none" stroke="' + teal + '" stroke-width="2" stroke-linecap="round"/>'
+        );
+      })
+      .join('');
+
+    return (
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="none">' +
+      '<rect width="' + W + '" height="' + H + '" fill="#FCFBF6"/>' +
+      // Subtle geometric corner and edge linework
+      '<rect x="14" y="14" width="' + (W - 28) + '" height="' + (H - 28) + '" fill="none" stroke="' + navy + '" stroke-width="2.2"/>' +
+      '<rect x="42" y="42" width="' + (W - 84) + '" height="' + (H - 84) + '" fill="none" stroke="' + gold + '" stroke-width="1.2" stroke-opacity="0.88"/>' +
+      '<rect x="48" y="48" width="' + (W - 96) + '" height="' + (H - 96) + '" fill="none" stroke="' + teal + '" stroke-width="0.9" stroke-opacity="0.5"/>' +
+      // Clean center straight rails connecting the DNA motifs
+      '<line x1="286" y1="24" x2="472" y2="24" stroke="' + navy + '" stroke-width="1.6"/>' +
+      '<line x1="286" y1="32" x2="472" y2="32" stroke="' + teal + '" stroke-width="1.2"/>' +
+      '<line x1="508" y1="24" x2="694" y2="24" stroke="' + navy + '" stroke-width="1.6"/>' +
+      '<line x1="508" y1="32" x2="694" y2="32" stroke="' + teal + '" stroke-width="1.2"/>' +
+      '<line x1="286" y1="' + (H - 24) + '" x2="472" y2="' + (H - 24) + '" stroke="' + navy + '" stroke-width="1.6"/>' +
+      '<line x1="286" y1="' + (H - 32) + '" x2="472" y2="' + (H - 32) + '" stroke="' + teal + '" stroke-width="1.2"/>' +
+      '<line x1="508" y1="' + (H - 24) + '" x2="694" y2="' + (H - 24) + '" stroke="' + navy + '" stroke-width="1.6"/>' +
+      '<line x1="508" y1="' + (H - 32) + '" x2="694" y2="' + (H - 32) + '" stroke="' + teal + '" stroke-width="1.2"/>' +
+      // Left & right straight rails
+      '<line x1="24" y1="224" x2="24" y2="328" stroke="' + navy + '" stroke-width="1.6"/>' +
+      '<line x1="32" y1="224" x2="32" y2="328" stroke="' + teal + '" stroke-width="1.2"/>' +
+      '<line x1="24" y1="365" x2="24" y2="469" stroke="' + navy + '" stroke-width="1.6"/>' +
+      '<line x1="32" y1="365" x2="32" y2="469" stroke="' + teal + '" stroke-width="1.2"/>' +
+      '<line x1="' + (W - 24) + '" y1="224" x2="' + (W - 24) + '" y2="328" stroke="' + navy + '" stroke-width="1.6"/>' +
+      '<line x1="' + (W - 32) + '" y1="224" x2="' + (W - 32) + '" y2="328" stroke="' + teal + '" stroke-width="1.2"/>' +
+      '<line x1="' + (W - 24) + '" y1="365" x2="' + (W - 24) + '" y2="469" stroke="' + navy + '" stroke-width="1.6"/>' +
+      '<line x1="' + (W - 32) + '" y1="365" x2="' + (W - 32) + '" y2="469" stroke="' + teal + '" stroke-width="1.2"/>' +
+      // Gold accent mid-rails
+      '<line x1="296" y1="28" x2="466" y2="28" stroke="' + gold + '" stroke-width="1"/>' +
+      '<line x1="514" y1="28" x2="684" y2="28" stroke="' + gold + '" stroke-width="1"/>' +
+      '<line x1="296" y1="' + (H - 28) + '" x2="466" y2="' + (H - 28) + '" stroke="' + gold + '" stroke-width="1"/>' +
+      '<line x1="514" y1="' + (H - 28) + '" x2="684" y2="' + (H - 28) + '" stroke="' + gold + '" stroke-width="1"/>' +
+      // Corner diamonds & L-brackets
+      '<g fill="none" stroke="' + gold + '" stroke-width="1.8">' +
+      '<path d="M22 92 V22 H92"/>' +
+      '<path d="M' + (W - 92) + ' 22 H' + (W - 22) + ' V92"/>' +
+      '<path d="M22 ' + (H - 92) + ' V' + (H - 22) + ' H92"/>' +
+      '<path d="M' + (W - 92) + ' ' + (H - 22) + ' H' + (W - 22) + ' V' + (H - 92) + '"/>' +
+      '</g>' +
+      // Center diamond medallions on all 4 sides
+      '<g fill="#FCFBF6" stroke="' + navy + '" stroke-width="1.8">' +
+      '<polygon points="490,14 504,28 490,42 476,28"/>' +
+      '<polygon points="490,' + (H - 42) + ' 504,' + (H - 28) + ' 490,' + (H - 14) + ' 476,' + (H - 28) + '"/>' +
+      '<polygon points="14,346 28,332 42,346 28,360"/>' +
+      '<polygon points="' + (W - 42) + ',346 ' + (W - 28) + ',332 ' + (W - 14) + ',346 ' + (W - 28) + ',360"/>' +
+      '</g>' +
+      '<g fill="' + gold + '">' +
+      '<polygon points="490,22 496,28 490,34 484,28"/>' +
+      '<polygon points="490,' + (H - 34) + ' 496,' + (H - 28) + ' 490,' + (H - 22) + ' 484,' + (H - 28) + '"/>' +
+      '<polygon points="22,346 28,340 34,346 28,352"/>' +
+      '<polygon points="' + (W - 34) + ',346 ' + (W - 28) + ',340 ' + (W - 22) + ',346 ' + (W - 28) + ',352"/>' +
+      '</g>' +
+      // DNA double-helix motifs on all 4 edges
+      dnaSvg +
+      '</svg>'
+    );
+  }
 
   /* ---------- QR code (client-side, SVG-free canvas) ---------- */
   function drawQR(canvas, text) {
@@ -161,7 +299,7 @@
       'November',
       'December',
     ];
-    return months[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+    return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
   }
 
   function escapeHtml(value) {
@@ -189,72 +327,112 @@
 
     var code = String(row.verify_code || '').trim();
 
+    var frameSlot = q('[data-cert-frame]');
+    if (frameSlot && !frameSlot.firstChild) {
+      frameSlot.innerHTML = buildDnaFrameSvg();
+    }
+
     text("[data-cert='recipient']", row.student_name || '—');
     text("[data-cert='course']", row.course_title || '—');
     text("[data-cert='date']", formatDate(row.issue_date) || '—');
     text("[data-cert='id']", code || '—');
 
-    // Signatures: a record carries 0-3 signatories ({ name, title }). The
-    // sheet has two signature slots; when a record supplies fewer signatories
-    // than slots the empty slot is hidden (matching the backend renderer,
-    // which only draws the signatories the record actually has). The demo
-    // page passes two signatories, so both of its slots stay filled.
-    var signers = Array.isArray(row.signatories) ? row.signatories : [];
-    var roles = [
-      {
-        key: 'founder',
-        role: 'Founder & Director',
-        fallbackName: 'Zun Synthesis Academy',
-      },
-      {
-        key: 'instructor',
-        role: 'Course Instructor',
-        fallbackName: 'Zun Synthesis Academy',
-      },
-    ];
-    roles.forEach(function (r, i) {
-      var svgSlot = q("[data-sig='" + r.key + "']");
-      if (svgSlot) svgSlot.innerHTML = SIGNATURES[r.key];
-      var signer = signers[i] || {};
-      var rawName = String(signer.name || '').trim();
-      var rawTitle = String(signer.title || signer.role || '').trim();
-      // Accept both { name: person, title: role } and legacy demo records
-      // where name contains the role and title contains the person's name.
-      var roleFirst =
-        /^(founder|course instructor|director|instructor)\b/i.test(rawName);
-      var role = roleFirst ? rawName : rawTitle;
-      var legacyPlaceholder =
-        roleFirst &&
-        (rawTitle === 'Zun Synthesis Academy' ||
-          rawTitle === String(row.course_title || '').trim());
-      var name = legacyPlaceholder
-        ? 'Demo signature'
-        : roleFirst
-          ? rawTitle
-          : rawName;
-      text("[data-sig-role='" + r.key + "']", role || r.role);
-      text("[data-sig-name='" + r.key + "']", name || r.fallbackName);
-      var block = svgSlot ? svgSlot.parentElement : null;
-      if (block) block.hidden = !name;
-    });
+    // Optional short program description (hidden when empty).
+    var descEl = q("[data-cert='description']");
+    var descText = String(row.program_description || row.description || '').trim();
+    if (descEl) {
+      descEl.textContent = descText;
+      descEl.hidden = !descText;
+    }
 
-    // When the row carries 3 signatories the 2-slot footer cannot show the
-    // third one; surface it in the certificate metadata row instead.
-    var extra = signers.slice(roles.length).filter(function (s) {
-      return s && String(s.name || '').trim();
+    // Optional IN COLLABORATION WITH partner logos (hidden when empty).
+    var collabWrap = q("[data-cert='collab']");
+    var collabLogosEl = q("[data-cert='collab-logos']");
+    var partnerLogos = Array.isArray(row.partner_logos)
+      ? row.partner_logos
+      : Array.isArray(row.collaborators)
+        ? row.collaborators
+        : [];
+    partnerLogos = partnerLogos.filter(function (item) {
+      return item && (typeof item === 'string' || item.logo_url || item.src || item.url);
     });
-    var extraMeta = q("[data-cert='third-signer']");
-    if (extraMeta) {
-      if (extra.length) {
-        extraMeta.hidden = false;
-        text(
-          "[data-cert='third-role']",
-          String(extra[0].title || extra[0].role || 'Signatory'),
-        );
-        text("[data-cert='third-name']", String(extra[0].name));
+    if (collabWrap && collabLogosEl) {
+      collabLogosEl.innerHTML = '';
+      if (partnerLogos.length) {
+        partnerLogos.slice(0, 3).forEach(function (partner) {
+          var src = typeof partner === 'string' ? partner : partner.logo_url || partner.src || partner.url;
+          var alt = typeof partner === 'object' && partner.name ? partner.name : 'Partner logo';
+          var img = document.createElement('img');
+          img.className = 'cert-collab__logo';
+          img.src = src;
+          img.alt = alt;
+          img.loading = 'eager';
+          collabLogosEl.appendChild(img);
+        });
+        collabWrap.hidden = false;
       } else {
-        extraMeta.hidden = true;
+        collabWrap.hidden = true;
       }
+    }
+
+    // Dynamic 1–3 Authorized Signatures under AUTHORIZED SIGNATURES.
+    var rawSigners = Array.isArray(row.signatories) ? row.signatories : [];
+    var signers = rawSigners
+      .map(function (s, idx) {
+        var rName = String((s && s.name) || '').trim();
+        var rTitle = String((s && (s.title || s.role)) || '').trim();
+        if (!rName && !rTitle) return null;
+        var roleFirst = /^(founder|course instructor|director|instructor|lead)\b/i.test(rName);
+        var role = roleFirst ? rName : rTitle;
+        var name = roleFirst ? rTitle : rName;
+        var svgKey = idx === 0 ? 'founder' : idx === 1 ? 'instructor' : 'extra';
+        return {
+          role: role || (idx === 0 ? 'Founder & Director' : 'Course Instructor'),
+          name: name || 'Zun Synthesis Academy',
+          sigUrl: s && s.signature_url ? String(s.signature_url).trim() : '',
+          svgKey: svgKey,
+        };
+      })
+      .filter(Boolean)
+      .slice(0, 3);
+
+    var sigsGrid = q("[data-cert='signatures']");
+    if (sigsGrid) {
+      sigsGrid.innerHTML = '';
+      if (!signers.length) {
+        signers = [
+          { role: 'Founder & Director', name: 'Zun Synthesis Academy', sigUrl: '', svgKey: 'founder' },
+        ];
+      }
+      signers.forEach(function (signer) {
+        var block = document.createElement('div');
+        block.className = 'cert-sign';
+
+        if (signer.sigUrl) {
+          var sigImg = document.createElement('img');
+          sigImg.className = 'cert-sign__svg';
+          sigImg.src = signer.sigUrl;
+          sigImg.alt = signer.name + ' signature';
+          sigImg.style.objectFit = 'contain';
+          block.appendChild(sigImg);
+        } else {
+          var svgWrap = document.createElement('span');
+          svgWrap.setAttribute('aria-hidden', 'true');
+          svgWrap.innerHTML = SIGNATURES[signer.svgKey] || SIGNATURES.founder;
+          block.appendChild(svgWrap);
+        }
+
+        var line = document.createElement('span');
+        line.className = 'cert-sign__line';
+        var roleEl = document.createElement('span');
+        roleEl.className = 'cert-sign__role';
+        roleEl.textContent = signer.role;
+        var nameEl = document.createElement('span');
+        nameEl.className = 'cert-sign__name';
+        nameEl.textContent = signer.name;
+        block.append(line, roleEl, nameEl);
+        sigsGrid.appendChild(block);
+      });
     }
 
     // QR: verification link for this verify_code
