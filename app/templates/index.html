@@ -895,30 +895,25 @@
     </div>
   </section>
 
-  <!-- Learner testimonials: hidden via SECTION_CONFIG.testimonials = false until approved real reviews are ready. -->
-  <section id="testimonials" data-section-key="testimonials" hidden class="relative z-10 py-16 sm:py-20 md:py-24" aria-labelledby="testimonialsTitle">
+  <!-- Learner feedback & star ratings (synced with Supabase public.course_reviews) -->
+  <section id="testimonials" data-section-key="testimonials" class="relative z-10 py-16 sm:py-20 md:py-24" aria-labelledby="testimonialsTitle">
     <div class="max-w-7xl mx-auto px-5 sm:px-6">
-      <div class="max-w-2xl mb-9 sm:mb-12">
-        <p class="text-xs sm:text-sm text-primary font-bold tracking-[0.18em] uppercase mb-2">Learner Voices</p>
-        <h2 id="testimonialsTitle" class="text-3xl sm:text-4xl md:text-5xl font-heading font-bold text-slate-900 dark:text-white">What Our Learners Say</h2>
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-9 sm:mb-12">
+        <div class="max-w-2xl">
+          <p class="text-xs sm:text-sm text-primary font-bold tracking-[0.18em] uppercase mb-2">Learner Voices</p>
+          <h2 id="testimonialsTitle" class="text-3xl sm:text-4xl md:text-5xl font-heading font-bold text-slate-900 dark:text-white">Student Feedback &amp; Ratings</h2>
+          <p id="reviewsSummary" class="mt-2 text-sm font-semibold text-slate-500 dark:text-slate-400">0 Reviews</p>
+        </div>
+        <button id="writeReviewBtn" type="button" class="inline-flex min-h-11 items-center gap-2 rounded-full bg-gradient-to-r from-primary to-secondary px-5 py-2.5 text-sm font-semibold text-white shadow-md hover:opacity-95 transition-opacity">
+          <i class="fas fa-star text-xs" aria-hidden="true"></i>
+          <span>Write a Review</span>
+        </button>
       </div>
-      <!-- EDITABLE SAMPLE FEEDBACK: replace these illustrative quotes, names, and affiliations with approved participant reviews. -->
-      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 lg:gap-6">
-        <article class="min-w-0 rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white/75 dark:bg-slate-800/70 backdrop-blur-xl p-6 sm:p-7 shadow-lg shadow-slate-900/5">
-          <i class="fas fa-quote-left text-2xl text-primary/70" aria-hidden="true"></i>
-          <blockquote class="mt-4 text-base leading-relaxed text-slate-700 dark:text-slate-200">“The practical examples made complex NGS concepts much easier to understand and apply.”</blockquote>
-          <div class="mt-6 border-t border-slate-200 dark:border-white/10 pt-4"><p class="font-bold text-slate-900 dark:text-white">Sample Learner One</p><p class="mt-1 text-sm text-primary">Next Generation Sequencing Workshop</p><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Life sciences student</p></div>
-        </article>
-        <article class="min-w-0 rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white/75 dark:bg-slate-800/70 backdrop-blur-xl p-6 sm:p-7 shadow-lg shadow-slate-900/5">
-          <i class="fas fa-quote-left text-2xl text-primary/70" aria-hidden="true"></i>
-          <blockquote class="mt-4 text-base leading-relaxed text-slate-700 dark:text-slate-200">“I left with a clearer research plan and useful techniques I could practice right away.”</blockquote>
-          <div class="mt-6 border-t border-slate-200 dark:border-white/10 pt-4"><p class="font-bold text-slate-900 dark:text-white">Sample Learner Two</p><p class="mt-1 text-sm text-primary">Research Methodology Seminar</p><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Early-career researcher</p></div>
-        </article>
-        <article class="min-w-0 rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white/75 dark:bg-slate-800/70 backdrop-blur-xl p-6 sm:p-7 shadow-lg shadow-slate-900/5">
-          <i class="fas fa-quote-left text-2xl text-primary/70" aria-hidden="true"></i>
-          <blockquote class="mt-4 text-base leading-relaxed text-slate-700 dark:text-slate-200">“The supportive teaching and hands-on exercises helped me feel confident working with research data.”</blockquote>
-          <div class="mt-6 border-t border-slate-200 dark:border-white/10 pt-4"><p class="font-bold text-slate-900 dark:text-white">Sample Learner Three</p><p class="mt-1 text-sm text-primary">Data Analysis Training</p><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">University graduate</p></div>
-        </article>
+      <div id="reviewsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 lg:gap-6">
+        <div class="col-span-full rounded-3xl border border-dashed border-slate-300 dark:border-white/15 bg-white/55 dark:bg-slate-800/45 p-8 text-center">
+          <p class="font-semibold text-slate-700 dark:text-slate-200">No learner reviews yet.</p>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Completed a ZSA program or workshop? Be the first to rate your experience.</p>
+        </div>
       </div>
     </div>
   </section>
@@ -955,16 +950,16 @@
     </div>
   </section>
 
-  <!-- Partner names and logos: hidden via SECTION_CONFIG.partners = false until real collaborators approve their use. -->
-  <section id="partners" data-section-key="partners" hidden class="relative z-10 py-16 sm:py-20 md:py-24" aria-labelledby="partnersTitle">
+  <!-- Partners & Collaborators -->
+  <section id="partners" data-section-key="partners" class="relative z-10 py-16 sm:py-20 md:py-24" aria-labelledby="partnersTitle">
     <div class="max-w-7xl mx-auto px-5 sm:px-6">
       <div class="mx-auto max-w-3xl text-center">
         <p class="text-xs sm:text-sm text-primary font-bold tracking-[0.18em] uppercase mb-2">Network</p>
         <h2 id="partnersTitle" class="text-3xl sm:text-4xl md:text-5xl font-heading font-bold text-slate-900 dark:text-white">Partners &amp; Collaborators</h2>
         <p class="mx-auto mt-4 max-w-2xl text-slate-600 dark:text-slate-400">Open for collaborations with student clubs, research groups, and academic organizations.</p>
       </div>
-      <div class="mx-auto mt-8 flex min-h-28 max-w-5xl flex-wrap items-center justify-center gap-4 rounded-3xl border border-dashed border-slate-300 bg-white/55 p-5 text-center backdrop-blur-xl dark:border-white/15 dark:bg-slate-800/45 sm:gap-6 sm:p-8">
-        <p class="text-sm leading-relaxed text-slate-500 dark:text-slate-400"><i class="fas fa-handshake mr-2 text-primary" aria-hidden="true"></i>Partner logo and name placeholders — add approved collaborator details here.</p>
+      <div class="mx-auto mt-8 flex min-h-24 max-w-5xl flex-wrap items-center justify-center gap-4 rounded-3xl border border-dashed border-slate-300 bg-white/55 p-6 text-center backdrop-blur-xl dark:border-white/15 dark:bg-slate-800/45 sm:p-8">
+        <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-400"><i class="fas fa-handshake mr-2 text-primary" aria-hidden="true"></i>0 confirmed partner logos yet &mdash; we are actively welcoming academic and research collaborations.</p>
       </div>
       <div class="mt-7 text-center"><a href="#contact" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-primary to-secondary px-6 py-3 font-semibold text-white shadow-lg shadow-primary/20 transition hover:-translate-y-0.5 hover:shadow-primary/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-dark-900">Partner With Us <i class="fas fa-arrow-right text-sm" aria-hidden="true"></i></a></div>
     </div>
@@ -1265,9 +1260,9 @@
       mentors: false,
       news: true,
       services: true,
-      testimonials: false,
+      testimonials: true,
       faq: true,
-      partners: false,
+      partners: true,
       contact: true,
       about: true
     };
@@ -2163,6 +2158,7 @@
   </script>
   <script src="/js/zsa-auth.js"></script>
   <script src="/js/zsa-checkout.js"></script>
+  <script src="/js/zsa-reviews.js"></script>
 </body>
 
 </html>
