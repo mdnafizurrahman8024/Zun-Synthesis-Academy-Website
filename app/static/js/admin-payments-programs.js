@@ -141,7 +141,7 @@
     'AI-Powered Research & Coding',
     'Scholarship & Guidance',
     'IELTS Preparation',
-    'Free Seminars & Workshops',
+    'Training & Workshops',
     'Free Seminar',
     'Custom Training',
   ];
@@ -556,7 +556,7 @@
     if (!realProgs.length) {
       var emptyNote = document.createElement('p');
       emptyNote.className = 'text-sm text-slate-500 py-3 rounded-2xl border border-dashed border-slate-300 dark:border-white/15 text-center';
-      emptyNote.textContent = 'No live courses or seminars yet. Click "New Program" to create one (choose Free Seminar, Programming & Tech, etc.).';
+      emptyNote.textContent = 'No live courses or seminars yet. Click "New Program" to create one (choose Training & Workshops, Free Seminar, Programming & Tech, etc.).';
       wrap.appendChild(emptyNote);
     }
 
@@ -698,8 +698,8 @@
     $('zsaProgAccessDays').value = prog && prog.access_duration_days ? String(prog.access_duration_days) : '';
     $('zsaProgAutoCert').checked = prog ? prog.auto_unlock_certificate !== false : true;
     $('zsaProgSchedule').value = prog ? (prog.schedule_text || '') : '';
-    var curCat = prog ? (prog.category || 'Free Seminars & Workshops') : 'Programming & Tech';
-    if (PROGRAM_CATEGORIES.indexOf(curCat) === -1) curCat = 'Free Seminars & Workshops';
+    var curCat = prog ? (prog.category || 'Training & Workshops') : 'Programming & Tech';
+    if (PROGRAM_CATEGORIES.indexOf(curCat) === -1) curCat = 'Training & Workshops';
     $('zsaProgCategory').value = curCat;
     $('zsaProgShortSummary').value = prog ? (prog.short_summary || '') : '';
     $('zsaProgCoverUrl').value = prog ? (prog.cover_image_url || '') : '';

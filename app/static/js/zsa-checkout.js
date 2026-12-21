@@ -783,7 +783,7 @@
     'ai-research-vibe-coding': 'AI-Powered Research & Coding',
     'ielts-preparation': 'IELTS Preparation',
     'scholarship-guidance': 'Scholarship & Guidance',
-    'training-workshops': 'Free Seminars & Workshops',
+    'training-workshops': 'Training & Workshops',
     'free-seminar': 'Free Seminar',
     'custom-training': 'Custom Training',
   };
@@ -815,8 +815,8 @@
     'Research Methodology & Data Analysis': ['research methodology & data analysis', 'bioinformatics & data'],
     'AI & Programming': ['ai & programming', 'programming & tech', 'ai-powered research & coding', 'ai-powered research & vibe coding'],
     'IELTS & Higher Studies': ['ielts & higher studies', 'ielts preparation', 'scholarship & guidance', 'scholarship guidance'],
-    'Free Seminar': ['free seminar', 'free_seminar', 'free seminars & workshops'],
-    'Free Seminars & Workshops': ['free seminar', 'free_seminar', 'free seminars & workshops', 'workshop', 'training & workshops'],
+    'Free Seminar': ['free seminar', 'free_seminar'],
+    'Training & Workshops': ['training & workshops', 'workshop', 'free seminars & workshops'],
   };
 
   function normalizeCategoryName(cat) {
@@ -831,7 +831,7 @@
     if (raw === 'scholarship & guidance' || raw === 'scholarship guidance') return 'Scholarship & Guidance';
     if (raw === 'ielts & higher studies') return 'IELTS & Higher Studies';
     if (raw === 'free seminar' || raw === 'free_seminar') return 'Free Seminar';
-    if (raw === 'free seminars & workshops' || raw === 'workshop' || raw === 'training & workshops') return 'Free Seminars & Workshops';
+    if (raw === 'free seminars & workshops' || raw === 'workshop' || raw === 'training & workshops') return 'Training & Workshops';
     if (raw === 'ielts preparation') return 'IELTS Preparation';
     if (raw === 'custom training') return 'Custom Training';
     return String(cat || '').trim();

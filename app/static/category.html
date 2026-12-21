@@ -193,13 +193,13 @@
         'ai-research-vibe-coding': 'AI-Powered Research & Coding',
         'ielts-preparation': 'IELTS Preparation',
         'scholarship-guidance': 'Scholarship & Guidance',
-        'training-workshops': 'Free Seminars & Workshops',
+        'training-workshops': 'Training & Workshops',
         'free-seminar': 'Free Seminar',
         'custom-training': 'Custom Training'
       };
       var CORE_TRACK_GROUPS = {
-        'Free Seminar': ['free seminar', 'free_seminar', 'free seminars & workshops'],
-        'Free Seminars & Workshops': ['free seminar', 'free_seminar', 'free seminars & workshops', 'workshop', 'training & workshops']
+        'Free Seminar': ['free seminar', 'free_seminar'],
+        'Training & Workshops': ['training & workshops', 'workshop', 'free seminars & workshops']
       };
       var RESERVED_SLUGS = {
         'biological-sciences': 1, 'bioinformatics-data': 1, 'programming-tech': 1,
@@ -246,7 +246,7 @@
       function normalizeCat(cat) {
         var raw = String(cat || '').trim().toLowerCase();
         if (raw === 'free_seminar' || raw === 'free seminar') return 'Free Seminar';
-        if (raw === 'workshop' || raw === 'training & workshops' || raw === 'free seminars & workshops') return 'Free Seminars & Workshops';
+        if (raw === 'workshop' || raw === 'training & workshops' || raw === 'free seminars & workshops') return 'Training & Workshops';
         if (raw === 'ai-powered research & vibe coding' || raw === 'ai-powered research & coding') return 'AI-Powered Research & Coding';
         if (raw === 'scholarship guidance' || raw === 'scholarship & guidance') return 'Scholarship & Guidance';
         return String(cat || '').trim();
