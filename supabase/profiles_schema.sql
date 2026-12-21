@@ -86,11 +86,17 @@ security definer
 set search_path = public
 as $$
 declare
-  safe_name text;
+  safe_name   text;
+  safe_avatar text;
 begin
   safe_name := coalesce(
     nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''),
     nullif(trim(new.raw_user_meta_data ->> 'name'), ''),
+    ''
+  );
+  safe_avatar := coalesce(
+    nullif(trim(new.raw_user_meta_data ->> 'avatar_url'), ''),
+    nullif(trim(new.raw_user_meta_data ->> 'picture'), ''),
     ''
   );
 
@@ -102,13 +108,17 @@ begin
     coalesce(nullif(trim(new.raw_user_meta_data ->> 'phone'), ''), ''),
     coalesce(nullif(trim(new.raw_user_meta_data ->> 'institution'), ''), ''),
     'student',
-    coalesce(nullif(trim(new.raw_user_meta_data ->> 'avatar_url'), ''), '')
+    safe_avatar
   )
   on conflict (id) do update
     set email = excluded.email,
         full_name = case
           when public.profiles.full_name = '' then excluded.full_name
           else public.profiles.full_name
+        end,
+        avatar_url = case
+          when coalesce(public.profiles.avatar_url, '') = '' then excluded.avatar_url
+          else public.profiles.avatar_url
         end;
 
   return new;

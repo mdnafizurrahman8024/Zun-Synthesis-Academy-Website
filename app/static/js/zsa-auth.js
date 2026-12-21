@@ -8,10 +8,12 @@
   var resendTimer = null;
   var resendRemaining = 0;
   var pendingVerifyEmail = '';
+  var otpFlow = 'signup'; // 'signup' | 'recovery'
+  var recoveryVerified = false;
   var currentSession = null;
   var currentProfile = null;
-  var currentMode = 'signup'; // 'signup' | 'login' | 'verify' | 'forgot'
-  var activeTab = 'profile'; // 'profile' | 'certificates'
+  var currentMode = 'signup'; // 'signup' | 'login' | 'verify' | 'forgot' | 'recovery-otp' | 'reset-password'
+  var activeTab = 'profile'; // 'profile' | 'enrollments' | 'certificates'
 
   function $(id) {
     return document.getElementById(id);
@@ -104,7 +106,45 @@
     if (/token has expired|invalid.*otp|invalid.*token/i.test(msg)) return 'That verification code is invalid or expired. Request a new code.';
     if (/rate limit|too many requests|for security purposes/i.test(msg)) return 'Too many attempts. Please wait a moment and try again.';
     if (/relation "public\.profiles" does not exist/i.test(msg)) return 'Profile storage is not initialized yet. Run supabase/profiles_schema.sql in Supabase SQL Editor.';
+    if (/provider is not enabled|unsupported provider/i.test(msg)) return 'Google sign-in is not enabled yet. Please use your email and password, or enable Google in Supabase Authentication settings.';
+    if (/same password|different from the old/i.test(msg)) return 'Please choose a new password different from your current password.';
     return msg;
+  }
+
+  function isGoogleOnlyAccount(user) {
+    if (!user) return false;
+    var identities = Array.isArray(user.identities) ? user.identities : [];
+    if (identities.length > 0) {
+      var hasEmail = identities.some(function (id) { return id && id.provider === 'email'; });
+      var hasGoogle = identities.some(function (id) { return id && id.provider === 'google'; });
+      return hasGoogle && !hasEmail;
+    }
+    var provider = (user.app_metadata && user.app_metadata.provider) || '';
+    var providers = (user.app_metadata && Array.isArray(user.app_metadata.providers)) ? user.app_metadata.providers : [];
+    return provider === 'google' && providers.indexOf('email') === -1;
+  }
+
+  function updateStrengthUI(input, bar, label) {
+    if (!input || !bar || !label) return;
+    var res = evaluatePasswordStrength(input.value);
+    bar.style.width = res.pct + '%';
+    bar.className = 'h-full rounded-full transition-all duration-200 ' + res.color;
+    label.textContent = res.label ? 'Strength: ' + res.label : '';
+  }
+
+  function bindPasswordToggleButtons(root) {
+    (root || document).querySelectorAll('[data-toggle-pw]').forEach(function (btn) {
+      if (btn.dataset.pwBound) return;
+      btn.dataset.pwBound = '1';
+      btn.addEventListener('click', function () {
+        var target = $(btn.dataset.togglePw);
+        if (!target) return;
+        var nextType = target.type === 'password' ? 'text' : 'password';
+        target.type = nextType;
+        var icon = btn.querySelector('i');
+        if (icon) icon.className = nextType === 'password' ? 'fas fa-eye text-sm' : 'fas fa-eye-slash text-sm';
+      });
+    });
   }
 
   function setAuthMessage(text, isError) {
@@ -145,12 +185,20 @@
     var isSignup = mode === 'signup';
     var isLogin = mode === 'login';
     var isVerify = mode === 'verify';
+    var isRecoveryOtp = mode === 'recovery-otp';
+    var isAnyOtp = isVerify || isRecoveryOtp;
     var isForgot = mode === 'forgot';
+    var isReset = mode === 'reset-password';
+
+    if (isVerify) otpFlow = 'signup';
+    if (isRecoveryOtp) otpFlow = 'recovery';
 
     var title = $('joinModalTitle');
     var subtitle = $('joinModalSubtitle');
+    var googleSection = $('googleAuthSection');
     var authForm = $('studentAuthForm');
     var verifyForm = $('otpVerifyForm');
+    var resetForm = $('resetPasswordForm');
     var nameField = $('studentNameField');
     var nameInput = $('studentFullName');
     var passwordField = $('studentPasswordField');
@@ -158,12 +206,15 @@
     var strengthWrap = $('passwordStrengthWrap');
     var forgotLinkWrap = $('forgotPasswordLinkWrap');
     var submitBtn = $('studentAuthSubmit');
+    var verifySubmitBtn = $('otpVerifySubmit');
     var promptText = $('studentAuthPrompt');
     var toggleBtn = $('studentAuthModeToggle');
     var verifyEmailLabel = $('otpEmailLabel');
 
-    if (authForm) authForm.classList.toggle('hidden', isVerify);
-    if (verifyForm) verifyForm.classList.toggle('hidden', !isVerify);
+    if (googleSection) googleSection.classList.toggle('hidden', !(isSignup || isLogin));
+    if (authForm) authForm.classList.toggle('hidden', isAnyOtp || isReset);
+    if (verifyForm) verifyForm.classList.toggle('hidden', !isAnyOtp);
+    if (resetForm) resetForm.classList.toggle('hidden', !isReset);
     if (nameField) nameField.classList.toggle('hidden', !isSignup);
     if (nameInput) nameInput.required = isSignup;
     if (passwordField) passwordField.classList.toggle('hidden', isForgot);
@@ -191,14 +242,27 @@
       if (title) title.textContent = 'Verify Your Email';
       if (subtitle) subtitle.textContent = 'Enter the 6-digit verification code sent to your email.';
       if (verifyEmailLabel) verifyEmailLabel.textContent = pendingVerifyEmail || 'your email';
+      if (verifySubmitBtn) verifySubmitBtn.textContent = 'Verify & Continue';
       if (promptText) promptText.textContent = 'Wrong email?';
       if (toggleBtn) toggleBtn.textContent = 'Back to sign up';
+    } else if (isRecoveryOtp) {
+      if (title) title.textContent = 'Verify Reset Code';
+      if (subtitle) subtitle.textContent = 'Enter the 6-digit recovery code from your email, or click the reset link we sent.';
+      if (verifyEmailLabel) verifyEmailLabel.textContent = pendingVerifyEmail || 'your email';
+      if (verifySubmitBtn) verifySubmitBtn.textContent = 'Verify Code';
+      if (promptText) promptText.textContent = 'Need to try another email?';
+      if (toggleBtn) toggleBtn.textContent = 'Back to log in';
     } else if (isForgot) {
       if (title) title.textContent = 'Reset Password';
-      if (subtitle) subtitle.textContent = 'Enter your account email and we will send you a reset link.';
-      if (submitBtn) submitBtn.textContent = 'Send Reset Link';
+      if (subtitle) subtitle.textContent = 'Step 1 of 3 — Enter your registered email to receive a verification code or reset link.';
+      if (submitBtn) submitBtn.textContent = 'Send Verification Code';
       if (promptText) promptText.textContent = 'Remembered your password?';
       if (toggleBtn) toggleBtn.textContent = 'Log in';
+    } else if (isReset) {
+      if (title) title.textContent = 'Set New Password';
+      if (subtitle) subtitle.textContent = 'Identity verified. Choose a strong new password (at least 8 characters).';
+      if (promptText) promptText.textContent = 'Cancel reset?';
+      if (toggleBtn) toggleBtn.textContent = 'Back to log in';
     }
 
     setAuthMessage(messageText || '', Boolean(messageIsError));
@@ -473,6 +537,93 @@
         saveBtn.textContent = 'Save Changes';
       }
     });
+
+    // Security / Change Password card inside Dashboard Profile tab.
+    var secCard = document.createElement('div');
+    secCard.className = 'lg:col-span-2 bg-white/85 dark:bg-slate-800/80 backdrop-blur-xl rounded-3xl border border-slate-200 dark:border-white/10 p-6 sm:p-8 shadow-sm';
+    var user = currentSession && currentSession.user;
+    if (isGoogleOnlyAccount(user)) {
+      secCard.innerHTML =
+        '<div class="flex items-start gap-3">' +
+        '<div class="w-10 h-10 shrink-0 rounded-full bg-slate-100 dark:bg-slate-700/70 flex items-center justify-center text-slate-700 dark:text-slate-200"><i class="fab fa-google"></i></div>' +
+        '<div>' +
+        '<h3 class="text-lg font-heading font-bold text-slate-900 dark:text-white">Account Security</h3>' +
+        '<p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Your account signs in with Google. To change your password or 2-step verification, manage your security settings directly in your Google Account.</p>' +
+        '</div></div>';
+    } else {
+      secCard.innerHTML =
+        '<div class="mb-4">' +
+        '<h3 class="text-lg font-heading font-bold text-slate-900 dark:text-white">Change Password</h3>' +
+        '<p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Update the password used to sign in to your ZSA account.</p>' +
+        '</div>' +
+        '<form id="dashChangePasswordForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">' +
+        '<div>' +
+        '<label for="dashNewPassword" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">New Password</label>' +
+        '<div class="relative">' +
+        '<input id="dashNewPassword" type="password" minlength="8" required autocomplete="new-password" placeholder="At least 8 characters" class="w-full rounded-xl pl-4 pr-10 py-2.5 bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/40">' +
+        '<button type="button" data-toggle-pw="dashNewPassword" aria-label="Toggle password visibility" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"><i class="fas fa-eye text-sm"></i></button>' +
+        '</div>' +
+        '<div class="mt-2"><div class="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden"><div id="dashPwStrengthBar" class="h-full rounded-full transition-all duration-200" style="width:0%"></div></div><p id="dashPwStrengthLabel" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 h-4"></p></div>' +
+        '</div>' +
+        '<div>' +
+        '<label for="dashConfirmPassword" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Confirm New Password</label>' +
+        '<div class="relative">' +
+        '<input id="dashConfirmPassword" type="password" minlength="8" required autocomplete="new-password" placeholder="Re-enter new password" class="w-full rounded-xl pl-4 pr-10 py-2.5 bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/40">' +
+        '<button type="button" data-toggle-pw="dashConfirmPassword" aria-label="Toggle password visibility" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"><i class="fas fa-eye text-sm"></i></button>' +
+        '</div>' +
+        '</div>' +
+        '<div class="md:col-span-2 flex flex-wrap items-center gap-3">' +
+        '<button id="dashPwSaveBtn" type="submit" class="px-5 py-2.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-dark-900 text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-60">Update Password</button>' +
+        '<span id="dashPwStatus" class="hidden text-sm font-medium" role="status"></span>' +
+        '</div></form>';
+    }
+    panel.appendChild(secCard);
+    bindPasswordToggleButtons(secCard);
+
+    var dashNewPw = $('dashNewPassword');
+    if (dashNewPw) {
+      dashNewPw.addEventListener('input', function () {
+        updateStrengthUI(dashNewPw, $('dashPwStrengthBar'), $('dashPwStrengthLabel'));
+      });
+    }
+    var dashPwForm = $('dashChangePasswordForm');
+    if (dashPwForm) {
+      dashPwForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        var pw1 = $('dashNewPassword').value;
+        var pw2 = $('dashConfirmPassword').value;
+        var statusEl = $('dashPwStatus');
+        var btn = $('dashPwSaveBtn');
+        statusEl.classList.add('hidden');
+        if (pw1.length < 8) {
+          statusEl.textContent = 'Password must be at least 8 characters.';
+          statusEl.className = 'text-sm font-medium text-red-600 dark:text-red-400';
+          return;
+        }
+        if (pw1 !== pw2) {
+          statusEl.textContent = 'Passwords do not match.';
+          statusEl.className = 'text-sm font-medium text-red-600 dark:text-red-400';
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Updating…';
+        try {
+          var client = await getAuthClient();
+          var res = await client.auth.updateUser({ password: pw1 });
+          if (res.error) throw res.error;
+          dashPwForm.reset();
+          updateStrengthUI($('dashNewPassword'), $('dashPwStrengthBar'), $('dashPwStrengthLabel'));
+          statusEl.textContent = 'Password updated successfully.';
+          statusEl.className = 'text-sm font-medium text-emerald-600 dark:text-emerald-400';
+        } catch (err) {
+          statusEl.textContent = friendlyError(err);
+          statusEl.className = 'text-sm font-medium text-red-600 dark:text-red-400';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Update Password';
+        }
+      });
+    }
   }
 
   async function renderCertificatesTab(panel) {
@@ -719,13 +870,42 @@
         if (currentMode === 'signup') setAuthMode('login');
         else if (currentMode === 'login') setAuthMode('signup');
         else if (currentMode === 'verify') setAuthMode('signup');
-        else setAuthMode('login');
+        else {
+          recoveryVerified = false;
+          setAuthMode('login');
+        }
+      });
+    }
+
+    var googleBtn = $('googleAuthBtn');
+    if (googleBtn) {
+      googleBtn.addEventListener('click', async function () {
+        setAuthMessage('');
+        googleBtn.disabled = true;
+        var span = googleBtn.querySelector('span');
+        var origLabel = span ? span.textContent : 'Continue with Google';
+        if (span) span.textContent = 'Redirecting to Google…';
+        try {
+          var client = await getAuthClient();
+          var res = await client.auth.signInWithOAuth({
+            provider: 'google',
+            options: {
+              redirectTo: window.location.origin + '/',
+            },
+          });
+          if (res.error) throw res.error;
+        } catch (err) {
+          setAuthMessage(friendlyError(err), true);
+          googleBtn.disabled = false;
+          if (span) span.textContent = origLabel;
+        }
       });
     }
 
     var forgotBtn = $('forgotPasswordBtn');
     if (forgotBtn) {
       forgotBtn.addEventListener('click', function () {
+        recoveryVerified = false;
         setAuthMode('forgot');
       });
     }
@@ -733,15 +913,18 @@
     var pwInput = $('studentPassword');
     if (pwInput) {
       pwInput.addEventListener('input', function () {
-        var bar = $('passwordStrengthBar');
-        var label = $('passwordStrengthLabel');
-        if (!bar || !label) return;
-        var res = evaluatePasswordStrength(pwInput.value);
-        bar.style.width = res.pct + '%';
-        bar.className = 'h-full rounded-full transition-all duration-200 ' + res.color;
-        label.textContent = res.label ? 'Strength: ' + res.label : '';
+        updateStrengthUI(pwInput, $('passwordStrengthBar'), $('passwordStrengthLabel'));
       });
     }
+
+    var resetNewPw = $('resetNewPassword');
+    if (resetNewPw) {
+      resetNewPw.addEventListener('input', function () {
+        updateStrengthUI(resetNewPw, $('resetStrengthBar'), $('resetStrengthLabel'));
+      });
+    }
+
+    bindPasswordToggleButtons(document);
 
     var authForm = $('studentAuthForm');
     if (authForm) {
@@ -806,11 +989,20 @@
             closeJoinModal();
             global.openStudentDashboard('profile');
           } else if (currentMode === 'forgot') {
+            pendingVerifyEmail = email;
+            recoveryVerified = false;
             var resetRes = await client.auth.resetPasswordForEmail(email, {
               redirectTo: window.location.origin + '/#home',
             });
-            if (resetRes.error) throw resetRes.error;
-            setAuthMessage('Password reset instructions sent to ' + email + '.', false);
+            if (resetRes.error && /rate limit|too many requests|for security purposes/i.test(resetRes.error.message || '')) {
+              throw resetRes.error;
+            }
+            setAuthMode(
+              'recovery-otp',
+              'If an account exists for that email, we have sent a verification code / reset link.',
+              false
+            );
+            startResendCooldown();
           }
         } catch (err) {
           setAuthMessage(friendlyError(err), true);
@@ -827,6 +1019,7 @@
         event.preventDefault();
         var code = digitsOnly($('otpCodeInput').value).slice(0, 6);
         var btn = $('otpVerifySubmit');
+        var origBtnText = btn.textContent;
         if (code.length !== 6) {
           setAuthMessage('Please enter the 6-digit verification code.', true);
           return;
@@ -836,13 +1029,20 @@
         setAuthMessage('');
         try {
           var client = await getAuthClient();
+          var verifyType = otpFlow === 'recovery' ? 'recovery' : 'signup';
           var res = await client.auth.verifyOtp({
             email: pendingVerifyEmail,
             token: code,
-            type: 'signup',
+            type: verifyType,
           });
           if (res.error) throw res.error;
           currentSession = res.data.session;
+          $('otpCodeInput').value = '';
+          if (otpFlow === 'recovery') {
+            recoveryVerified = true;
+            setAuthMode('reset-password', 'Verification successful. Please set your new password.', false);
+            return;
+          }
           await fetchProfile().catch(function () {});
           updateNavbar();
           closeJoinModal();
@@ -851,7 +1051,54 @@
           setAuthMessage(friendlyError(err), true);
         } finally {
           btn.disabled = false;
-          btn.textContent = 'Verify & Continue';
+          btn.textContent = origBtnText;
+        }
+      });
+    }
+
+    var resetForm = $('resetPasswordForm');
+    if (resetForm) {
+      resetForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        if (!recoveryVerified || !currentSession) {
+          setAuthMode('forgot', 'Please verify your email first before resetting your password.', true);
+          return;
+        }
+        var pw1 = $('resetNewPassword').value;
+        var pw2 = $('resetConfirmPassword').value;
+        var btn = $('resetPasswordSubmit');
+        if (pw1.length < 8) {
+          setAuthMessage('Password must be at least 8 characters.', true);
+          return;
+        }
+        if (pw1 !== pw2) {
+          setAuthMessage('Passwords do not match. Please re-enter them.', true);
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Updating password…';
+        setAuthMessage('');
+        try {
+          var client = await getAuthClient();
+          var res = await client.auth.updateUser({ password: pw1 });
+          if (res.error) throw res.error;
+          recoveryVerified = false;
+          resetForm.reset();
+          updateStrengthUI($('resetNewPassword'), $('resetStrengthBar'), $('resetStrengthLabel'));
+          await fetchProfile().catch(function () {});
+          updateNavbar();
+          closeJoinModal();
+          global.openStudentDashboard('profile');
+          var statusEl = $('dashPwStatus');
+          if (statusEl) {
+            statusEl.textContent = 'Your password has been updated successfully.';
+            statusEl.className = 'text-sm font-medium text-emerald-600 dark:text-emerald-400';
+          }
+        } catch (err) {
+          setAuthMessage(friendlyError(err), true);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Update Password & Log In';
         }
       });
     }
@@ -862,9 +1109,19 @@
         if (!pendingVerifyEmail || resendRemaining > 0) return;
         try {
           var client = await getAuthClient();
-          var res = await client.auth.resend({ type: 'signup', email: pendingVerifyEmail });
-          if (res.error) throw res.error;
-          setAuthMessage('A new 6-digit code has been sent to ' + pendingVerifyEmail + '.', false);
+          if (otpFlow === 'recovery') {
+            var recRes = await client.auth.resetPasswordForEmail(pendingVerifyEmail, {
+              redirectTo: window.location.origin + '/#home',
+            });
+            if (recRes.error && /rate limit|too many requests|for security purposes/i.test(recRes.error.message || '')) {
+              throw recRes.error;
+            }
+            setAuthMessage('If an account exists for that email, we have sent a new verification code / reset link.', false);
+          } else {
+            var res = await client.auth.resend({ type: 'signup', email: pendingVerifyEmail });
+            if (res.error) throw res.error;
+            setAuthMessage('A new 6-digit code has been sent to ' + pendingVerifyEmail + '.', false);
+          }
           startResendCooldown();
         } catch (err) {
           setAuthMessage(friendlyError(err), true);
@@ -917,8 +1174,14 @@
       }
       updateNavbar();
 
-      client.auth.onAuthStateChange(function (_event, session) {
+      client.auth.onAuthStateChange(function (event, session) {
         currentSession = session;
+        if (event === 'PASSWORD_RECOVERY' && session) {
+          recoveryVerified = true;
+          openJoinModal('reset-password');
+          setAuthMessage('Recovery link verified. Please set your new password.', false);
+          return;
+        }
         if (session && session.user) {
           fetchProfile().then(updateNavbar).catch(updateNavbar);
         } else {

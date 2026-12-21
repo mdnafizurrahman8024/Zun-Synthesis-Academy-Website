@@ -65,8 +65,8 @@ def send_contact_message(body: ContactInput, request: Request) -> dict:
         raise HTTPException(status_code=429, detail="Too many messages sent. Please try again later.")
     try:
         result = send_contact_email(body.name, body.email, body.message)
-    except RuntimeError:
-        raise HTTPException(status_code=503, detail="The message could not be sent right now. Please try again later.")
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc) or "The message could not be sent right now. Please try again later.")
     if not result.get("delivered"):
         raise HTTPException(status_code=503, detail="The message could not be delivered right now. Please try again later.")
     recent.append(now)

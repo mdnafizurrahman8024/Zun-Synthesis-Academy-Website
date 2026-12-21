@@ -23,10 +23,13 @@ from email.message import EmailMessage
 from email.utils import formataddr
 from html import escape
 import json
+import logging
 import os
 from pathlib import Path
 import smtplib
 from urllib import request as urlrequest
+
+logger = logging.getLogger(__name__)
 
 # Serialize with SMTP policy so every line ends in CRLF (RFC 5322).
 _MAIL_POLICY = policy.SMTP
@@ -269,9 +272,16 @@ def send_contact_email(name: str, email: str, message: str) -> dict:
     if smtp_configured():
         try:
             _send_email_message(mail, timeout=20)
+        except smtplib.SMTPAuthenticationError as exc:
+            logger.error("Contact SMTP authentication failed (check SMTP_USERNAME / SMTP_PASSWORD).")
+            raise RuntimeError("Email server authentication failed. Please contact zunsynthesisacademy@gmail.com directly.") from exc
         except (smtplib.SMTPException, OSError, RuntimeError) as exc:
-            raise RuntimeError(f"Could not send the email right now: {exc}") from exc
+            logger.error("Contact SMTP delivery failed: %s", type(exc).__name__)
+            raise RuntimeError("Could not send the message right now due to an email server error.") from exc
         return {"delivered": True, "transport": "smtp"}
+    if _env("SMTP_HOST") and smtp_username() and not _env("SMTP_PASSWORD"):
+        logger.warning("Contact SMTP_PASSWORD is not set; using fallback or returning error.")
+        raise RuntimeError("Email sending is not configured yet (SMTP_PASSWORD is missing).")
     if _append_inbox(name, email, message):
         return {"delivered": True, "transport": "inbox"}
     return {"delivered": False, "transport": "none"}

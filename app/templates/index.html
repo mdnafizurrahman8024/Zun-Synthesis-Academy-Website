@@ -313,7 +313,26 @@
       <!-- Message banner -->
       <p id="studentAuthMessage" class="hidden text-sm mb-4" role="status" aria-live="polite"></p>
 
-      <!-- Sign Up / Log In / Forgot Password Form -->
+      <!-- Google OAuth Button + Divider (visible on Sign Up & Log In) -->
+      <div id="googleAuthSection" class="mb-4">
+        <button id="googleAuthBtn" type="button"
+          class="w-full py-2.5 px-4 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-slate-900/70 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 text-sm font-semibold flex items-center justify-center gap-2.5 shadow-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+        <div class="flex items-center gap-3 my-4">
+          <div class="flex-1 h-px bg-slate-200 dark:bg-white/10"></div>
+          <span class="text-xs uppercase tracking-wider text-slate-400 dark:text-slate-500 font-medium">or</span>
+          <div class="flex-1 h-px bg-slate-200 dark:bg-white/10"></div>
+        </div>
+      </div>
+
+      <!-- Sign Up / Log In / Forgot Password Step 1 Form -->
       <form id="studentAuthForm" class="space-y-4">
         <div id="studentNameField">
           <label for="studentFullName" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Full Name</label>
@@ -330,7 +349,12 @@
             placeholder="you@example.com">
         </div>
         <div id="studentPasswordField">
-          <label for="studentPassword" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Password</label>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label for="studentPassword" class="block text-sm font-medium text-slate-700 dark:text-slate-300">Password</label>
+            <div id="forgotPasswordLinkWrap" class="hidden">
+              <button id="forgotPasswordBtn" type="button" class="text-xs font-medium text-primary hover:underline">Forgot password?</button>
+            </div>
+          </div>
           <input type="password"
             id="studentPassword" name="password" autocomplete="new-password" required minlength="8"
             class="w-full bg-slate-50 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/40 transition-colors"
@@ -341,15 +365,12 @@
             </div>
             <p id="passwordStrengthLabel" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 h-4"></p>
           </div>
-          <div id="forgotPasswordLinkWrap" class="hidden mt-1.5 text-right">
-            <button id="forgotPasswordBtn" type="button" class="text-xs font-medium text-primary hover:underline">Forgot password?</button>
-          </div>
         </div>
         <button id="studentAuthSubmit" type="submit"
           class="w-full py-3 bg-gradient-to-r from-primary to-secondary text-white rounded-xl font-bold hover:shadow-lg transition-all mt-2 disabled:opacity-60">Create Account</button>
       </form>
 
-      <!-- 6-Digit Email Verification Code (OTP) Form -->
+      <!-- 6-Digit Email Verification Code (OTP) Form (Signup & Password Recovery Step 2) -->
       <form id="otpVerifyForm" class="hidden space-y-4">
         <p class="text-xs text-slate-500 dark:text-slate-400 text-center">
           Check <strong id="otpEmailLabel" class="text-slate-700 dark:text-slate-200">your email</strong> for the 6-digit verification code.
@@ -365,6 +386,42 @@
         <div class="text-center">
           <button id="otpResendBtn" type="button" class="text-sm font-medium text-primary hover:underline disabled:opacity-50 disabled:cursor-not-allowed">Resend Verification Code</button>
         </div>
+      </form>
+
+      <!-- Password Reset Step 3 Form (Unlocked ONLY after verified OTP or PASSWORD_RECOVERY link) -->
+      <form id="resetPasswordForm" class="hidden space-y-4">
+        <div>
+          <label for="resetNewPassword" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">New Password</label>
+          <div class="relative">
+            <input type="password" id="resetNewPassword" autocomplete="new-password" minlength="8" required
+              class="w-full bg-slate-50 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10 rounded-xl pl-4 pr-10 py-2.5 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/40 transition-colors"
+              placeholder="At least 8 characters">
+            <button type="button" data-toggle-pw="resetNewPassword" aria-label="Toggle password visibility"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
+              <i class="fas fa-eye text-sm"></i>
+            </button>
+          </div>
+          <div class="mt-2">
+            <div class="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+              <div id="resetStrengthBar" class="h-full rounded-full transition-all duration-200" style="width:0%"></div>
+            </div>
+            <p id="resetStrengthLabel" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 h-4"></p>
+          </div>
+        </div>
+        <div>
+          <label for="resetConfirmPassword" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Confirm New Password</label>
+          <div class="relative">
+            <input type="password" id="resetConfirmPassword" autocomplete="new-password" minlength="8" required
+              class="w-full bg-slate-50 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10 rounded-xl pl-4 pr-10 py-2.5 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/40 transition-colors"
+              placeholder="Re-enter new password">
+            <button type="button" data-toggle-pw="resetConfirmPassword" aria-label="Toggle password visibility"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
+              <i class="fas fa-eye text-sm"></i>
+            </button>
+          </div>
+        </div>
+        <button id="resetPasswordSubmit" type="submit"
+          class="w-full py-3 bg-gradient-to-r from-primary to-secondary text-white rounded-xl font-bold hover:shadow-lg transition-all disabled:opacity-60">Update Password &amp; Log In</button>
       </form>
 
       <p class="text-center text-sm text-slate-500 dark:text-slate-400 mt-6">
@@ -944,9 +1001,8 @@
                 <i class="fas fa-envelope"></i>
               </div>
               <div>
-                <p class="text-sm text-slate-500">Email</p>
+                <p class="text-sm text-slate-500">Founder &amp; CEO / Personal Email</p>
                 <a href="mailto:mdnafizurrahman8024@gmail.com" class="font-semibold hover:text-primary transition-colors">mdnafizurrahman8024@gmail.com</a>
-                <p class="text-sm text-slate-500"><a href="#contactForm" class="hover:text-primary transition-colors">Send a message using the form</a></p>
               </div>
             </div>
           </div>
@@ -1017,6 +1073,10 @@
         <!-- Contact Form -->
         <div
           class="bg-white/80 dark:bg-slate-800/80 backdrop-blur-md p-8 rounded-2xl shadow-xl border border-slate-200 dark:border-white/10">
+          <div class="mb-5">
+            <h4 class="text-lg font-bold text-slate-900 dark:text-white">Message the Academy</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Form submissions are sent to our official academy inbox (<span class="font-medium text-slate-700 dark:text-slate-300">zunsynthesisacademy@gmail.com</span>).</p>
+          </div>
           <form id="contactForm" class="space-y-4" novalidate>
             <div>
               <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1" for="contactName">Name</label>
@@ -1664,7 +1724,7 @@
       window.setInterval(refreshImpact, 60000);
     })();
 
-    // Contact form: deliver messages to the academy owner's private inbox.
+    // Contact form: deliver messages to the official academy inbox (zunsynthesisacademy@gmail.com).
     (function () {
       const form = document.getElementById('contactForm');
       if (!form) return;
@@ -1680,18 +1740,31 @@
         const name = document.getElementById('contactName').value.trim();
         const email = document.getElementById('contactEmail').value.trim();
         const body = document.getElementById('contactMessage').value.trim();
-        if (name.length < 2) return show('Please enter your name.', true);
+        if (name.length < 2) return show('Please enter your name (at least 2 characters).', true);
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return show('Please enter a valid email address.', true);
-        if (body.length < 5) return show('Please write a short message.', true);
+        if (body.length < 5) return show('Please enter at least 5 characters in your message.', true);
         submit.disabled = true;
         const original = submit.textContent;
-        submit.textContent = 'Sending…';
+        submit.textContent = 'Sending...';
         try {
-          const response = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, email, message: body }) });
+          const response = await fetch('/api/contact', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, email, message: body })
+          });
+          const contentType = response.headers.get('content-type') || '';
+          if (response.status === 404 || response.status === 405 || !contentType.includes('application/json')) {
+            throw new Error('The contact service is unavailable in this preview environment. Please email zunsynthesisacademy@gmail.com directly.');
+          }
           const data = await response.json().catch(() => ({}));
-          if (!response.ok) throw new Error(data.detail || 'The message could not be sent. Please try again.');
+          if (!response.ok) {
+            const detail = Array.isArray(data.detail)
+              ? (data.detail[0] && data.detail[0].msg) || 'Please check your input and try again.'
+              : data.detail;
+            throw new Error(detail || 'The message could not be sent. Please try again.');
+          }
           form.reset();
-          show('Thank you! Your message has been sent to the academy.', false);
+          show('Thank you! Your message has been sent to Zun Synthesis Academy.', false);
         } catch (error) {
           show(error.message || 'The message could not be sent. Please try again.', true);
         } finally {
