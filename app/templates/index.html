@@ -161,6 +161,11 @@
       transition: max-height 280ms ease, opacity 200ms ease;
     }
 
+    /* Offset anchor scroll so headings never sit underneath the fixed navbar */
+    #home, #verify-certificate, #impact, #news, #services, #reviews, #faq, #partners, #contact, #legal, #about {
+      scroll-margin-top: 84px;
+    }
+
     /* Active nav link state */
     .nav-link-active {
       color: #0d9488;
@@ -1166,15 +1171,15 @@
     <div class="max-w-7xl mx-auto px-6">
       <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-slate-600 dark:text-slate-400 mb-6">
         <a href="#home" class="hover:text-primary transition-colors">Home</a>
-        <a href="#services" class="hover:text-primary transition-colors">Programs</a>
-        <a href="#news" class="hover:text-primary transition-colors">News</a>
         <a href="/verify.html" class="hover:text-primary transition-colors">Verify</a>
         <a href="/statistics" class="hover:text-primary transition-colors">Statistics</a>
+        <a href="#news" class="hover:text-primary transition-colors">News</a>
+        <a href="#services" class="hover:text-primary transition-colors">Programs</a>
+        <a href="#reviews" class="hover:text-primary transition-colors">Reviews</a>
+        <a href="#partners" class="hover:text-primary transition-colors">Partners</a>
+        <a href="#contact" class="hover:text-primary transition-colors">Contact</a>
         <a href="/community.html" class="hover:text-primary transition-colors">Community</a>
         <a href="#about" class="hover:text-primary transition-colors">About Us</a>
-        <a href="#partners" class="hover:text-primary transition-colors">Partners</a>
-        <a href="#reviews" class="hover:text-primary transition-colors">Reviews</a>
-        <a href="#contact" class="hover:text-primary transition-colors">Contact</a>
       </div>
       <div class="text-center pt-6 border-t border-slate-200 dark:border-slate-800 text-slate-500 text-sm">
         <p>&copy; 2026 Zun Synthesis Academy. All rights reserved.</p>
@@ -1274,7 +1279,7 @@
       }
     });
 
-    // Single source of truth for desktop navbar (with About dropdown) and mobile hamburger drawer.
+    // Single source of truth for navigation items, ordered to match the page sections top-to-bottom.
     const ABOUT_DROPDOWN_ITEMS = [
       { label: 'Student Feedback & Reviews', href: '#reviews', section: 'testimonials' },
       { label: 'Partners & Collaborations', href: '#partners', section: 'partners' },
@@ -1285,13 +1290,13 @@
 
     const NAV_ITEMS = [
       { label: 'Home', href: '#home', section: 'home' },
-      { label: 'Programs', href: '#services', section: 'services' },
-      { label: 'News', href: '#news', section: 'news' },
-      { label: 'Verify', href: '/verify.html', section: 'verify' },
+      { label: 'Verify', href: '#verify-certificate', section: 'verify' },
       { label: 'Statistics', href: '/statistics' },
+      { label: 'News', href: '#news', section: 'news' },
+      { label: 'Programs', href: '#services', section: 'services' },
+      { label: 'Contact', href: '#contact', section: 'contact' },
       { label: 'Community', href: '/community.html' },
-      { label: 'About', href: '#about', dropdown: ABOUT_DROPDOWN_ITEMS },
-      { label: 'Contact', href: '#contact', section: 'contact' }
+      { label: 'About', href: '#about', dropdown: ABOUT_DROPDOWN_ITEMS }
     ].filter(item => !item.section || SECTION_CONFIG[item.section] !== false);
 
     const navLinksWrap = document.getElementById('navLinksWrap');
@@ -1363,6 +1368,8 @@
       }
     }
 
+    let navClickLockUntil = 0;
+
     function handleNavClick(event, item) {
       setActiveNavHref(item.href);
       setAboutDropdownOpen(false);
@@ -1371,6 +1378,7 @@
         const target = document.querySelector(item.href);
         if (target) {
           event.preventDefault();
+          navClickLockUntil = Date.now() + 800;
           target.scrollIntoView({ behavior: 'smooth', block: 'start' });
           history.replaceState(null, '', item.href);
           return;
@@ -1584,37 +1592,45 @@
       }
     });
 
-    // Dynamic active top-nav highlight on scroll
+    // Single scroll-spy synced directly to actual DOM vertical order.
     (function setupScrollSpy() {
-      const ids = ['home', 'services', 'news', 'reviews', 'partners', 'contact', 'about'];
-      window.addEventListener('scroll', () => {
-        const y = window.scrollY + 140;
+      const tracked = [
+        { id: 'home', href: '#home' },
+        { id: 'verify-certificate', href: '#verify-certificate' },
+        { id: 'impact', href: '/statistics' },
+        { id: 'news', href: '#news' },
+        { id: 'services', href: '#services' },
+        { id: 'reviews', href: '#reviews' },
+        { id: 'partners', href: '#partners' },
+        { id: 'contact', href: '#contact' },
+        { id: 'about', href: '#about' }
+      ];
+      function updateActiveFromScroll() {
+        if (Date.now() < navClickLockUntil) return;
+        const navHeight = document.getElementById('navbar')?.getBoundingClientRect().height || 72;
+        const threshold = navHeight + 48;
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
+          setActiveNavHref('#about');
+          return;
+        }
+        const entries = tracked
+          .map(t => {
+            const el = document.getElementById(t.id);
+            if (!el || el.hidden || el.offsetParent === null) return null;
+            return { href: t.href, top: el.getBoundingClientRect().top };
+          })
+          .filter(Boolean)
+          .sort((a, b) => a.top - b.top);
         let current = '#home';
-        for (const id of ids) {
-          const el = document.getElementById(id);
-          if (el && el.offsetTop <= y) {
-            current = '#' + id;
-          }
+        for (const entry of entries) {
+          if (entry.top <= threshold) current = entry.href;
         }
         setActiveNavHref(current);
-      }, { passive: true });
-    })();
-
-    const sectionNavObserver = new IntersectionObserver(entries => {
-      const visible = entries
-        .filter(entry => entry.isIntersecting)
-        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (visible) {
-        setActiveNavHref(`#${visible.target.id}`);
       }
-    }, { rootMargin: '-25% 0px -55% 0px', threshold: [0.1, 0.35, 0.6] });
-
-    NAV_ITEMS
-      .filter(item => item.href.startsWith('#'))
-      .forEach(item => {
-        const sectionEl = document.querySelector(item.href);
-        if (sectionEl && !sectionEl.hidden) sectionNavObserver.observe(sectionEl);
-      });
+      window.addEventListener('scroll', updateActiveFromScroll, { passive: true });
+      window.addEventListener('resize', updateActiveFromScroll, { passive: true });
+      updateActiveFromScroll();
+    })();
 
     // Latest Updates notification bar — strictly synced from Supabase public.announcements (no hardcoded fallback).
     let latestUpdates = [];
