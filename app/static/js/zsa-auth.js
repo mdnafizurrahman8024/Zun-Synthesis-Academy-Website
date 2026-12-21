@@ -616,7 +616,7 @@
       '<div class="flex flex-wrap items-start justify-between gap-3">' +
       '<div><h4 class="text-sm font-bold text-slate-900 dark:text-white">ZSA Community &amp; Professional Links</h4>' +
       '<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">You are in full control: only the links and email you explicitly enable will appear in ZSA Community. Phone numbers and private account data are never shown publicly.</p></div>' +
-      '<a href="/community" class="text-xs font-semibold text-primary hover:underline shrink-0">View Community &rarr;</a>' +
+      '<a href="/community.html" class="text-xs font-semibold text-primary hover:underline shrink-0">View Community &rarr;</a>' +
       '</div>' +
 
       '<label class="flex items-start gap-2.5 cursor-pointer rounded-xl bg-white dark:bg-slate-800/70 border border-slate-200 dark:border-white/10 p-3">' +
