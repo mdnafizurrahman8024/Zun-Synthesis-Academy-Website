@@ -145,3 +145,55 @@ from (
     ('UPDATE', 'Live aggregate program statistics are now available', '/statistics', 'Dec 2026', 3)
 ) as v(badge, title, link_url, date_label, ord)
 where not exists (select 1 from public.announcements);
+
+-- 4) Ensure get_academy_stats() counts only real published courses/seminars
+--    (excluding the legacy category track placeholder slugs).
+create or replace function public.get_academy_stats()
+returns table (
+  total_programs       bigint,
+  total_enrollments    bigint,
+  certificates_issued  bigint,
+  waiver_recipients    bigint
+)
+language sql
+security definer
+set search_path = public
+as $$
+  with prog as (
+    select count(*)::bigint as cnt
+    from public.programs
+    where is_active = true
+      and slug not in (
+        'biological-sciences', 'bioinformatics-data', 'programming-tech',
+        'ai-research-vibe-coding', 'ielts-preparation', 'scholarship-guidance',
+        'training-workshops', 'free-seminar', 'custom-training'
+      )
+  ),
+  certs as (
+    select
+      count(*) filter (where coalesce(status, 'valid') = 'valid')::bigint as valid_cnt,
+      count(*) filter (where coalesce(is_scholarship_waiver, false))::bigint as legacy_waiver_cnt
+    from public.certificates
+  ),
+  pays as (
+    select
+      count(*) filter (where status = 'approved')::bigint as approved_cnt,
+      count(*) filter (where payment_method = 'waiver' and status = 'approved')::bigint as waiver_cnt
+    from public.payments
+  ),
+  legacy_unmatched_enroll as (
+    select count(*)::bigint as cnt from public.certificates c
+    where coalesce(c.status, 'valid') = 'valid'
+      and not exists (
+        select 1 from public.payments p
+        where p.status = 'approved'
+          and lower(coalesce(p.student_email, '')) = lower(coalesce(c.student_email, ''))
+          and lower(trim(p.program_title)) = lower(trim(c.course_title))
+      )
+  )
+  select
+    (select cnt from prog),
+    (select approved_cnt from pays) + (select cnt from legacy_unmatched_enroll),
+    (select valid_cnt from certs),
+    (select waiver_cnt from pays) + (select legacy_waiver_cnt from certs);
+$$;

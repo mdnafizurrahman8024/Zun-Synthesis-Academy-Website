@@ -529,6 +529,12 @@
     });
   }
 
+  var LEGACY_TRACK_SLUGS = {
+    'biological-sciences': 1, 'bioinformatics-data': 1, 'programming-tech': 1,
+    'ai-research-vibe-coding': 1, 'ielts-preparation': 1, 'scholarship-guidance': 1,
+    'training-workshops': 1, 'free-seminar': 1, 'custom-training': 1,
+  };
+
   function renderPrograms() {
     var wrap = $('zsaProgramsList');
     if (!wrap) return;
@@ -538,7 +544,31 @@
       return;
     }
 
-    allPrograms.forEach(function (prog) {
+    var realProgs = allPrograms.filter(function (p) { return !LEGACY_TRACK_SLUGS[p.slug]; });
+    var legacyProgs = allPrograms.filter(function (p) { return Boolean(LEGACY_TRACK_SLUGS[p.slug]); });
+
+    var countHdr = document.createElement('p');
+    countHdr.className = 'text-xs font-semibold text-slate-500 pb-1';
+    countHdr.textContent = realProgs.length + ' published course/seminar' + (realProgs.length === 1 ? '' : 's') +
+      (legacyProgs.length ? ' · ' + legacyProgs.length + ' legacy category track row(s) hidden below' : '');
+    wrap.appendChild(countHdr);
+
+    if (!realProgs.length) {
+      var emptyNote = document.createElement('p');
+      emptyNote.className = 'text-sm text-slate-500 py-3 rounded-2xl border border-dashed border-slate-300 dark:border-white/15 text-center';
+      emptyNote.textContent = 'No live courses or seminars yet. Click "New Program" to create one (choose Free Seminar, Programming & Tech, etc.).';
+      wrap.appendChild(emptyNote);
+    }
+
+    var legacyBox = null;
+    if (legacyProgs.length) {
+      legacyBox = document.createElement('details');
+      legacyBox.className = 'mt-4 rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-dark-900/30 p-3';
+      legacyBox.innerHTML = '<summary class="cursor-pointer text-xs font-bold text-slate-600 dark:text-slate-300 select-none">Legacy Category Track Rows (' + legacyProgs.length + ') &mdash; Optional</summary><div data-legacy-list class="space-y-3 mt-3"></div>';
+    }
+    var legacyList = legacyBox ? legacyBox.querySelector('[data-legacy-list]') : null;
+
+    realProgs.concat(legacyProgs).forEach(function (prog) {
       var card = document.createElement('article');
       card.className = 'rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-dark-900/50 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4';
 
@@ -631,8 +661,13 @@
       }
 
       card.append(info, btns);
-      wrap.appendChild(card);
+      if (LEGACY_TRACK_SLUGS[prog.slug] && legacyList) {
+        legacyList.appendChild(card);
+      } else {
+        wrap.appendChild(card);
+      }
     });
+    if (legacyBox) wrap.appendChild(legacyBox);
   }
 
   async function deleteProgram(prog) {
