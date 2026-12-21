@@ -17,6 +17,8 @@
     { "source": "/privacy.html", "destination": "/api/index.py" },
     { "source": "/terms", "destination": "/api/index.py" },
     { "source": "/terms.html", "destination": "/api/index.py" },
+    { "source": "/community", "destination": "/api/index.py" },
+    { "source": "/community.html", "destination": "/api/index.py" },
     { "source": "/", "destination": "/api/index.py" },
     { "source": "/(.*)", "destination": "/api/index.py" }
   ]

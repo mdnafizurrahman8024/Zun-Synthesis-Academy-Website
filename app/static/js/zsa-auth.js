@@ -363,13 +363,118 @@
     } catch (_) {}
   }
 
+  var PROFILE_SELECT = 'id, full_name, email, phone, institution, role, avatar_url, receive_launch_emails, bio, show_email_publicly, public_email, researchgate_url, scholar_url, linkedin_url, github_url, portfolio_url, custom_links, is_public_community, updated_at';
+
+  function showSiteToast(text, isError) {
+    var existing = $('zsaGlobalToast');
+    if (existing) existing.remove();
+    var el = document.createElement('div');
+    el.id = 'zsaGlobalToast';
+    el.setAttribute('role', 'status');
+    el.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[200] max-w-md px-5 py-3 rounded-2xl shadow-xl text-sm font-semibold ' +
+      (isError ? 'bg-red-600 text-white' : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900');
+    el.textContent = text;
+    document.body.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.remove(); }, 5000);
+  }
+
+  function ensureDeleteAccountModal() {
+    if ($('zsaDeleteAccountModal')) return $('zsaDeleteAccountModal');
+    var modal = document.createElement('div');
+    modal.id = 'zsaDeleteAccountModal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'zsaDelModalTitle');
+    modal.className = 'fixed inset-0 z-[180] hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4';
+    modal.innerHTML =
+      '<div class="relative w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-red-200 dark:border-red-500/30 p-6 shadow-2xl space-y-4">' +
+      '<button id="zsaDelCloseBtn" type="button" aria-label="Close" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-red-500"><i class="fas fa-times"></i></button>' +
+      '<div class="flex items-start gap-3">' +
+      '<span class="w-10 h-10 shrink-0 rounded-full bg-red-100 dark:bg-red-500/15 text-red-600 dark:text-red-400 flex items-center justify-center"><i class="fas fa-triangle-exclamation"></i></span>' +
+      '<div><h3 id="zsaDelModalTitle" class="text-lg font-bold text-slate-900 dark:text-white">Delete Account Permanently?</h3>' +
+      '<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">This will permanently delete your profile, course progress, and community listing. This action cannot be undone.</p></div>' +
+      '</div>' +
+      '<div id="zsaDelAdminGuard" class="hidden rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 px-3.5 py-2.5 text-xs font-semibold text-amber-800 dark:text-amber-200">Admin accounts cannot be deleted here. Please reassign the admin role in Supabase first.</div>' +
+      '<div id="zsaDelConfirmWrap" class="space-y-2">' +
+      '<label for="zsaDelConfirmInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Type <code class="px-1.5 py-0.5 rounded bg-red-50 dark:bg-red-500/15 text-red-600 dark:text-red-300 font-bold">DELETE</code> to confirm:</label>' +
+      '<input id="zsaDelConfirmInput" type="text" autocomplete="off" placeholder="DELETE" class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-red-400">' +
+      '</div>' +
+      '<p id="zsaDelError" class="hidden text-xs font-medium text-red-600 dark:text-red-400" role="alert"></p>' +
+      '<div class="flex flex-wrap justify-end gap-2 pt-1">' +
+      '<button id="zsaDelCancelBtn" type="button" class="px-4 py-2 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold">Cancel</button>' +
+      '<button id="zsaDelConfirmBtn" type="button" disabled class="px-4 py-2 rounded-full bg-red-600 text-white text-xs font-bold hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed">Delete Permanently</button>' +
+      '</div></div>';
+    document.body.appendChild(modal);
+
+    function close() {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+    $('zsaDelCloseBtn').addEventListener('click', close);
+    $('zsaDelCancelBtn').addEventListener('click', close);
+    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+    $('zsaDelConfirmInput').addEventListener('input', function () {
+      var role = String((currentProfile && currentProfile.role) || 'student').trim().toLowerCase();
+      var isAdmin = role === 'admin' || role === 'super_admin';
+      $('zsaDelConfirmBtn').disabled = isAdmin || this.value.trim() !== 'DELETE';
+    });
+    $('zsaDelConfirmBtn').addEventListener('click', async function () {
+      var btn = this;
+      var errEl = $('zsaDelError');
+      errEl.classList.add('hidden');
+      if ($('zsaDelConfirmInput').value.trim() !== 'DELETE') return;
+      btn.disabled = true;
+      btn.textContent = 'Deleting…';
+      try {
+        var client = await getAuthClient();
+        var uid = currentSession && currentSession.user ? currentSession.user.id : '';
+        var res = await client.rpc('delete_my_account');
+        if (res.error) throw res.error;
+        try { await client.auth.signOut(); } catch (_) {}
+        try {
+          Object.keys(localStorage).forEach(function (k) {
+            if (k === 'zsa-supabase-auth' || (uid && k.indexOf('zsa-cp:' + uid + ':') === 0)) {
+              localStorage.removeItem(k);
+            }
+          });
+        } catch (_) {}
+        currentSession = null;
+        currentProfile = null;
+        close();
+        global.closeStudentDashboard();
+        updateNavbar();
+        showSiteToast('Your account has been permanently deleted.', false);
+      } catch (err) {
+        errEl.textContent = friendlyError(err);
+        errEl.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'Delete Permanently';
+      }
+    });
+    return modal;
+  }
+
+  function openDeleteAccountModal() {
+    var modal = ensureDeleteAccountModal();
+    var role = String((currentProfile && currentProfile.role) || 'student').trim().toLowerCase();
+    var isAdmin = role === 'admin' || role === 'super_admin';
+    $('zsaDelAdminGuard').classList.toggle('hidden', !isAdmin);
+    $('zsaDelConfirmWrap').classList.toggle('hidden', isAdmin);
+    $('zsaDelConfirmInput').value = '';
+    $('zsaDelConfirmBtn').disabled = true;
+    $('zsaDelConfirmBtn').textContent = 'Delete Permanently';
+    $('zsaDelError').classList.add('hidden');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+
   async function fetchProfile() {
     if (!currentSession || !currentSession.user) return null;
     var client = await getAuthClient();
     var user = currentSession.user;
     var res = await client
       .from('profiles')
-      .select('id, full_name, email, phone, institution, role, avatar_url, receive_launch_emails, updated_at')
+      .select(PROFILE_SELECT)
       .eq('id', user.id)
       .maybeSingle();
 
@@ -383,6 +488,16 @@
       role: 'student',
       avatar_url: '',
       receive_launch_emails: true,
+      bio: '',
+      show_email_publicly: false,
+      public_email: '',
+      researchgate_url: '',
+      scholar_url: '',
+      linkedin_url: '',
+      github_url: '',
+      portfolio_url: '',
+      custom_links: [],
+      is_public_community: false,
     };
     return currentProfile;
   }
@@ -484,17 +599,51 @@
       '<input id="profileFullName" name="full_name" type="text" required minlength="2" maxlength="120" class="w-full rounded-xl px-4 py-2.5 bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/40">' +
       '</div>' +
       '<div>' +
-      '<label for="profileEmail" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Verified Email</label>' +
+      '<label for="profileEmail" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Verified Account Email</label>' +
       '<input id="profileEmail" type="email" disabled class="w-full rounded-xl px-4 py-2.5 bg-slate-100 dark:bg-dark-900/30 border border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 cursor-not-allowed">' +
       '</div>' +
-      '<div>' +
-      '<label for="profilePhone" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Phone Number</label>' +
-      '<input id="profilePhone" name="phone" type="tel" maxlength="40" placeholder="e.g. +880 1849-288024" class="w-full rounded-xl px-4 py-2.5 bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/40">' +
-      '</div>' +
-      '<div>' +
+      '<div class="md:col-span-2">' +
       '<label for="profileInstitution" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Institution / Organization</label>' +
       '<input id="profileInstitution" name="institution" type="text" maxlength="160" placeholder="e.g. University of Rajshahi" class="w-full rounded-xl px-4 py-2.5 bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/40">' +
       '</div>' +
+      '<div class="md:col-span-2">' +
+      '<div class="flex items-center justify-between mb-1"><label for="profileBio" class="block text-sm font-medium text-slate-700 dark:text-slate-300">Short Bio / Research Interests</label><span id="profileBioCounter" class="text-[11px] text-slate-500">0 / 180</span></div>' +
+      '<textarea id="profileBio" rows="2" maxlength="180" placeholder="e.g. One Health, Bioinformatics &amp; Computational Biology" class="w-full rounded-xl px-4 py-2.5 bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/40"></textarea>' +
+      '</div>' +
+
+      // Selective Public Community & Academic Links section
+      '<div class="md:col-span-2 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-slate-50/70 dark:bg-dark-900/40 p-4 sm:p-5 space-y-4">' +
+      '<div class="flex flex-wrap items-start justify-between gap-3">' +
+      '<div><h4 class="text-sm font-bold text-slate-900 dark:text-white">ZSA Community &amp; Professional Links</h4>' +
+      '<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">You are in full control: only the links and email you explicitly enable will appear in ZSA Community. Phone numbers and private account data are never shown publicly.</p></div>' +
+      '<a href="/community" class="text-xs font-semibold text-primary hover:underline shrink-0">View Community &rarr;</a>' +
+      '</div>' +
+
+      '<label class="flex items-start gap-2.5 cursor-pointer rounded-xl bg-white dark:bg-slate-800/70 border border-slate-200 dark:border-white/10 p-3">' +
+      '<input id="profilePublishCommunity" type="checkbox" class="mt-0.5 rounded border-slate-300 text-primary focus:ring-primary">' +
+      '<span><span class="block text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Publish my profile in ZSA Community</span>' +
+      '<span class="block text-[11px] text-slate-500 dark:text-slate-400">Off by default. Turn on when you want peers and researchers to find you.</span></span>' +
+      '</label>' +
+
+      '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' +
+      '<div class="md:col-span-2 space-y-2">' +
+      '<label for="profilePublicEmail" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Public Contact Email (optional)</label>' +
+      '<input id="profilePublicEmail" type="email" maxlength="200" placeholder="Leave blank to use verified email if enabled" class="w-full rounded-xl px-3.5 py-2 text-sm bg-white dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white">' +
+      '<label class="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer"><input id="profileShowEmail" type="checkbox" class="rounded border-slate-300 text-primary focus:ring-primary"><span>Show my email publicly in ZSA Community</span></label>' +
+      '</div>' +
+      '<div><label for="profileResearchGate" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">ResearchGate URL</label><input id="profileResearchGate" type="url" placeholder="https://www.researchgate.net/profile/..." class="w-full rounded-xl px-3.5 py-2 text-sm bg-white dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"></div>' +
+      '<div><label for="profileScholar" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Google Scholar URL</label><input id="profileScholar" type="url" placeholder="https://scholar.google.com/citations?user=..." class="w-full rounded-xl px-3.5 py-2 text-sm bg-white dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"></div>' +
+      '<div><label for="profileLinkedIn" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">LinkedIn URL</label><input id="profileLinkedIn" type="url" placeholder="https://linkedin.com/in/..." class="w-full rounded-xl px-3.5 py-2 text-sm bg-white dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"></div>' +
+      '<div><label for="profileGitHub" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">GitHub URL</label><input id="profileGitHub" type="url" placeholder="https://github.com/..." class="w-full rounded-xl px-3.5 py-2 text-sm bg-white dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"></div>' +
+      '<div class="md:col-span-2"><label for="profilePortfolio" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Portfolio / Website URL</label><input id="profilePortfolio" type="url" placeholder="https://your-site.com" class="w-full rounded-xl px-3.5 py-2 text-sm bg-white dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"></div>' +
+      '</div>' +
+
+      '<div class="space-y-2 pt-1">' +
+      '<div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Custom / Extra Links (ORCID, X, YouTube, Kaggle, etc.)</span>' +
+      '<button id="profileAddCustomLinkBtn" type="button" class="px-3 py-1 rounded-full border border-slate-300 dark:border-white/15 bg-white dark:bg-slate-800 text-[11px] font-semibold hover:border-primary"><i class="fas fa-plus mr-1"></i>Add Custom Link</button></div>' +
+      '<div id="profileCustomLinksWrap" class="space-y-2"></div>' +
+      '</div></div>' +
+
       '<div class="md:col-span-2 pt-2 border-t border-slate-200/80 dark:border-white/10">' +
       '<label class="flex items-start gap-3 cursor-pointer">' +
       '<input id="profileLaunchEmails" type="checkbox" class="mt-1 rounded border-slate-300 text-primary focus:ring-primary">' +
@@ -507,16 +656,52 @@
       '<button id="profileSaveBtn" type="submit" class="px-6 py-2.5 rounded-full bg-gradient-to-r from-primary to-secondary text-white text-sm font-semibold shadow-sm hover:opacity-95 transition-opacity">Save Changes</button>' +
       '<span id="profileSaveStatus" class="hidden text-sm font-medium" role="status"></span>' +
       '</div>' +
-      '<button id="dashboardLogoutBtn" type="button" class="text-sm font-semibold text-red-600 dark:text-red-400 hover:underline">Log Out</button>' +
+      '<div class="flex flex-wrap items-center gap-4">' +
+      '<button id="dashboardLogoutBtn" type="button" class="text-sm font-semibold text-slate-700 dark:text-slate-300 hover:underline">Log Out</button>' +
+      '<button id="dashboardDeleteAccountBtn" type="button" class="text-sm font-semibold text-red-600 dark:text-red-400 hover:underline">Delete Account Permanently</button>' +
+      '</div>' +
       '</div>' +
       '</form>';
 
     panel.appendChild(card);
     $('profileFullName').value = profile.full_name || '';
     $('profileEmail').value = (currentSession && currentSession.user && currentSession.user.email) || profile.email || '';
-    $('profilePhone').value = profile.phone || '';
     $('profileInstitution').value = profile.institution || '';
+    $('profileBio').value = profile.bio || '';
+    $('profileBioCounter').textContent = ($('profileBio').value.length) + ' / 180';
+    $('profileBio').addEventListener('input', function () {
+      $('profileBioCounter').textContent = this.value.length + ' / 180';
+    });
+    $('profilePublishCommunity').checked = Boolean(profile.is_public_community);
+    $('profilePublicEmail').value = profile.public_email || '';
+    $('profileShowEmail').checked = Boolean(profile.show_email_publicly);
+    $('profileResearchGate').value = profile.researchgate_url || '';
+    $('profileScholar').value = profile.scholar_url || '';
+    $('profileLinkedIn').value = profile.linkedin_url || '';
+    $('profileGitHub').value = profile.github_url || '';
+    $('profilePortfolio').value = profile.portfolio_url || '';
     $('profileLaunchEmails').checked = profile.receive_launch_emails !== false;
+
+    var customWrap = $('profileCustomLinksWrap');
+    function addCustomLinkRow(label, url) {
+      var row = document.createElement('div');
+      row.className = 'grid grid-cols-1 sm:grid-cols-[150px_minmax(0,1fr)_auto] gap-2 items-center';
+      row.innerHTML =
+        '<input type="text" data-cl-label maxlength="40" placeholder="Label (e.g. ORCID)" class="rounded-xl px-3 py-2 text-xs bg-white dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white">' +
+        '<input type="url" data-cl-url placeholder="https://..." class="rounded-xl px-3 py-2 text-xs bg-white dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white">' +
+        '<button type="button" data-cl-remove aria-label="Remove link" class="px-2.5 py-2 rounded-xl text-xs font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10"><i class="fas fa-trash"></i></button>';
+      row.querySelector('[data-cl-label]').value = label || '';
+      row.querySelector('[data-cl-url]').value = url || '';
+      row.querySelector('[data-cl-remove]').addEventListener('click', function () { row.remove(); });
+      customWrap.appendChild(row);
+    }
+    (Array.isArray(profile.custom_links) ? profile.custom_links : []).forEach(function (item) {
+      if (item && item.url) addCustomLinkRow(item.label || '', item.url);
+    });
+    $('profileAddCustomLinkBtn').addEventListener('click', function () {
+      if (customWrap.children.length >= 8) return;
+      addCustomLinkRow('', '');
+    });
 
     var previewBox = $('profileAvatarPreview');
     if (previewBox) {
@@ -552,7 +737,7 @@
             .from('profiles')
             .update({ avatar_url: bustUrl })
             .eq('id', currentSession.user.id)
-            .select('id, full_name, email, phone, institution, role, avatar_url, receive_launch_emails, updated_at')
+            .select(PROFILE_SELECT)
             .single();
           if (upRes.error) throw upRes.error;
           currentProfile = upRes.data;
@@ -569,14 +754,30 @@
     }
 
     $('dashboardLogoutBtn').addEventListener('click', handleSignOut);
+    $('dashboardDeleteAccountBtn').addEventListener('click', openDeleteAccountModal);
     $('zsaProfileForm').addEventListener('submit', async function (event) {
       event.preventDefault();
       var saveBtn = $('profileSaveBtn');
       var status = $('profileSaveStatus');
+      var customLinks = [];
+      Array.prototype.forEach.call(customWrap.children, function (row) {
+        var lbl = row.querySelector('[data-cl-label]').value.trim();
+        var url = row.querySelector('[data-cl-url]').value.trim();
+        if (url) customLinks.push({ label: lbl, url: url });
+      });
       var updates = {
         full_name: $('profileFullName').value.trim(),
-        phone: $('profilePhone').value.trim(),
         institution: $('profileInstitution').value.trim(),
+        bio: $('profileBio').value.trim().slice(0, 180),
+        is_public_community: $('profilePublishCommunity').checked,
+        public_email: $('profilePublicEmail').value.trim(),
+        show_email_publicly: $('profileShowEmail').checked,
+        researchgate_url: $('profileResearchGate').value.trim(),
+        scholar_url: $('profileScholar').value.trim(),
+        linkedin_url: $('profileLinkedIn').value.trim(),
+        github_url: $('profileGitHub').value.trim(),
+        portfolio_url: $('profilePortfolio').value.trim(),
+        custom_links: customLinks,
         receive_launch_emails: $('profileLaunchEmails').checked,
       };
       if (updates.full_name.length < 2) {
@@ -593,7 +794,7 @@
           .from('profiles')
           .update(updates)
           .eq('id', currentSession.user.id)
-          .select('id, full_name, email, phone, institution, role, avatar_url, receive_launch_emails, updated_at')
+          .select(PROFILE_SELECT)
           .single();
         if (res.error) throw res.error;
         currentProfile = res.data;
@@ -1330,6 +1531,18 @@
         await fetchProfile().catch(function () {});
       }
       updateNavbar();
+
+      // Support deep link /?dashboard=profile from ZSA Community page
+      try {
+        var params = new URLSearchParams(window.location.search || '');
+        if (params.get('dashboard') === 'profile') {
+          if (currentSession && currentSession.user) {
+            global.openStudentDashboard('profile');
+          } else {
+            openJoinModal('login');
+          }
+        }
+      } catch (_) {}
 
       client.auth.onAuthStateChange(function (event, session) {
         currentSession = session;

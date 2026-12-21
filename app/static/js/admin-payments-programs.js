@@ -132,7 +132,7 @@
 
   function switchTab(tab) {
     activeTab = tab;
-    ['payments', 'programs', 'signatories', 'partners', 'reviews', 'settings', 'logs'].forEach(function (name) {
+    ['payments', 'programs', 'signatories', 'partners', 'reviews', 'community', 'settings', 'logs'].forEach(function (name) {
       var panel = $('zsaTabPanel_' + name);
       var btn = $('zsaTabBtn_' + name);
       if (panel) panel.classList.toggle('hidden', name !== tab);
@@ -148,6 +148,7 @@
       if (tab === 'signatories') loadSignatories();
       if (tab === 'partners') loadPartners();
       if (tab === 'reviews') loadReviews();
+      if (tab === 'community') loadCommunityModeration();
       if (tab === 'settings') loadPaymentSettings();
       if (tab === 'logs') loadEmailLogs();
     }
@@ -1965,6 +1966,58 @@
   // ---------------------------------------------------------------------------
   // Tab: Partners & Collaborations
   // ---------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // Tab: Community Profile Moderation
+  // ---------------------------------------------------------------------------
+  async function loadCommunityModeration() {
+    var listEl = $('zsaCommModList');
+    var msg = $('zsaCommModMsg');
+    hideEl(msg);
+    if (!listEl) return;
+    listEl.innerHTML = '<p class="text-xs text-slate-500 py-4 text-center">Loading public community profiles…</p>';
+    try {
+      var ctx = await getSupabaseAndSession();
+      var res = await ctx.client.rpc('admin_list_community_profiles');
+      if (res.error) throw res.error;
+      var rows = Array.isArray(res.data) ? res.data : [];
+      listEl.replaceChildren();
+      if (!rows.length) {
+        listEl.innerHTML = '<p class="text-sm text-slate-500 py-4 text-center">No members have published a community profile yet.</p>';
+        return;
+      }
+      rows.forEach(function (m) {
+        var card = document.createElement('article');
+        card.className = 'rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-dark-900/50 p-4 flex flex-wrap items-center justify-between gap-3';
+        card.innerHTML =
+          '<div class="min-w-0">' +
+          '<p class="font-bold text-sm text-slate-900 dark:text-white">' + esc(m.full_name || 'Member') + '</p>' +
+          '<p class="text-xs text-slate-500">' + esc(m.email || '') + (m.institution ? ' · ' + esc(m.institution) : '') + '</p>' +
+          (m.bio ? '<p class="text-xs text-slate-600 dark:text-slate-300 mt-1 line-clamp-2">' + esc(m.bio) + '</p>' : '') +
+          '</div>';
+        var hideBtn = document.createElement('button');
+        hideBtn.type = 'button';
+        hideBtn.className = 'px-3.5 py-1.5 rounded-full bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300 text-xs font-semibold hover:bg-red-100';
+        hideBtn.textContent = 'Hide from Community';
+        hideBtn.addEventListener('click', async function () {
+          if (!confirm('Hide "' + (m.full_name || m.email) + '" from the public ZSA Community directory?')) return;
+          try {
+            var hRes = await ctx.client.rpc('admin_set_community_visibility', { p_profile_id: m.id, p_visible: false });
+            if (hRes.error) throw hRes.error;
+            showToast(msg, 'Profile hidden from ZSA Community.', 'success');
+            loadCommunityModeration();
+          } catch (err) {
+            showToast(msg, err.message || 'Could not update visibility.', 'error');
+          }
+        });
+        card.appendChild(hideBtn);
+        listEl.appendChild(card);
+      });
+    } catch (err) {
+      listEl.innerHTML = '';
+      showToast(msg, err.message || 'Could not load community profiles.', 'error');
+    }
+  }
+
   async function loadPartners() {
     var msg = $('zsaPartnerAdminMsg');
     hideEl(msg);
@@ -2331,6 +2384,7 @@
       '<button id="zsaTabBtn_signatories" type="button">Signatories &amp; Instructors</button>' +
       '<button id="zsaTabBtn_partners" type="button">Partners</button>' +
       '<button id="zsaTabBtn_reviews" type="button">Reviews</button>' +
+      '<button id="zsaTabBtn_community" type="button">Community</button>' +
       '<button id="zsaTabBtn_settings" type="button">Payment Settings</button>' +
       '<button id="zsaTabBtn_logs" type="button">Email Activity Log</button>' +
       '</div></div>' +
@@ -2408,6 +2462,16 @@
       '</div>' +
       '<div id="zsaRevModMsg" class="hidden" role="status"></div>' +
       '<div id="zsaReviewsAdminList" class="space-y-3"></div>' +
+      '</div>' +
+
+      // Tab: Community Moderation
+      '<div id="zsaTabPanel_community" class="hidden space-y-4">' +
+      '<div class="flex flex-wrap items-center justify-between gap-3">' +
+      '<div><h4 class="font-bold text-sm">Published ZSA Community Profiles</h4><p class="text-xs text-slate-500">Hide or unpublish any inappropriate public listing with one click.</p></div>' +
+      '<button id="zsaCommModRefreshBtn" type="button" class="px-3.5 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold">Refresh</button>' +
+      '</div>' +
+      '<div id="zsaCommModMsg" class="hidden" role="status"></div>' +
+      '<div id="zsaCommModList" class="space-y-3"></div>' +
       '</div>' +
 
       // Tab 3: Payment Settings
@@ -2683,7 +2747,7 @@
     document.body.appendChild(modalsWrap);
 
     // Wire tabs & filters
-    ['payments', 'programs', 'signatories', 'partners', 'reviews', 'settings', 'logs'].forEach(function (name) {
+    ['payments', 'programs', 'signatories', 'partners', 'reviews', 'community', 'settings', 'logs'].forEach(function (name) {
       $('zsaTabBtn_' + name).addEventListener('click', function () { switchTab(name); });
     });
     document.querySelectorAll('[data-rev-filter]').forEach(function (btn) {
@@ -2829,6 +2893,7 @@
     });
 
     $('zsaRevModRefreshBtn').addEventListener('click', loadReviews);
+    $('zsaCommModRefreshBtn').addEventListener('click', loadCommunityModeration);
 
     $('zsaSettingsForm').addEventListener('submit', savePaymentSettings);
 

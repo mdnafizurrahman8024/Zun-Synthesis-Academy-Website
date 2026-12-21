@@ -40,3 +40,13 @@ async def privacy_page() -> FileResponse:
 @router.get("/terms", include_in_schema=False)
 async def terms_page() -> FileResponse:
     return FileResponse(settings.static_dir / "terms.html")
+
+
+@router.get("/community", include_in_schema=False)
+async def community_page() -> FileResponse:
+    return FileResponse(settings.static_dir / "community.html")
+
+
+@router.get("/community.html", include_in_schema=False)
+async def community_html() -> FileResponse:
+    return FileResponse(settings.static_dir / "community.html")

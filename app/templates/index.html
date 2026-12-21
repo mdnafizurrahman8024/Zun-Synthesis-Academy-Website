@@ -509,14 +509,27 @@
       <h3 id="privacyTitle" class="text-2xl font-bold text-slate-800 dark:text-white mb-2">Privacy &amp; Security Policy</h3>
       <p class="text-sm text-slate-500 dark:text-slate-400 mb-6">Zun Synthesis Academy is committed to protecting the privacy and security of our learners.</p>
       <div class="space-y-5 text-sm text-slate-600 dark:text-slate-300">
-        <section><h4 class="font-bold text-slate-800 dark:text-white mb-1">Data Collection</h4><p>We may collect information you provide, such as your name, email address, learning interests, and messages, to respond to enquiries, manage registrations, and deliver educational services. We collect only information relevant to these purposes.</p></section>
-        <section><h4 class="font-bold text-slate-800 dark:text-white mb-1">Data Security</h4><p>We use reasonable administrative and technical safeguards to protect information against unauthorized access, loss, or misuse. No online transmission or storage method can be guaranteed completely secure.</p></section>
-        <section><h4 class="font-bold text-slate-800 dark:text-white mb-1">Cookies</h4><p>This site may use browser storage, including localStorage, to remember your theme preference. Essential cookies or similar technologies may support site functionality. You can manage or clear these through your browser settings.</p></section>
-        <section><h4 class="font-bold text-slate-800 dark:text-white mb-1">Third-Party Integrations</h4><p>We use third-party services for fonts, icons, and potential sign-in or embedded features. Those providers may process data under their own privacy policies. We do not sell your personal information.</p></section>
-        <section><h4 class="font-bold text-slate-800 dark:text-white mb-1">Anonymous Visit Analytics</h4><p>We record the page path and server-side visit time to understand aggregate traffic. We do not collect IP addresses, cookies, browser fingerprints, or account identifiers for this feature.</p></section>
-        <section><h4 class="font-bold text-slate-800 dark:text-white mb-1">Your Rights</h4><p>You may request access to, correction of, or deletion of personal information you have shared with us, subject to applicable requirements. Contact us using the details on this page to make a request or ask a privacy question.</p></section>
+        <section><h4 class="font-bold text-slate-800 dark:text-white mb-1">Data Collection &amp; Opt-In Community</h4><p>We collect only account, enrollment, and contact details you provide. Your phone number and private account data are never shown publicly. Inside ZSA Community, only the profile links and email you explicitly enable are displayed.</p></section>
+        <section><h4 class="font-bold text-slate-800 dark:text-white mb-1">Certificate Privacy Masking</h4><p>Public certificate searches mask email addresses and phone numbers (e.g. <code>m***@gmail.com</code>, <code>****8024</code>) so anonymous visitors cannot scrape personal contact details.</p></section>
+        <section><h4 class="font-bold text-slate-800 dark:text-white mb-1">Data Security &amp; Account Deletion</h4><p>Records are protected by Supabase Postgres Row Level Security (RLS). You may permanently delete your account, profile, course progress, and community listing anytime from <strong>My Dashboard &rarr; Profile</strong>. We never sell or rent your personal data.</p></section>
+        <section><h4 class="font-bold text-slate-800 dark:text-white mb-1">Third-Party Services &amp; Storage</h4><p>We use Supabase (Auth &amp; Storage), Google OAuth (optional), and privacy-enhanced YouTube embeds (<code>youtube-nocookie.com</code>). Browser <code>localStorage</code> stores theme preference and playback resume backup.</p></section>
       </div>
-      <p class="text-xs text-slate-500 dark:text-slate-400 mt-6">This policy may be updated as our services evolve. Read the full <a href="/privacy.html" class="text-primary font-semibold hover:underline">Privacy Policy</a> and <a href="/terms.html" class="text-primary font-semibold hover:underline">Terms of Service</a>.</p>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-6">Updated December 2026. View full page: <a href="/privacy.html" class="text-primary font-semibold hover:underline">Privacy Policy</a> &middot; <a href="/terms.html" class="text-primary font-semibold hover:underline">Terms of Service</a>.</p>
+    </div>
+  </div>
+
+  <div id="termsModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/60 backdrop-blur-sm transition-opacity" role="dialog" aria-modal="true" aria-labelledby="termsTitle">
+    <div class="bg-white dark:bg-slate-800 w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl p-8 shadow-2xl relative mx-4">
+      <button onclick="toggleTermsModal()" aria-label="Close terms and conditions" class="absolute top-4 right-4 text-slate-400 hover:text-red-500 transition-colors"><i class="fas fa-times text-xl"></i></button>
+      <h3 id="termsTitle" class="text-2xl font-bold text-slate-800 dark:text-white mb-2">Terms &amp; Conditions</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-6">Clear rules covering enrollments, recorded courses, payments, waivers, and credentials.</p>
+      <div class="space-y-5 text-sm text-slate-600 dark:text-slate-300">
+        <section><h4 class="font-bold text-slate-800 dark:text-white mb-1">1. Enrollments &amp; Manual Payments</h4><p>Free programs confirm instantly; paid programs require verified MFS/Bank payment (including any applicable Send Money/transfer charge) or an approved scholarship waiver. Each <code>TrxID</code> may only be used once.</p></section>
+        <section><h4 class="font-bold text-slate-800 dark:text-white mb-1">2. Recorded Courses &amp; Access Windows</h4><p>Unlisted YouTube lessons are strictly for the enrolled learner&rsquo;s personal study. Each lesson requires 90% unique watch time (fast-forwarding does not count). Programs may have Lifetime or fixed-day access; issued certificates stay verifiable after access expires.</p></section>
+        <section><h4 class="font-bold text-slate-800 dark:text-white mb-1">3. Refunds &amp; Waivers</h4><p>Manual fee payments are verified before enrollment activation. Contact <a href="mailto:zunsynthesisacademy@gmail.com" class="text-primary font-semibold hover:underline">zunsynthesisacademy@gmail.com</a> for payment discrepancies or refund reviews prior to course access. Waiver seats are reviewed on financial need and merit.</p></section>
+        <section><h4 class="font-bold text-slate-800 dark:text-white mb-1">4. Certificate Authenticity &amp; Community Conduct</h4><p>Certificates must not be altered or forged; ZSA may revoke credentials obtained fraudulently. Public community profiles must contain accurate, respectful academic information.</p></section>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-6">Updated December 2026. View full page: <a href="/terms.html" class="text-primary font-semibold hover:underline">Terms of Service</a> &middot; <a href="/privacy.html" class="text-primary font-semibold hover:underline">Privacy Policy</a>.</p>
     </div>
   </div>
 
@@ -1027,6 +1040,28 @@
     </div>
   </section>
 
+  <!-- Privacy Policy & Terms & Conditions (Side-by-Side above About the Founder) -->
+  <section id="legal" class="relative z-10 pb-12 pt-4" aria-label="Legal policies">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+        <button type="button" onclick="togglePrivacyModal()" class="text-left rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-800/70 backdrop-blur-md p-5 sm:p-6 shadow-sm hover:border-primary/60 transition-colors flex items-start justify-between gap-4 group">
+          <div class="min-w-0">
+            <h3 class="text-base sm:text-lg font-heading font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors">Privacy Policy</h3>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">Opt-in community profiles, masked certificate verification, account deletion, and zero data selling.</p>
+          </div>
+          <span class="w-9 h-9 shrink-0 rounded-full bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-white/10 flex items-center justify-center text-primary" aria-hidden="true"><i class="fas fa-shield-halved text-sm"></i></span>
+        </button>
+        <button type="button" onclick="toggleTermsModal()" class="text-left rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-800/70 backdrop-blur-md p-5 sm:p-6 shadow-sm hover:border-primary/60 transition-colors flex items-start justify-between gap-4 group">
+          <div class="min-w-0">
+            <h3 class="text-base sm:text-lg font-heading font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors">Terms &amp; Conditions</h3>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">Course access, 90% completion, MFS payment verification, waivers, refunds, and certificate authenticity.</p>
+          </div>
+          <span class="w-9 h-9 shrink-0 rounded-full bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-white/10 flex items-center justify-center text-primary" aria-hidden="true"><i class="fas fa-file-contract text-sm"></i></span>
+        </button>
+      </div>
+    </div>
+  </section>
+
   <!-- About Me Section -->
   <section id="about"
     class="py-24 bg-slate-100/50 dark:bg-dark-800/50 relative z-10 border-y border-slate-200 dark:border-white/5">
@@ -1185,6 +1220,7 @@
         <a href="#news" class="hover:text-primary transition-colors">News</a>
         <a href="/verify.html" class="hover:text-primary transition-colors">Verify</a>
         <a href="/statistics" class="hover:text-primary transition-colors">Statistics</a>
+        <a href="/community" class="hover:text-primary transition-colors">Community</a>
         <a href="#about" class="hover:text-primary transition-colors">About Us</a>
         <a href="#partners" class="hover:text-primary transition-colors">Partners</a>
         <a href="#reviews" class="hover:text-primary transition-colors">Reviews</a>
@@ -1218,6 +1254,13 @@
 
     function togglePrivacyModal() {
       const modal = document.getElementById('privacyModal');
+      const isOpening = modal.classList.contains('hidden');
+      modal.classList.toggle('hidden', !isOpening);
+      modal.classList.toggle('flex', isOpening);
+    }
+
+    function toggleTermsModal() {
+      const modal = document.getElementById('termsModal');
       const isOpening = modal.classList.contains('hidden');
       modal.classList.toggle('hidden', !isOpening);
       modal.classList.toggle('flex', isOpening);
@@ -1304,6 +1347,7 @@
       { label: 'News', href: '#news', section: 'news' },
       { label: 'Verify', href: '/verify.html', section: 'verify' },
       { label: 'Statistics', href: '/statistics' },
+      { label: 'Community', href: '/community' },
       { label: 'About', href: '#about', dropdown: ABOUT_DROPDOWN_ITEMS },
       { label: 'Contact', href: '#contact', section: 'contact' }
     ].filter(item => !item.section || SECTION_CONFIG[item.section] !== false);
@@ -1314,6 +1358,7 @@
       { label: 'News', href: '#news', section: 'news' },
       { label: 'Verify', href: '/verify.html', section: 'verify' },
       { label: 'Statistics', href: '/statistics' },
+      { label: 'Community', href: '/community' },
       { label: 'About Us', href: '#about', section: 'about' },
       { label: 'Partners', href: '#partners', section: 'partners' },
       { label: 'Reviews', href: '#reviews', section: 'testimonials' },
