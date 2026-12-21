@@ -640,6 +640,7 @@
           field('bulkSupabaseSession').textContent = 'Connected as ' + user.email;
           field('bulkSupabaseLoginButton').classList.add('hidden');
           field('bulkSupabaseLogoutButton').classList.remove('hidden');
+          window.dispatchEvent(new CustomEvent('zsa-admin-sb-auth', { detail: { session: activeSession, user: user } }));
           return;
         }
         var form = field('bulkSupabaseLoginForm');
@@ -672,6 +673,7 @@
         field('bulkSupabaseSession').textContent = 'Connected as ' + result.data.user.email;
         field('bulkSupabaseLoginButton').classList.add('hidden');
         field('bulkSupabaseLogoutButton').classList.remove('hidden');
+        window.dispatchEvent(new CustomEvent('zsa-admin-sb-auth', { detail: { session: activeSession, user: result.data.user } }));
       } catch (err) {
         setMessage(message, err.message || 'Sign in failed.', 'error');
       }
@@ -683,6 +685,7 @@
       field('bulkSupabaseSession').textContent = 'Supabase admin connection required';
       field('bulkSupabaseLoginButton').classList.remove('hidden');
       field('bulkSupabaseLogoutButton').classList.add('hidden');
+      window.dispatchEvent(new CustomEvent('zsa-admin-sb-auth', { detail: { session: null, user: null } }));
     });
 
     field('bulkCertificateFile').addEventListener('change', async function (event) {
@@ -729,6 +732,14 @@
       );
     });
   }
+
+  window.ZSA_ADMIN_SB = {
+    loadClient: loadSupabaseClient,
+    verifyAdminRole: verifyAdminRole,
+    getSession: function () { return activeSession; },
+    downloadCsv: downloadCsv,
+    csvCell: csvCell,
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init, { once: true });

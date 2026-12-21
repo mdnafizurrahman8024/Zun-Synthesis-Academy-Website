@@ -11,6 +11,8 @@ from app.routes.admin_users import router as admin_users_router
 from app.routes.courses import router as courses_router
 from app.routes.certificates import router as certificate_admin_router
 from app.routes.bulk_certificates import router as bulk_certificates_router
+from app.routes.payments import router as payments_router
+from app.routes.announcements import router as announcements_router
 from app.routes.pages import router as pages_router
 from app.routes.students import router as students_router
 from app.routes.media import router as media_router
@@ -45,6 +47,8 @@ app.include_router(media_router)
 app.include_router(courses_router)
 app.include_router(certificate_admin_router)
 app.include_router(bulk_certificates_router)
+app.include_router(payments_router)
+app.include_router(announcements_router)
 app.include_router(students_router)
 app.include_router(student_dashboard_router)
 app.include_router(certificate_public_router)

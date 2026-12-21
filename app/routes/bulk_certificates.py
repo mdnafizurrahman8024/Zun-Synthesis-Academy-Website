@@ -24,7 +24,7 @@ from urllib import request as urlrequest
 from fastapi import APIRouter, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
-from app.services.mailer import send_certificate_email, smtp_configured
+from app.services.mailer import log_email_attempt, send_certificate_email, smtp_configured
 
 router = APIRouter(prefix="/api/certificates", tags=["bulk-certificates"])
 
@@ -59,8 +59,8 @@ def _supabase_json(url: str, *, method: str = "GET", headers: dict, body: dict |
         return json.loads(raw) if raw else None
 
 
-def _require_supabase_admin(authorization: Optional[str]) -> tuple[str, str]:
-    """Validate Supabase Bearer token and ensure caller is an admin."""
+def _verify_supabase_bearer(authorization: Optional[str]) -> tuple[str, str, str, dict]:
+    """Validate Supabase Bearer token and return (token, supabase_url, anon_key, user)."""
     if not authorization or not authorization.lower().startswith("bearer "):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -94,11 +94,27 @@ def _require_supabase_admin(authorization: Optional[str]) -> tuple[str, str]:
             detail="Could not verify session with Supabase Auth.",
         ) from exc
 
-    user_id = (user or {}).get("id")
-    app_role = ((user or {}).get("app_metadata") or {}).get("role")
+    if not isinstance(user, dict) or not user.get("id"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Supabase user payload.",
+        )
+    return token, supabase_url, anon_key, user
+
+
+def _require_supabase_admin_with_user(authorization: Optional[str]) -> tuple[str, str, str, dict]:
+    """Validate Supabase Bearer token and ensure caller has admin/super_admin role."""
+    token, supabase_url, anon_key, user = _verify_supabase_bearer(authorization)
+    user_id = user.get("id")
+    app_role = (user.get("app_metadata") or {}).get("role")
     is_admin = app_role in {"admin", "super_admin"}
 
     if not is_admin and user_id:
+        headers = {
+            "apikey": anon_key,
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        }
         try:
             q = urlparse.quote(str(user_id), safe="")
             rows = _supabase_json(
@@ -113,9 +129,14 @@ def _require_supabase_admin(authorization: Optional[str]) -> tuple[str, str]:
     if not is_admin:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin role is required to send bulk certificate emails.",
+            detail="Admin role is required to perform this action.",
         )
 
+    return token, supabase_url, anon_key, user
+
+
+def _require_supabase_admin(authorization: Optional[str]) -> tuple[str, str]:
+    token, supabase_url, _anon_key, _user = _require_supabase_admin_with_user(authorization)
     return token, supabase_url
 
 
@@ -158,8 +179,8 @@ def send_bulk_certificates(
     request: Request,
     authorization: Optional[str] = Header(default=None),
 ) -> dict:
-    token, supabase_url = _require_supabase_admin(authorization)
-    anon_key = _env("SUPABASE_PUBLISHABLE_KEY")
+    token, supabase_url, anon_key, admin_user = _require_supabase_admin_with_user(authorization)
+    admin_id = str(admin_user.get("id") or "") or None
 
     if not body.dry_run and not smtp_configured():
         raise HTTPException(
@@ -192,7 +213,7 @@ def send_bulk_certificates(
             time.sleep(body.delay_seconds)
 
         try:
-            send_certificate_email(
+            send_res = send_certificate_email(
                 recipient_name=item.student_name,
                 recipient_email=item.student_email,
                 course_title=item.course_title,
@@ -210,6 +231,19 @@ def send_bulk_certificates(
                 sent=True,
                 error_message=None,
             )
+            log_email_attempt(
+                supabase_url=supabase_url,
+                anon_key=anon_key,
+                auth_token=token,
+                email_type="certificate_issued",
+                recipient_email=item.student_email,
+                recipient_name=item.student_name,
+                subject=send_res.get("subject", f"Your Zun Synthesis Academy Certificate — {item.course_title}"),
+                related_table="certificates",
+                related_id=item.verify_code,
+                status="sent",
+                triggered_by=admin_id,
+            )
             sent_count += 1
             results.append({
                 "verify_code": item.verify_code,
@@ -226,6 +260,20 @@ def send_bulk_certificates(
                 verify_code=item.verify_code,
                 sent=False,
                 error_message=err_msg,
+            )
+            log_email_attempt(
+                supabase_url=supabase_url,
+                anon_key=anon_key,
+                auth_token=token,
+                email_type="certificate_issued",
+                recipient_email=item.student_email,
+                recipient_name=item.student_name,
+                subject=f"Your Zun Synthesis Academy Certificate — {item.course_title} ({item.verify_code})",
+                related_table="certificates",
+                related_id=item.verify_code,
+                status="failed",
+                error_message=err_msg,
+                triggered_by=admin_id,
             )
             failed_count += 1
             results.append({

@@ -1,0 +1,1024 @@
+(function () {
+  'use strict';
+
+  var activeTab = 'payments';
+  var paymentFilter = 'all';
+  var allPayments = [];
+  var allPrograms = [];
+  var allLogs = [];
+  var currentSession = null;
+  var reviewRow = null;
+  var launchProgram = null;
+  var CERT_CSV_COLUMNS = [
+    'student_name',
+    'student_email',
+    'student_phone',
+    'course_title',
+    'course_description',
+    'issue_date',
+    'program_tier',
+    'certificate_type',
+    'is_scholarship_waiver',
+  ];
+
+  var MFS_REJECT_PRESETS = [
+    'Incomplete amount — transfer charge missing',
+    'Transaction ID could not be verified',
+  ];
+  var WAIVER_REJECT_PRESETS = [
+    'Limited waiver seats available for this batch',
+    'More supporting information needed',
+  ];
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function esc(val) {
+    return String(val == null ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function fmtBdt(amount) {
+    var n = Number(amount || 0);
+    return 'BDT ' + n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  function fmtDateTime(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    return d.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function showToast(el, text, kind) {
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'text-sm rounded-xl px-4 py-2.5 ' + (
+      kind === 'error'
+        ? 'bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300 border border-red-200 dark:border-red-500/20'
+        : kind === 'success'
+          ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/20'
+          : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10'
+    );
+    el.classList.remove('hidden');
+  }
+
+  function hideEl(el) {
+    if (el) el.classList.add('hidden');
+  }
+
+  async function getSupabaseAndSession() {
+    if (!window.ZSA_ADMIN_SB) throw new Error('Admin Supabase module is still loading.');
+    var client = await window.ZSA_ADMIN_SB.loadClient();
+    var res = await client.auth.getSession();
+    var session = res.data && res.data.session;
+    if (!session || !session.user) {
+      currentSession = null;
+      throw new Error('Connect your Supabase Admin account above first.');
+    }
+    var ok = await window.ZSA_ADMIN_SB.verifyAdminRole(client, session.user);
+    if (!ok) {
+      currentSession = null;
+      throw new Error('This Supabase account does not have admin privileges.');
+    }
+    currentSession = session;
+    return { client: client, session: session };
+  }
+
+  function setConnectedBanner(session) {
+    var banner = $('zsaHubConnStatus');
+    var body = $('zsaHubBody');
+    if (!banner || !body) return;
+    if (session && session.user) {
+      banner.textContent = 'Supabase Admin connected: ' + session.user.email;
+      banner.className = 'text-xs font-semibold text-emerald-600 dark:text-emerald-400';
+      body.classList.remove('opacity-60');
+    } else {
+      banner.textContent = 'Click "Connect Supabase admin" above to manage payments, programs, and emails.';
+      banner.className = 'text-xs text-slate-500';
+      body.classList.add('opacity-60');
+    }
+  }
+
+  function switchTab(tab) {
+    activeTab = tab;
+    ['payments', 'programs', 'settings', 'logs'].forEach(function (name) {
+      var panel = $('zsaTabPanel_' + name);
+      var btn = $('zsaTabBtn_' + name);
+      if (panel) panel.classList.toggle('hidden', name !== tab);
+      if (btn) {
+        btn.className = name === tab
+          ? 'px-4 py-2 rounded-full text-sm font-bold bg-navy dark:bg-white text-white dark:text-dark-900 shadow-sm'
+          : 'px-4 py-2 rounded-full text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10';
+      }
+    });
+    if (currentSession) {
+      if (tab === 'payments') loadPayments();
+      if (tab === 'programs') loadPrograms();
+      if (tab === 'settings') loadPaymentSettings();
+      if (tab === 'logs') loadEmailLogs();
+    }
+  }
+
+  async function apiAdminFetch(path, options) {
+    var ctx = await getSupabaseAndSession();
+    var headers = Object.assign({
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer ' + ctx.session.access_token,
+    }, (options && options.headers) || {});
+    var resp = await fetch(path, Object.assign({}, options, { headers: headers }));
+    var data = await resp.json().catch(function () { return {}; });
+    if (!resp.ok) throw new Error(data.detail || 'Request failed (' + resp.status + ').');
+    return data;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Tab 1: Payments, Enrollments & Waiver Review
+  // ---------------------------------------------------------------------------
+  async function loadPayments() {
+    var msg = $('zsaPayAdminMsg');
+    hideEl(msg);
+    try {
+      var ctx = await getSupabaseAndSession();
+      var res = await ctx.client
+        .from('payments')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(500);
+      if (res.error) throw res.error;
+      allPayments = res.data || [];
+      renderPayments();
+    } catch (err) {
+      showToast(msg, err.message || 'Could not load payments.', 'error');
+    }
+  }
+
+  function filteredPayments() {
+    var q = ($('zsaPaySearch')?.value || '').trim().toLowerCase();
+    return allPayments.filter(function (row) {
+      if (paymentFilter === 'pending' && row.status !== 'pending') return false;
+      if (paymentFilter === 'waiver' && row.payment_method !== 'waiver') return false;
+      if (paymentFilter === 'approved' && row.status !== 'approved') return false;
+      if (paymentFilter === 'rejected' && row.status !== 'rejected') return false;
+      if (q) {
+        var hay = [
+          row.student_name,
+          row.student_email,
+          row.student_phone,
+          row.trx_id,
+          row.reference_code,
+          row.program_title,
+        ].join(' ').toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderPayments() {
+    var tbody = $('zsaPaymentsTableBody');
+    var empty = $('zsaPaymentsEmpty');
+    if (!tbody) return;
+    var list = filteredPayments();
+    tbody.replaceChildren();
+    if (empty) empty.classList.toggle('hidden', list.length > 0);
+
+    list.forEach(function (row) {
+      var tr = document.createElement('tr');
+      tr.className = 'border-t border-slate-200 dark:border-white/10 align-top';
+
+      var methodBadge = row.payment_method === 'free'
+        ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800">FREE</span>'
+        : row.payment_method === 'waiver'
+          ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">WAIVER</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800">MFS · ' + esc(String(row.payment_method || '').toUpperCase()) + '</span>';
+
+      var statusBadge = row.status === 'approved'
+        ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Approved</span>'
+        : row.status === 'rejected'
+          ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700">Rejected</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Pending</span>';
+
+      var emailBadge = row.notification_sent
+        ? '<span class="text-xs font-semibold text-emerald-600" title="' + esc(fmtDateTime(row.notification_sent_at)) + '">Sent</span>'
+        : row.notification_error
+          ? '<span class="text-xs font-semibold text-red-600" title="' + esc(row.notification_error) + '">Failed</span>'
+          : '<span class="text-xs text-slate-400">Not sent</span>';
+
+      var waiverSuffix = row.payment_method === 'waiver' && row.approved_waiver_type
+        ? '<div class="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5">' + esc(row.approved_waiver_type === 'full' ? 'Full Waiver' : 'Partial Waiver') + '</div>'
+        : '';
+
+      tr.innerHTML =
+        '<td class="px-3 py-3"><div class="font-semibold text-slate-900 dark:text-white">' + esc(row.student_name) + '</div><div class="text-xs text-slate-500">' + esc(row.student_email) + '</div>' + (row.student_phone ? '<div class="text-xs text-slate-400">' + esc(row.student_phone) + '</div>' : '') + '</td>' +
+        '<td class="px-3 py-3"><div class="font-medium">' + esc(row.program_title) + '</div><div class="text-[11px] text-slate-500 uppercase">' + esc(row.program_tier) + '</div></td>' +
+        '<td class="px-3 py-3 whitespace-nowrap">' + methodBadge + waiverSuffix + '</td>' +
+        '<td class="px-3 py-3 whitespace-nowrap text-xs"><div>Fee: ' + esc(fmtBdt(row.program_fee_bdt)) + '</div><div class="font-semibold">Sent: ' + esc(fmtBdt(row.amount_bdt)) + '</div></td>' +
+        '<td class="px-3 py-3 text-center text-xs">' + (row.charge_acknowledged ? '<span class="text-emerald-600 font-bold">Yes</span>' : '<span class="text-slate-400">—</span>') + '</td>' +
+        '<td class="px-3 py-3 font-mono text-xs whitespace-nowrap"><div>' + esc(row.reference_code || '—') + '</div>' + (row.trx_id ? '<div class="text-primary font-bold">' + esc(row.trx_id) + '</div>' : '') + '</td>' +
+        '<td class="px-3 py-3 whitespace-nowrap">' + statusBadge + '</td>' +
+        '<td class="px-3 py-3 whitespace-nowrap">' + emailBadge + '</td>' +
+        '<td class="px-3 py-3 text-xs text-slate-500 whitespace-nowrap">' + esc(fmtDate(row.created_at)) + '</td>' +
+        '<td class="px-3 py-3 whitespace-nowrap"><div class="flex flex-wrap gap-1.5" data-pay-actions></div></td>';
+
+      var actions = tr.querySelector('[data-pay-actions]');
+      if (row.payment_method === 'waiver') {
+        var revBtn = document.createElement('button');
+        revBtn.type = 'button';
+        revBtn.className = 'px-2.5 py-1 rounded-lg bg-amber-600 text-white text-xs font-semibold hover:opacity-90';
+        revBtn.textContent = 'Review Application';
+        revBtn.addEventListener('click', function () { openReviewModal(row); });
+        actions.appendChild(revBtn);
+      } else if (row.status === 'pending') {
+        var appBtn = document.createElement('button');
+        appBtn.type = 'button';
+        appBtn.className = 'px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:opacity-90';
+        appBtn.textContent = 'Approve & Email';
+        appBtn.addEventListener('click', function () { openReviewModal(row, 'approved'); });
+
+        var rejBtn = document.createElement('button');
+        rejBtn.type = 'button';
+        rejBtn.className = 'px-2.5 py-1 rounded-lg bg-red-600 text-white text-xs font-semibold hover:opacity-90';
+        rejBtn.textContent = 'Reject & Email';
+        rejBtn.addEventListener('click', function () { openReviewModal(row, 'rejected'); });
+
+        actions.append(appBtn, rejBtn);
+      }
+
+      if (row.status !== 'pending' && !row.notification_sent) {
+        var retryBtn = document.createElement('button');
+        retryBtn.type = 'button';
+        retryBtn.className = 'px-2.5 py-1 rounded-lg border border-primary text-primary text-xs font-semibold hover:bg-primary/10';
+        retryBtn.textContent = 'Retry Email';
+        retryBtn.addEventListener('click', function () { retryPaymentEmail(row, retryBtn); });
+        actions.appendChild(retryBtn);
+      }
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  async function retryPaymentEmail(row, btn) {
+    var msg = $('zsaPayAdminMsg');
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    try {
+      var res = await apiAdminFetch('/api/payments/notify', {
+        method: 'POST',
+        body: JSON.stringify({ payment_id: row.id }),
+      });
+      if (res.sent) {
+        showToast(msg, 'Email sent to ' + row.student_email + ' (' + res.event_type + ').', 'success');
+      } else {
+        showToast(msg, 'Email failed: ' + (res.error || 'Unknown error'), 'error');
+      }
+      await loadPayments();
+    } catch (err) {
+      showToast(msg, err.message || 'Retry failed.', 'error');
+      btn.disabled = false;
+      btn.textContent = 'Retry Email';
+    }
+  }
+
+  function openReviewModal(row, presetMode) {
+    reviewRow = row;
+    var modal = $('zsaReviewModal');
+    var isWaiver = row.payment_method === 'waiver';
+    $('zsaRevTitle').textContent = isWaiver ? 'Waiver Application Review' : 'Payment Verification Review';
+    $('zsaRevSubtitle').textContent = row.student_name + ' · ' + row.program_title;
+    $('zsaRevWaiverBlock').classList.toggle('hidden', !isWaiver);
+    $('zsaRevWaiverTypeWrap').classList.toggle('hidden', !isWaiver);
+    $('zsaRevMsg').classList.add('hidden');
+    $('zsaRevNote').value = row.admin_note || '';
+
+    var summary = $('zsaRevSummary');
+    summary.innerHTML =
+      '<div><strong>Student:</strong> ' + esc(row.student_name) + ' (' + esc(row.student_email) + ')</div>' +
+      (row.student_phone ? '<div><strong>Phone:</strong> ' + esc(row.student_phone) + '</div>' : '') +
+      '<div><strong>Program:</strong> ' + esc(row.program_title) + ' (' + esc(fmtBdt(row.program_fee_bdt)) + ')</div>' +
+      '<div><strong>Method:</strong> ' + esc(String(row.payment_method || '').toUpperCase()) + (row.trx_id ? ' · TrxID: <code class="font-mono font-bold">' + esc(row.trx_id) + '</code>' : '') + '</div>' +
+      '<div><strong>Ref Code:</strong> <code class="font-mono">' + esc(row.reference_code || '—') + '</code> · <strong>Amount Sent:</strong> ' + esc(fmtBdt(row.amount_bdt)) + '</div>';
+
+    if (isWaiver) {
+      $('zsaRevApprovedType').value = row.approved_waiver_type || row.waiver_type || 'full';
+      var docHtml = row.supporting_doc_url && /^https:\/\//i.test(row.supporting_doc_url)
+        ? '<a href="' + esc(row.supporting_doc_url) + '" target="_blank" rel="noopener noreferrer" class="text-primary underline break-all">' + esc(row.supporting_doc_url) + '</a>'
+        : '<span class="text-slate-400">None provided</span>';
+      $('zsaRevWaiverBlock').innerHTML =
+        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">' +
+        '<div><strong>Institution:</strong> ' + esc(row.institution || '—') + '</div>' +
+        '<div><strong>Academic Status:</strong> ' + esc(row.academic_status || '—') + '</div>' +
+        '<div><strong>Requested Type:</strong> ' + esc(row.waiver_type === 'partial' ? 'Partial Waiver' : 'Full Waiver') + '</div>' +
+        '<div><strong>Declaration:</strong> ' + (row.waiver_declaration ? 'Confirmed' : 'No') + '</div>' +
+        '</div>' +
+        '<div class="text-xs mt-2"><strong>Why do they need this waiver?</strong><p class="mt-1 whitespace-pre-wrap text-slate-700 dark:text-slate-300">' + esc(row.waiver_reason || '—') + '</p></div>' +
+        '<div class="text-xs mt-2"><strong>How will they use the skills?</strong><p class="mt-1 whitespace-pre-wrap text-slate-700 dark:text-slate-300">' + esc(row.waiver_motivation || '—') + '</p></div>' +
+        '<div class="text-xs mt-2"><strong>Supporting Document:</strong> ' + docHtml + '</div>';
+    }
+
+    var presetWrap = $('zsaRevPresets');
+    presetWrap.replaceChildren();
+    var presets = isWaiver ? WAIVER_REJECT_PRESETS : MFS_REJECT_PRESETS;
+    presets.forEach(function (text) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'px-2.5 py-1 rounded-full border border-slate-300 dark:border-white/15 text-[11px] hover:border-red-400';
+      b.textContent = text;
+      b.addEventListener('click', function () { $('zsaRevNote').value = text; });
+      presetWrap.appendChild(b);
+    });
+
+    if (presetMode === 'rejected') $('zsaRevNote').focus();
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+
+  async function decideReview(decision) {
+    if (!reviewRow) return;
+    var msg = $('zsaRevMsg');
+    var appBtn = $('zsaRevApproveBtn');
+    var rejBtn = $('zsaRevRejectBtn');
+    appBtn.disabled = true;
+    rejBtn.disabled = true;
+
+    try {
+      var ctx = await getSupabaseAndSession();
+      var note = $('zsaRevNote').value.trim();
+      var patch = {
+        status: decision,
+        admin_note: note || null,
+        reviewed_at: new Date().toISOString(),
+        reviewed_by: ctx.session.user.id,
+      };
+      if (reviewRow.payment_method === 'waiver') {
+        patch.approved_waiver_type = decision === 'approved' ? $('zsaRevApprovedType').value : null;
+      }
+
+      var upRes = await ctx.client.from('payments').update(patch).eq('id', reviewRow.id);
+      if (upRes.error) throw upRes.error;
+
+      var mailRes = await apiAdminFetch('/api/payments/notify', {
+        method: 'POST',
+        body: JSON.stringify({ payment_id: reviewRow.id }),
+      });
+
+      var summaryText = 'Saved as ' + decision.toUpperCase() + '. ';
+      if (mailRes.sent) {
+        summaryText += 'Notification email sent to ' + reviewRow.student_email + '.';
+        showToast($('zsaPayAdminMsg'), summaryText, 'success');
+      } else {
+        summaryText += 'Warning: email failed (' + (mailRes.error || 'SMTP error') + '). You can click Retry Email.';
+        showToast($('zsaPayAdminMsg'), summaryText, 'error');
+      }
+
+      $('zsaReviewModal').classList.add('hidden');
+      $('zsaReviewModal').classList.remove('flex');
+      await loadPayments();
+    } catch (err) {
+      showToast(msg, err.message || 'Could not save decision.', 'error');
+    } finally {
+      appBtn.disabled = false;
+      rejBtn.disabled = false;
+    }
+  }
+
+  function exportApprovedCsv() {
+    var msg = $('zsaPayAdminMsg');
+    var approved = allPayments.filter(function (r) { return r.status === 'approved'; });
+    if (!approved.length) {
+      return showToast(msg, 'No approved enrollments found to export.', 'error');
+    }
+    var today = new Date().toISOString().slice(0, 10);
+    var rows = approved.map(function (r) {
+      var isPaid = r.program_tier === 'paid';
+      return {
+        student_name: r.student_name,
+        student_email: r.student_email || '',
+        student_phone: r.student_phone || '',
+        course_title: r.program_title,
+        course_description: '',
+        issue_date: today,
+        program_tier: isPaid ? 'paid' : 'free',
+        certificate_type: isPaid ? 'completion' : 'participation',
+        is_scholarship_waiver: r.payment_method === 'waiver' ? 'true' : 'false',
+      };
+    });
+    window.ZSA_ADMIN_SB.downloadCsv('ZSA-Approved-Enrollments-Certificates.csv', CERT_CSV_COLUMNS, rows);
+    showToast(msg, 'Exported ' + rows.length + ' approved enrollment(s) to CSV for Bulk Certificate Issuance.', 'success');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Tab 2: Programs & Launch Broadcast
+  // ---------------------------------------------------------------------------
+  async function loadPrograms() {
+    var msg = $('zsaProgAdminMsg');
+    hideEl(msg);
+    try {
+      var ctx = await getSupabaseAndSession();
+      var res = await ctx.client.from('programs').select('*').order('created_at', { ascending: false });
+      if (res.error) throw res.error;
+      allPrograms = res.data || [];
+      renderPrograms();
+    } catch (err) {
+      showToast(msg, err.message || 'Could not load programs.', 'error');
+    }
+  }
+
+  function renderPrograms() {
+    var wrap = $('zsaProgramsList');
+    if (!wrap) return;
+    wrap.replaceChildren();
+    if (!allPrograms.length) {
+      wrap.innerHTML = '<p class="text-sm text-slate-500 py-4">No programs yet. Click "New Program" to create one.</p>';
+      return;
+    }
+
+    allPrograms.forEach(function (prog) {
+      var card = document.createElement('article');
+      card.className = 'rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-dark-900/50 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4';
+
+      var statusChip = prog.is_active
+        ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Active</span>'
+        : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-600">Draft</span>';
+      var tierChip = prog.tier === 'paid'
+        ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">PAID · ' + esc(fmtBdt(prog.fee_bdt)) + '</span>'
+        : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800">FREE</span>';
+      var launchStatus = prog.launch_notified
+        ? 'Sent on ' + esc(fmtDate(prog.launch_notified_at))
+        : 'Not sent';
+
+      var info = document.createElement('div');
+      info.className = 'min-w-0 space-y-1';
+      info.innerHTML =
+        '<div class="flex flex-wrap items-center gap-2">' + statusChip + tierChip +
+        '<span class="text-xs font-mono text-slate-500">' + esc(prog.program_code || '') + ' / ' + esc(prog.slug) + '</span></div>' +
+        '<h4 class="font-bold text-base text-slate-900 dark:text-white">' + esc(prog.title) + '</h4>' +
+        '<p class="text-xs text-slate-500">Launch Email: <strong>' + launchStatus + '</strong>' + (prog.schedule_text ? ' · ' + esc(prog.schedule_text) : '') + '</p>';
+
+      var btns = document.createElement('div');
+      btns.className = 'flex flex-wrap gap-2 shrink-0';
+
+      var editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'px-3 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold hover:border-primary';
+      editBtn.textContent = 'Edit';
+      editBtn.addEventListener('click', function () { openProgramModal(prog); });
+      btns.appendChild(editBtn);
+
+      if (prog.is_active) {
+        var testBtn = document.createElement('button');
+        testBtn.type = 'button';
+        testBtn.className = 'px-3 py-1.5 rounded-full border border-sky-300 dark:border-sky-500/40 text-sky-700 dark:text-sky-300 text-xs font-semibold hover:bg-sky-50 dark:hover:bg-sky-500/10';
+        testBtn.textContent = 'Send Test Email to Me';
+        testBtn.addEventListener('click', function () { sendTestLaunchEmail(prog, testBtn); });
+
+        var launchBtn = document.createElement('button');
+        launchBtn.type = 'button';
+        launchBtn.className = 'px-3.5 py-1.5 rounded-full bg-gradient-to-r from-navy to-zsaTeal text-white text-xs font-bold hover:opacity-95';
+        launchBtn.textContent = prog.launch_notified ? 'Retry Failed / Send Remaining' : 'Launch & Notify All Accounts';
+        launchBtn.addEventListener('click', function () { openLaunchModal(prog); });
+
+        btns.append(testBtn, launchBtn);
+      }
+
+      card.append(info, btns);
+      wrap.appendChild(card);
+    });
+  }
+
+  function openProgramModal(prog) {
+    var modal = $('zsaProgramModal');
+    hideEl($('zsaProgModalMsg'));
+    $('zsaProgModalTitle').textContent = prog ? 'Edit Program' : 'Create New Program';
+    $('zsaProgId').value = prog ? prog.id : '';
+    $('zsaProgTitle').value = prog ? prog.title : '';
+    $('zsaProgSlug').value = prog ? prog.slug : '';
+    $('zsaProgCode').value = prog ? prog.program_code : '';
+    $('zsaProgTier').value = prog ? prog.tier : 'free';
+    $('zsaProgFee').value = prog ? prog.fee_bdt : 0;
+    $('zsaProgSchedule').value = prog ? (prog.schedule_text || '') : '';
+    $('zsaProgDesc').value = prog ? (prog.description || '') : '';
+    $('zsaProgHighlights').value = prog ? (prog.highlights || '') : '';
+    $('zsaProgCta').value = prog ? (prog.cta_url || '') : '';
+    $('zsaProgActive').checked = prog ? Boolean(prog.is_active) : true;
+    $('zsaProgNotify').checked = prog ? Boolean(prog.launch_notify_enabled) : true;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+
+  async function saveProgramForm(e) {
+    e.preventDefault();
+    var msg = $('zsaProgModalMsg');
+    hideEl(msg);
+    var id = $('zsaProgId').value.trim();
+    var isNew = !id;
+    var payload = {
+      title: $('zsaProgTitle').value.trim(),
+      slug: $('zsaProgSlug').value.trim().toLowerCase(),
+      program_code: $('zsaProgCode').value.trim().toUpperCase() || 'ZSA',
+      tier: $('zsaProgTier').value,
+      fee_bdt: Number($('zsaProgFee').value || 0),
+      schedule_text: $('zsaProgSchedule').value.trim(),
+      description: $('zsaProgDesc').value.trim(),
+      highlights: $('zsaProgHighlights').value.trim(),
+      cta_url: $('zsaProgCta').value.trim(),
+      is_active: $('zsaProgActive').checked,
+      launch_notify_enabled: $('zsaProgNotify').checked,
+    };
+    if (!payload.title || !payload.slug) {
+      return showToast(msg, 'Title and slug are required.', 'error');
+    }
+    try {
+      var ctx = await getSupabaseAndSession();
+      var res = isNew
+        ? await ctx.client.from('programs').insert(payload).select('*').single()
+        : await ctx.client.from('programs').update(payload).eq('id', id).select('*').single();
+      if (res.error) throw res.error;
+      var saved = res.data;
+
+      $('zsaProgramModal').classList.add('hidden');
+      $('zsaProgramModal').classList.remove('flex');
+      await loadPrograms();
+      showToast($('zsaProgAdminMsg'), 'Saved program: ' + saved.title, 'success');
+
+      if (isNew && saved.is_active && saved.launch_notify_enabled) {
+        openLaunchModal(saved, true);
+      }
+    } catch (err) {
+      showToast(msg, err.message || 'Could not save program.', 'error');
+    }
+  }
+
+  async function sendTestLaunchEmail(prog, btn) {
+    var msg = $('zsaProgAdminMsg');
+    var orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    try {
+      var res = await apiAdminFetch('/api/programs/announce-launch', {
+        method: 'POST',
+        body: JSON.stringify({
+          program_id: prog.id,
+          audience: 'admin_test',
+          dry_run: false,
+        }),
+      });
+      if (res.sent > 0) {
+        showToast(msg, 'Test email sent to your admin inbox for "' + prog.title + '".', 'success');
+      } else {
+        showToast(msg, 'Test email failed: ' + ((res.failures && res.failures[0] && res.failures[0].error) || 'SMTP error'), 'error');
+      }
+    } catch (err) {
+      showToast(msg, err.message || 'Test send failed.', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  }
+
+  async function openLaunchModal(prog, isNewPrompt) {
+    launchProgram = prog;
+    var modal = $('zsaLaunchModal');
+    $('zsaLaunchTitle').textContent = isNewPrompt ? 'Notify Subscribed Accounts?' : 'Launch & Broadcast Announcement';
+    $('zsaLaunchProgName').textContent = prog.title + ' (' + (prog.tier === 'paid' ? fmtBdt(prog.fee_bdt) : 'FREE') + ')';
+    $('zsaLaunchSubject').value = 'New Program Launch: ' + prog.title + ' — Zun Synthesis Academy';
+    $('zsaLaunchIntro').value = '';
+    $('zsaLaunchAudience').value = 'all_accounts';
+    $('zsaLaunchResults').classList.add('hidden');
+    $('zsaLaunchStats').textContent = 'Checking eligible audience…';
+    $('zsaLaunchWarning').classList.add('hidden');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    await checkLaunchDryRun();
+  }
+
+  async function checkLaunchDryRun() {
+    if (!launchProgram) return;
+    var stats = $('zsaLaunchStats');
+    var warn = $('zsaLaunchWarning');
+    stats.textContent = 'Calculating eligible recipients…';
+    warn.classList.add('hidden');
+    try {
+      var res = await apiAdminFetch('/api/programs/announce-launch', {
+        method: 'POST',
+        body: JSON.stringify({
+          program_id: launchProgram.id,
+          audience: $('zsaLaunchAudience').value,
+          dry_run: true,
+          custom_subject: $('zsaLaunchSubject').value.trim(),
+          custom_intro: $('zsaLaunchIntro').value.trim(),
+        }),
+      });
+      stats.textContent =
+        'Eligible: ' + res.eligible_total +
+        ' · Already Sent (skipped): ' + res.already_sent_skipped +
+        ' · Will Send Now: ' + res.attempted +
+        (res.remaining > 0 ? ' · Remaining for Next Batch: ' + res.remaining : '');
+      if (res.warning) {
+        warn.textContent = res.warning;
+        warn.classList.remove('hidden');
+      }
+    } catch (err) {
+      stats.textContent = err.message || 'Could not compute audience count.';
+    }
+  }
+
+  async function executeLaunchBroadcast(audienceOverride) {
+    if (!launchProgram) return;
+    var audience = audienceOverride || $('zsaLaunchAudience').value;
+    var resultsBox = $('zsaLaunchResults');
+    var sendBtn = $('zsaLaunchSendBtn');
+    var testBtn = $('zsaLaunchTestBtn');
+    if (audience !== 'admin_test') {
+      if (!confirm('Send launch emails for "' + launchProgram.title + '" to audience: ' + audience + '?')) return;
+    }
+    sendBtn.disabled = true;
+    testBtn.disabled = true;
+    resultsBox.className = 'text-xs rounded-xl p-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200';
+    resultsBox.textContent = 'Sending emails… please keep this tab open.';
+    resultsBox.classList.remove('hidden');
+    try {
+      var res = await apiAdminFetch('/api/programs/announce-launch', {
+        method: 'POST',
+        body: JSON.stringify({
+          program_id: launchProgram.id,
+          audience: audience,
+          dry_run: false,
+          custom_subject: $('zsaLaunchSubject').value.trim(),
+          custom_intro: $('zsaLaunchIntro').value.trim(),
+        }),
+      });
+      resultsBox.className = 'text-xs rounded-xl p-3 ' + (
+        res.failed > 0
+          ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-900 dark:text-amber-200 border border-amber-200'
+          : 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 border border-emerald-200'
+      );
+      resultsBox.innerHTML =
+        '<strong>Done:</strong> Sent ' + res.sent + ' · Failed ' + res.failed +
+        ' · Skipped (already sent) ' + res.already_sent_skipped +
+        ' · Remaining ' + res.remaining +
+        (res.failures && res.failures.length
+          ? '<div class="mt-2 font-mono">' + res.failures.slice(0, 5).map(function (f) { return esc(f.email + ': ' + f.error); }).join('<br>') + '</div>'
+          : '');
+      if (audience !== 'admin_test') await loadPrograms();
+    } catch (err) {
+      resultsBox.className = 'text-xs rounded-xl p-3 bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300 border border-red-200';
+      resultsBox.textContent = err.message || 'Broadcast failed.';
+    } finally {
+      sendBtn.disabled = false;
+      testBtn.disabled = false;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Tab 3: Payment Settings
+  // ---------------------------------------------------------------------------
+  async function loadPaymentSettings() {
+    var msg = $('zsaSettingsMsg');
+    hideEl(msg);
+    try {
+      var ctx = await getSupabaseAndSession();
+      var res = await ctx.client.from('payment_settings').select('*').eq('id', 1).maybeSingle();
+      if (res.error) throw res.error;
+      var s = res.data || {};
+      $('zsaSetBkashNum').value = s.bkash_number || '';
+      $('zsaSetBkashLabel').value = s.bkash_label || 'Personal — Send Money';
+      $('zsaSetNagadNum').value = s.nagad_number || '';
+      $('zsaSetNagadLabel').value = s.nagad_label || 'Personal — Send Money';
+      $('zsaSetRocketNum').value = s.rocket_number || '';
+      $('zsaSetRocketLabel').value = s.rocket_label || 'Personal — Send Money';
+      $('zsaSetBank').value = s.bank_details || '';
+      $('zsaSetChargeNotice').value = s.charge_notice || '';
+      $('zsaSetInstructions').value = s.general_instructions || '';
+    } catch (err) {
+      showToast(msg, err.message || 'Could not load payment settings.', 'error');
+    }
+  }
+
+  async function savePaymentSettings(e) {
+    e.preventDefault();
+    var msg = $('zsaSettingsMsg');
+    hideEl(msg);
+    try {
+      var ctx = await getSupabaseAndSession();
+      var payload = {
+        id: 1,
+        bkash_number: $('zsaSetBkashNum').value.trim() || null,
+        bkash_label: $('zsaSetBkashLabel').value.trim() || 'Personal — Send Money',
+        nagad_number: $('zsaSetNagadNum').value.trim() || null,
+        nagad_label: $('zsaSetNagadLabel').value.trim() || 'Personal — Send Money',
+        rocket_number: $('zsaSetRocketNum').value.trim() || null,
+        rocket_label: $('zsaSetRocketLabel').value.trim() || 'Personal — Send Money',
+        bank_details: $('zsaSetBank').value.trim() || null,
+        charge_notice: $('zsaSetChargeNotice').value.trim() || 'Please add any applicable Send Money / transfer charge on top of the program fee.',
+        general_instructions: $('zsaSetInstructions').value.trim() || null,
+      };
+      var res = await ctx.client.from('payment_settings').upsert(payload, { onConflict: 'id' });
+      if (res.error) throw res.error;
+      showToast(msg, 'Payment settings saved and live on checkout.', 'success');
+    } catch (err) {
+      showToast(msg, err.message || 'Could not save payment settings.', 'error');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Tab 4: Email Activity Log
+  // ---------------------------------------------------------------------------
+  async function loadEmailLogs() {
+    var msg = $('zsaLogsMsg');
+    hideEl(msg);
+    try {
+      var ctx = await getSupabaseAndSession();
+      var res = await ctx.client
+        .from('email_logs')
+        .select('*')
+        .order('sent_at', { ascending: false })
+        .limit(300);
+      if (res.error) throw res.error;
+      allLogs = res.data || [];
+      renderEmailLogs();
+    } catch (err) {
+      showToast(msg, err.message || 'Could not load email logs.', 'error');
+    }
+  }
+
+  function renderEmailLogs() {
+    var tbody = $('zsaLogsTableBody');
+    var empty = $('zsaLogsEmpty');
+    if (!tbody) return;
+    var q = ($('zsaLogsSearch')?.value || '').trim().toLowerCase();
+    var st = $('zsaLogsStatus')?.value || 'all';
+    var ty = $('zsaLogsType')?.value || 'all';
+
+    var list = allLogs.filter(function (l) {
+      if (st !== 'all' && l.status !== st) return false;
+      if (ty !== 'all' && l.email_type !== ty) return false;
+      if (q) {
+        var hay = [l.recipient_email, l.recipient_name, l.subject, l.email_type, l.error_message].join(' ').toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    tbody.replaceChildren();
+    if (empty) empty.classList.toggle('hidden', list.length > 0);
+    list.forEach(function (l) {
+      var tr = document.createElement('tr');
+      tr.className = 'border-t border-slate-200 dark:border-white/10 text-xs';
+      var badge = l.status === 'sent'
+        ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold">sent</span>'
+        : l.status === 'skipped'
+          ? '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-bold">skipped</span>'
+          : '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-bold">failed</span>';
+      tr.innerHTML =
+        '<td class="px-3 py-2 font-mono whitespace-nowrap">' + esc(l.email_type) + '</td>' +
+        '<td class="px-3 py-2 whitespace-nowrap">' + esc(l.recipient_email) + '</td>' +
+        '<td class="px-3 py-2 max-w-[260px] truncate" title="' + esc(l.subject || '') + '">' + esc(l.subject || '—') + '</td>' +
+        '<td class="px-3 py-2 whitespace-nowrap">' + badge + '</td>' +
+        '<td class="px-3 py-2 text-red-500 max-w-[220px] truncate" title="' + esc(l.error_message || '') + '">' + esc(l.error_message || '') + '</td>' +
+        '<td class="px-3 py-2 whitespace-nowrap text-slate-500">' + esc(fmtDateTime(l.sent_at)) + '</td>';
+      tbody.appendChild(tr);
+    });
+  }
+
+  function buildHub() {
+    var anchor = $('supabaseBulkIssuanceSection') || $('breakdownSection');
+    if (!anchor || $('zsaSupabaseAdminHub')) return;
+
+    var hub = document.createElement('section');
+    hub.id = 'zsaSupabaseAdminHub';
+    hub.className = 'bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-3xl p-6 shadow-sm space-y-5';
+    hub.innerHTML =
+      '<div class="flex flex-wrap items-center justify-between gap-3">' +
+      '<div><h2 class="text-2xl font-bold">Enrollments, Programs &amp; Email Automation</h2>' +
+      '<p id="zsaHubConnStatus" class="text-xs text-slate-500 mt-1">Click "Connect Supabase admin" above to manage payments, programs, and emails.</p></div>' +
+      '<div class="flex flex-wrap gap-2" role="tablist">' +
+      '<button id="zsaTabBtn_payments" type="button">Payments &amp; Waivers</button>' +
+      '<button id="zsaTabBtn_programs" type="button">Programs &amp; Launch</button>' +
+      '<button id="zsaTabBtn_settings" type="button">Payment Settings</button>' +
+      '<button id="zsaTabBtn_logs" type="button">Email Activity Log</button>' +
+      '</div></div>' +
+
+      '<div id="zsaHubBody" class="space-y-4 opacity-60">' +
+
+      // Tab 1: Payments & Waivers
+      '<div id="zsaTabPanel_payments" class="space-y-4">' +
+      '<div class="flex flex-wrap items-center justify-between gap-3">' +
+      '<div class="flex flex-wrap gap-1.5" id="zsaPayFilterBar">' +
+      ['all:All', 'pending:Pending', 'waiver:Waiver Requests', 'approved:Approved', 'rejected:Rejected'].map(function (item) {
+        var parts = item.split(':');
+        return '<button type="button" data-pay-filter="' + parts[0] + '" class="px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-white/15">' + parts[1] + '</button>';
+      }).join('') +
+      '</div>' +
+      '<div class="flex flex-wrap items-center gap-2">' +
+      '<input id="zsaPaySearch" type="search" placeholder="Search name, email, TrxID, ref..." class="rounded-full px-3.5 py-1.5 text-xs bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10 min-w-[220px]">' +
+      '<button id="zsaPayRefreshBtn" type="button" class="px-3 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold">Refresh</button>' +
+      '<button id="zsaPayExportCsvBtn" type="button" class="px-3.5 py-1.5 rounded-full bg-teal-700 text-white text-xs font-semibold">Export Approved as Certificate CSV</button>' +
+      '</div></div>' +
+      '<div id="zsaPayAdminMsg" class="hidden" role="status"></div>' +
+      '<div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/10">' +
+      '<table class="w-full min-w-[1060px] text-sm"><thead class="bg-slate-50 dark:bg-dark-900/60 text-slate-500 text-left text-xs uppercase"><tr>' +
+      '<th class="px-3 py-2.5">Student</th><th class="px-3 py-2.5">Program</th><th class="px-3 py-2.5">Method</th><th class="px-3 py-2.5">Fee / Sent</th><th class="px-3 py-2.5 text-center">Charge Ack</th><th class="px-3 py-2.5">Ref / TrxID</th><th class="px-3 py-2.5">Status</th><th class="px-3 py-2.5">Email</th><th class="px-3 py-2.5">Date</th><th class="px-3 py-2.5">Actions</th>' +
+      '</tr></thead><tbody id="zsaPaymentsTableBody"></tbody></table></div>' +
+      '<p id="zsaPaymentsEmpty" class="hidden text-sm text-slate-500 text-center py-4">No matching payments or applications.</p>' +
+      '</div>' +
+
+      // Tab 2: Programs & Launch Broadcast
+      '<div id="zsaTabPanel_programs" class="hidden space-y-4">' +
+      '<div class="flex flex-wrap items-center justify-between gap-3">' +
+      '<p class="text-sm text-slate-500">Manage live programs shown on the homepage and broadcast launch emails to subscribed accounts.</p>' +
+      '<div class="flex gap-2">' +
+      '<button id="zsaProgRefreshBtn" type="button" class="px-3.5 py-2 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold">Refresh</button>' +
+      '<button id="zsaProgNewBtn" type="button" class="px-4 py-2 rounded-full bg-primary text-white text-xs font-bold"><i class="fas fa-plus mr-1"></i>New Program</button>' +
+      '</div></div>' +
+      '<div id="zsaProgAdminMsg" class="hidden" role="status"></div>' +
+      '<div id="zsaProgramsList" class="space-y-3"></div>' +
+      '</div>' +
+
+      // Tab 3: Payment Settings
+      '<div id="zsaTabPanel_settings" class="hidden space-y-4">' +
+      '<div id="zsaSettingsMsg" class="hidden" role="status"></div>' +
+      '<form id="zsaSettingsForm" class="space-y-4">' +
+      '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' +
+      '<div><label class="block text-xs font-semibold mb-1">bKash Number</label><input id="zsaSetBkashNum" placeholder="01XXXXXXXXX" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">bKash Label</label><input id="zsaSetBkashLabel" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Nagad Number</label><input id="zsaSetNagadNum" placeholder="01XXXXXXXXX" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Nagad Label</label><input id="zsaSetNagadLabel" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Rocket Number</label><input id="zsaSetRocketNum" placeholder="01XXXXXXXXX" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Rocket Label</label><input id="zsaSetRocketLabel" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '</div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Bank Account Details (optional)</label><textarea id="zsaSetBank" rows="2" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10" placeholder="Bank name, account name, account number, branch, routing..."></textarea></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Transfer Charge Notice (displayed prominently on checkout)</label><textarea id="zsaSetChargeNotice" rows="2" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">General Instructions (optional)</label><textarea id="zsaSetInstructions" rows="2" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea></div>' +
+      '<button type="submit" class="px-5 py-2.5 rounded-full bg-gradient-to-r from-navy to-zsaTeal text-white text-sm font-bold">Save Payment Settings</button>' +
+      '</form></div>' +
+
+      // Tab 4: Email Activity Log
+      '<div id="zsaTabPanel_logs" class="hidden space-y-4">' +
+      '<div class="flex flex-wrap items-center gap-2">' +
+      '<input id="zsaLogsSearch" type="search" placeholder="Search recipient or subject..." class="rounded-full px-3.5 py-1.5 text-xs bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10 min-w-[220px]">' +
+      '<select id="zsaLogsType" class="rounded-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10">' +
+      '<option value="all">All Event Types</option><option value="free_enrollment_confirmed">free_enrollment_confirmed</option><option value="payment_approved">payment_approved</option><option value="payment_rejected">payment_rejected</option><option value="waiver_approved">waiver_approved</option><option value="waiver_rejected">waiver_rejected</option><option value="certificate_issued">certificate_issued</option><option value="program_launch">program_launch</option><option value="test_launch">test_launch</option>' +
+      '</select>' +
+      '<select id="zsaLogsStatus" class="rounded-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10">' +
+      '<option value="all">All Statuses</option><option value="sent">sent</option><option value="failed">failed</option><option value="skipped">skipped</option>' +
+      '</select>' +
+      '<button id="zsaLogsRefreshBtn" type="button" class="px-3 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold">Refresh</button>' +
+      '</div>' +
+      '<div id="zsaLogsMsg" class="hidden" role="status"></div>' +
+      '<div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/10">' +
+      '<table class="w-full min-w-[820px] text-sm"><thead class="bg-slate-50 dark:bg-dark-900/60 text-slate-500 text-left text-xs uppercase"><tr>' +
+      '<th class="px-3 py-2">Event</th><th class="px-3 py-2">Recipient</th><th class="px-3 py-2">Subject</th><th class="px-3 py-2">Status</th><th class="px-3 py-2">Error</th><th class="px-3 py-2">Sent At</th>' +
+      '</tr></thead><tbody id="zsaLogsTableBody"></tbody></table></div>' +
+      '<p id="zsaLogsEmpty" class="hidden text-sm text-slate-500 text-center py-4">No email logs yet.</p>' +
+      '</div>' +
+      '</div>';
+
+    anchor.parentElement.insertBefore(hub, anchor.nextSibling);
+
+    // Modals: Payment/Waiver Review, Program Create/Edit, Launch Broadcast
+    var modalsWrap = document.createElement('div');
+    modalsWrap.innerHTML =
+      // Review modal
+      '<div id="zsaReviewModal" class="fixed inset-0 z-[155] hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4 overflow-y-auto">' +
+      '<div class="relative w-full max-w-xl my-auto rounded-3xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 p-6 shadow-2xl space-y-4">' +
+      '<button id="zsaRevCloseBtn" type="button" aria-label="Close" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200"><i class="fas fa-times"></i></button>' +
+      '<div><h3 id="zsaRevTitle" class="text-xl font-bold">Review</h3><p id="zsaRevSubtitle" class="text-xs text-slate-500 mt-0.5"></p></div>' +
+      '<div id="zsaRevSummary" class="rounded-2xl bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 p-3.5 text-xs space-y-1"></div>' +
+      '<div id="zsaRevWaiverBlock" class="hidden rounded-2xl bg-amber-50/60 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 p-3.5"></div>' +
+      '<div id="zsaRevWaiverTypeWrap" class="hidden"><label class="block text-xs font-semibold mb-1">Approved Waiver Type</label><select id="zsaRevApprovedType" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"><option value="full">Full Waiver</option><option value="partial">Partial Waiver</option></select></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Admin Note (included in email)</label><textarea id="zsaRevNote" rows="3" placeholder="Optional joining instructions or rejection reason..." class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea>' +
+      '<div id="zsaRevPresets" class="flex flex-wrap gap-1.5 mt-2"></div></div>' +
+      '<div id="zsaRevMsg" class="hidden" role="status"></div>' +
+      '<div class="flex flex-wrap gap-2 justify-end">' +
+      '<button id="zsaRevRejectBtn" type="button" class="px-4 py-2 rounded-full bg-red-600 text-white text-xs font-bold">Reject &amp; Send Email</button>' +
+      '<button id="zsaRevApproveBtn" type="button" class="px-4 py-2 rounded-full bg-emerald-600 text-white text-xs font-bold">Approve &amp; Send Email</button>' +
+      '</div></div></div>' +
+
+      // Program modal
+      '<div id="zsaProgramModal" class="fixed inset-0 z-[155] hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4 overflow-y-auto">' +
+      '<form id="zsaProgramForm" class="relative w-full max-w-xl my-auto rounded-3xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 p-6 shadow-2xl space-y-3">' +
+      '<button id="zsaProgCloseBtn" type="button" aria-label="Close" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200"><i class="fas fa-times"></i></button>' +
+      '<h3 id="zsaProgModalTitle" class="text-xl font-bold">Program</h3><input id="zsaProgId" type="hidden">' +
+      '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+      '<div><label class="block text-xs font-semibold mb-1">Title *</label><input id="zsaProgTitle" required class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Slug *</label><input id="zsaProgSlug" required pattern="[a-z0-9-]+" placeholder="next-gen-sequencing" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Program Code (ref prefix)</label><input id="zsaProgCode" maxlength="8" placeholder="NGS" class="w-full rounded-xl px-3 py-2 text-sm uppercase bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Tier</label><select id="zsaProgTier" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"><option value="free">Free</option><option value="paid">Paid</option></select></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Fee (BDT)</label><input id="zsaProgFee" type="number" min="0" step="0.01" value="0" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Schedule / Duration</label><input id="zsaProgSchedule" placeholder="Starts 15 Jan 2027 · 4 weeks" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '</div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Description</label><textarea id="zsaProgDesc" rows="2" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Highlights (one bullet per line)</label><textarea id="zsaProgHighlights" rows="2" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Details / CTA URL (optional)</label><input id="zsaProgCta" type="url" placeholder="https://..." class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div class="flex flex-wrap gap-4 text-xs">' +
+      '<label class="flex items-center gap-2"><input id="zsaProgActive" type="checkbox" checked> Active (visible on site)</label>' +
+      '<label class="flex items-center gap-2"><input id="zsaProgNotify" type="checkbox" checked> Notify all registered accounts on launch</label>' +
+      '</div>' +
+      '<div id="zsaProgModalMsg" class="hidden" role="status"></div>' +
+      '<div class="flex justify-end gap-2"><button type="submit" class="px-5 py-2 rounded-full bg-primary text-white text-sm font-bold">Save Program</button></div>' +
+      '</form></div>' +
+
+      // Launch broadcast modal
+      '<div id="zsaLaunchModal" class="fixed inset-0 z-[155] hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4 overflow-y-auto">' +
+      '<div class="relative w-full max-w-lg my-auto rounded-3xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 p-6 shadow-2xl space-y-4">' +
+      '<button id="zsaLaunchCloseBtn" type="button" aria-label="Close" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200"><i class="fas fa-times"></i></button>' +
+      '<div><h3 id="zsaLaunchTitle" class="text-xl font-bold">Launch &amp; Broadcast</h3><p id="zsaLaunchProgName" class="text-sm font-semibold text-primary mt-0.5"></p></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Audience</label><select id="zsaLaunchAudience" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"><option value="all_accounts">All Registered Accounts (subscribed)</option><option value="past_enrolled">Past Enrolled Only (subscribed)</option></select></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Email Subject</label><input id="zsaLaunchSubject" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Custom Intro (optional)</label><textarea id="zsaLaunchIntro" rows="2" placeholder="Optional personal announcement line..." class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea></div>' +
+      '<p id="zsaLaunchStats" class="text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-dark-900/60 rounded-xl px-3 py-2"></p>' +
+      '<p id="zsaLaunchWarning" class="hidden text-xs text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 rounded-xl px-3 py-2"></p>' +
+      '<div id="zsaLaunchResults" class="hidden"></div>' +
+      '<div class="flex flex-wrap justify-end gap-2">' +
+      '<button id="zsaLaunchLaterBtn" type="button" class="px-3.5 py-2 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold">Later</button>' +
+      '<button id="zsaLaunchTestBtn" type="button" class="px-3.5 py-2 rounded-full border border-sky-400 text-sky-700 dark:text-sky-300 text-xs font-semibold">Preview / Send Test to Me</button>' +
+      '<button id="zsaLaunchSendBtn" type="button" class="px-4 py-2 rounded-full bg-gradient-to-r from-navy to-zsaTeal text-white text-xs font-bold">Broadcast Now</button>' +
+      '</div></div></div>';
+    document.body.appendChild(modalsWrap);
+
+    // Wire tabs & filters
+    ['payments', 'programs', 'settings', 'logs'].forEach(function (name) {
+      $('zsaTabBtn_' + name).addEventListener('click', function () { switchTab(name); });
+    });
+    document.querySelectorAll('[data-pay-filter]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        paymentFilter = btn.dataset.payFilter;
+        document.querySelectorAll('[data-pay-filter]').forEach(function (b) {
+          b.className = b.dataset.payFilter === paymentFilter
+            ? 'px-3 py-1.5 rounded-full text-xs font-bold bg-primary text-white border border-primary'
+            : 'px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-white/15';
+        });
+        renderPayments();
+      });
+    });
+    var firstFilter = document.querySelector('[data-pay-filter="all"]');
+    if (firstFilter) firstFilter.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-primary text-white border border-primary';
+
+    $('zsaPaySearch').addEventListener('input', renderPayments);
+    $('zsaPayRefreshBtn').addEventListener('click', loadPayments);
+    $('zsaPayExportCsvBtn').addEventListener('click', exportApprovedCsv);
+
+    $('zsaProgRefreshBtn').addEventListener('click', loadPrograms);
+    $('zsaProgNewBtn').addEventListener('click', function () { openProgramModal(null); });
+    $('zsaProgramForm').addEventListener('submit', saveProgramForm);
+
+    $('zsaSettingsForm').addEventListener('submit', savePaymentSettings);
+
+    $('zsaLogsSearch').addEventListener('input', renderEmailLogs);
+    $('zsaLogsType').addEventListener('change', renderEmailLogs);
+    $('zsaLogsStatus').addEventListener('change', renderEmailLogs);
+    $('zsaLogsRefreshBtn').addEventListener('click', loadEmailLogs);
+
+    $('zsaRevCloseBtn').addEventListener('click', function () { $('zsaReviewModal').classList.add('hidden'); $('zsaReviewModal').classList.remove('flex'); });
+    $('zsaRevApproveBtn').addEventListener('click', function () { decideReview('approved'); });
+    $('zsaRevRejectBtn').addEventListener('click', function () { decideReview('rejected'); });
+
+    $('zsaProgCloseBtn').addEventListener('click', function () { $('zsaProgramModal').classList.add('hidden'); $('zsaProgramModal').classList.remove('flex'); });
+
+    $('zsaLaunchCloseBtn').addEventListener('click', function () { $('zsaLaunchModal').classList.add('hidden'); $('zsaLaunchModal').classList.remove('flex'); });
+    $('zsaLaunchLaterBtn').addEventListener('click', function () { $('zsaLaunchModal').classList.add('hidden'); $('zsaLaunchModal').classList.remove('flex'); });
+    $('zsaLaunchAudience').addEventListener('change', checkLaunchDryRun);
+    $('zsaLaunchTestBtn').addEventListener('click', function () { executeLaunchBroadcast('admin_test'); });
+    $('zsaLaunchSendBtn').addEventListener('click', function () { executeLaunchBroadcast(); });
+
+    switchTab('payments');
+
+    window.addEventListener('zsa-admin-sb-auth', function (ev) {
+      var session = ev.detail && ev.detail.session;
+      currentSession = session || null;
+      setConnectedBanner(currentSession);
+      if (currentSession) switchTab(activeTab);
+    });
+
+    // Restore existing Supabase admin session from sessionStorage if present.
+    if (window.sessionStorage && window.sessionStorage.getItem('zsa-admin-bulk-supabase-auth')) {
+      getSupabaseAndSession()
+        .then(function (ctx) {
+          setConnectedBanner(ctx.session);
+          switchTab(activeTab);
+        })
+        .catch(function () {
+          setConnectedBanner(null);
+        });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', buildHub, { once: true });
+  } else {
+    buildHub();
+  }
+})();
