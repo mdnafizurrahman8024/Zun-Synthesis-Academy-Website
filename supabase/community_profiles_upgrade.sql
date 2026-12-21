@@ -40,7 +40,9 @@ grant update (
 
 -- 2) Strictly masked public RPC for ZSA Community directory
 --    NEVER returns phone, role, user_id, or private email.
-create or replace function public.get_public_community_profiles()
+drop function if exists public.get_public_community_profiles();
+
+create function public.get_public_community_profiles()
 returns table (
   full_name           text,
   institution         text,
@@ -54,6 +56,7 @@ returns table (
   github_url          text,
   portfolio_url       text,
   custom_links        jsonb,
+  zsa_programs        jsonb,
   updated_at          timestamptz
 )
 language sql
@@ -74,6 +77,46 @@ as $$
     p.github_url,
     p.portfolio_url,
     coalesce(p.custom_links, '[]'::jsonb) as custom_links,
+    coalesce((
+      select jsonb_agg(item order by item->>'kind' asc, item->>'title' asc)
+      from (
+        select distinct on (lower(btrim(title)))
+          jsonb_build_object(
+            'title', title,
+            'kind', kind,
+            'tier', tier,
+            'verify_code', verify_code,
+            'issue_date', issue_date
+          ) as item
+        from (
+          select
+            c.course_title as title,
+            'certificate'::text as kind,
+            coalesce(c.program_tier, 'free') as tier,
+            c.verify_code as verify_code,
+            c.issue_date::text as issue_date,
+            1 as priority
+          from public.certificates c
+          where lower(coalesce(c.status, 'valid')) = 'valid'
+            and (
+              c.user_id = p.id
+              or (p.email is not null and btrim(p.email) <> '' and lower(btrim(coalesce(c.student_email, ''))) = lower(btrim(p.email)))
+            )
+          union all
+          select
+            pay.program_title as title,
+            'enrolled'::text as kind,
+            coalesce(pay.program_tier, 'free') as tier,
+            ''::text as verify_code,
+            ''::text as issue_date,
+            2 as priority
+          from public.payments pay
+          where pay.status = 'approved'
+            and pay.user_id = p.id
+        ) combined
+        order by lower(btrim(title)), priority asc
+      ) deduped
+    ), '[]'::jsonb) as zsa_programs,
     p.updated_at
   from public.profiles p
   where p.is_public_community = true
