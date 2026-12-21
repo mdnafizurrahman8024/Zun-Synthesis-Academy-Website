@@ -131,13 +131,18 @@
   }
 
   var PROGRAM_CATEGORIES = [
+    'Molecular Biology & Bioinformatics',
+    'Research Methodology & Data Analysis',
+    'AI & Programming',
+    'IELTS & Higher Studies',
     'Biological Sciences',
     'Bioinformatics & Data',
     'Programming & Tech',
     'AI-Powered Research & Coding',
     'Scholarship & Guidance',
-    'Free Seminars & Workshops',
     'IELTS Preparation',
+    'Free Seminars & Workshops',
+    'Free Seminar',
     'Custom Training',
   ];
 
