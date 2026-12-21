@@ -24,13 +24,17 @@ from app.settings import settings
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    if len(settings.jwt_secret) < 32:
+    if not settings.is_serverless and len(settings.jwt_secret) < 32:
         raise RuntimeError("Set JWT_SECRET to a random value of at least 32 characters before starting the server.")
-    init_db()
-    from app.database import SessionLocal
+    try:
+        init_db()
+        from app.database import SessionLocal
 
-    with SessionLocal() as db:
-        seed_default_content(db)
+        with SessionLocal() as db:
+            seed_default_content(db)
+    except Exception:
+        if not settings.is_serverless:
+            raise
     yield
 
 
@@ -53,8 +57,12 @@ app.include_router(students_router)
 app.include_router(student_dashboard_router)
 app.include_router(certificate_public_router)
 
-# Keep these mounts last so they do not intercept application routes. The image
-# files are served from the same root-relative names used in index.html.
-settings.media_dir.mkdir(parents=True, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=settings.media_dir), name="uploads")
-app.mount("/", StaticFiles(directory=settings.static_dir), name="site-static")
+# Keep these mounts last so they do not intercept application routes.
+try:
+    settings.media_dir.mkdir(parents=True, exist_ok=True)
+except OSError:
+    pass
+if settings.media_dir.is_dir():
+    app.mount("/uploads", StaticFiles(directory=settings.media_dir), name="uploads")
+if settings.static_dir.is_dir():
+    app.mount("/", StaticFiles(directory=settings.static_dir), name="site-static")

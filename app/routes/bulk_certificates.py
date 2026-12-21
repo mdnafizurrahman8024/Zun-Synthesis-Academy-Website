@@ -24,7 +24,14 @@ from urllib import request as urlrequest
 from fastapi import APIRouter, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
-from app.services.mailer import log_email_attempt, send_certificate_email, smtp_configured
+from app.services.mailer import (
+    active_email_provider,
+    email_delivery_configured,
+    is_http_email_provider,
+    log_email_attempt,
+    send_certificate_email,
+    site_base_url,
+)
 
 router = APIRouter(prefix="/api/certificates", tags=["bulk-certificates"])
 
@@ -48,7 +55,8 @@ class SendBulkPayload(BaseModel):
     recipients: list[BulkRecipient] = Field(min_length=1, max_length=200)
     verify_base_url: Optional[str] = Field(default=None, max_length=300)
     dry_run: bool = False
-    delay_seconds: float = Field(default=0.35, ge=0.0, le=3.0)
+    chunk_size: int = Field(default=12, ge=1, le=25)
+    delay_seconds: float = Field(default=0.25, ge=0.0, le=3.0)
 
 
 def _supabase_json(url: str, *, method: str = "GET", headers: dict, body: dict | None = None):
@@ -182,20 +190,23 @@ def send_bulk_certificates(
     token, supabase_url, anon_key, admin_user = _require_supabase_admin_with_user(authorization)
     admin_id = str(admin_user.get("id") or "") or None
 
-    if not body.dry_run and not smtp_configured():
+    if not body.dry_run and not email_delivery_configured():
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="SMTP is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USERNAME (or SMTP_USER), and SMTP_PASSWORD in .env.",
+            detail="Email provider is not configured. Set BREVO_API_KEY, RESEND_API_KEY, or SMTP credentials.",
         )
 
-    origin = str(request.base_url).rstrip("/")
+    origin = site_base_url(str(request.base_url).rstrip("/"))
     verify_base = (body.verify_base_url or f"{origin}/verify.html").rstrip("?")
+    use_http = is_http_email_provider()
+    batch = body.recipients[: body.chunk_size]
+    remaining = max(0, len(body.recipients) - len(batch))
 
     results = []
     sent_count = 0
     failed_count = 0
 
-    for idx, item in enumerate(body.recipients):
+    for idx, item in enumerate(batch):
         sep = "&" if "?" in verify_base else "?"
         verify_url = f"{verify_base}{sep}id={urlparse.quote(item.verify_code, safe='')}"
         if body.dry_run:
@@ -209,7 +220,7 @@ def send_bulk_certificates(
             })
             continue
 
-        if idx > 0 and body.delay_seconds > 0:
+        if idx > 0 and not use_http and body.delay_seconds > 0:
             time.sleep(body.delay_seconds)
 
         try:
@@ -285,7 +296,10 @@ def send_bulk_certificates(
 
     return {
         "dry_run": body.dry_run,
+        "provider": active_email_provider(),
         "total": len(body.recipients),
+        "attempted": len(batch),
+        "remaining": remaining,
         "sent": sent_count,
         "failed": failed_count,
         "results": results,

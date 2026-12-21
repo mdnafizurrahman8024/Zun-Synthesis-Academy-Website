@@ -42,16 +42,36 @@ def _load_dotenv(path: Path) -> None:
 _load_dotenv(PROJECT_ROOT / ".env")
 
 
+IS_VERCEL = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+
+
+def _default_database_url() -> str:
+    env_url = (os.getenv("DATABASE_URL") or "").strip()
+    if env_url:
+        # On Vercel, relative SQLite paths point to a read-only filesystem.
+        if IS_VERCEL and env_url.startswith("sqlite:///") and not env_url.startswith("sqlite:////tmp/"):
+            return "sqlite:////tmp/academy.db"
+        return env_url
+    if IS_VERCEL:
+        return "sqlite:////tmp/academy.db"
+    return f"sqlite:///{(PROJECT_ROOT / 'academy.db').as_posix()}"
+
+
 class Settings:
     app_name = "Zun Synthesis Academy"
+    is_serverless = IS_VERCEL
     templates_dir = PROJECT_ROOT / "app" / "templates"
     static_dir = PROJECT_ROOT / "app" / "static"
-    media_dir = Path(os.getenv("MEDIA_UPLOAD_DIR", str(static_dir / "uploads"))).resolve()
+    media_dir = Path(
+        os.getenv("MEDIA_UPLOAD_DIR", "/tmp/zsa-uploads" if IS_VERCEL else str(static_dir / "uploads"))
+    ).resolve()
     allowed_hosts = [host.strip() for host in os.getenv("ALLOWED_HOSTS", "*").split(",") if host.strip()] or ["*"]
     force_https = os.getenv("FORCE_HTTPS", "false").lower() in {"1", "true", "yes"}
-    database_url = os.getenv("DATABASE_URL", f"sqlite:///{(PROJECT_ROOT / 'academy.db').as_posix()}")
+    database_url = _default_database_url()
     # Directory for automatic pre-migration SQLite backups (and manual backups).
-    backup_dir = Path(os.getenv("BACKUP_DIR", str(PROJECT_ROOT / "backups"))).resolve()
+    backup_dir = Path(
+        os.getenv("BACKUP_DIR", "/tmp/zsa-backups" if IS_VERCEL else str(PROJECT_ROOT / "backups"))
+    ).resolve()
     jwt_secret = os.getenv("JWT_SECRET") or secrets.token_urlsafe(48)
     jwt_algorithm = "HS256"
     jwt_expire_minutes = int(os.getenv("JWT_EXPIRE_MINUTES", "30"))

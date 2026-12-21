@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 30,
+      "includeFiles": "app/**"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.py" },
+    { "source": "/admin", "destination": "/api/index.py" },
+    { "source": "/admin.html", "destination": "/api/index.py" },
+    { "source": "/statistics", "destination": "/api/index.py" },
+    { "source": "/verify", "destination": "/api/index.py" },
+    { "source": "/verify.html", "destination": "/api/index.py" },
+    { "source": "/privacy", "destination": "/api/index.py" },
+    { "source": "/privacy.html", "destination": "/api/index.py" },
+    { "source": "/terms", "destination": "/api/index.py" },
+    { "source": "/terms.html", "destination": "/api/index.py" },
+    { "source": "/", "destination": "/api/index.py" },
+    { "source": "/(.*)", "destination": "/api/index.py" }
+  ]
+}

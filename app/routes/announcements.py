@@ -32,12 +32,15 @@ from pydantic import BaseModel, Field
 from app.routes.bulk_certificates import _require_supabase_admin_with_user, _supabase_json
 from app.services.mailer import (
     OFFICIAL_EMAIL,
+    active_email_provider,
     build_program_launch_email,
+    email_delivery_configured,
+    is_http_email_provider,
     log_email_attempt,
     send_program_launch_email,
     site_base_url,
-    smtp_configured,
 )
+from app.settings import settings
 
 router = APIRouter(tags=["announcements"])
 
@@ -53,8 +56,9 @@ class AnnounceLaunchPayload(BaseModel):
     dry_run: bool = False
     custom_subject: Optional[str] = Field(default=None, max_length=200)
     custom_intro: Optional[str] = Field(default=None, max_length=1200)
-    max_batch: int = Field(default=350, ge=1, le=500)
-    delay_seconds: float = Field(default=1.0, ge=0.0, le=3.0)
+    chunk_size: int = Field(default=12, ge=1, le=25)
+    max_batch: Optional[int] = Field(default=None, ge=1, le=500)
+    delay_seconds: float = Field(default=0.4, ge=0.0, le=3.0)
 
 
 def _fetch_program(supabase_url: str, anon_key: str, token: str, program_id: str) -> Optional[dict]:
@@ -195,18 +199,22 @@ def announce_program_launch(
         pending = [r for r in all_eligible if r["email"].lower() not in sent_set]
         already_sent_skipped = eligible_total - len(pending)
 
-    batch = pending[: body.max_batch]
+    effective_cap = body.chunk_size
+    if body.max_batch is not None and not settings.is_serverless:
+        effective_cap = min(body.max_batch, 25 if is_http_email_provider() else body.max_batch)
+    batch = pending[:effective_cap]
     remaining = max(0, len(pending) - len(batch))
     warning = ""
-    if len(pending) > 400:
+    if not is_http_email_provider() and len(pending) > 400:
         warning = (
             f"{len(pending)} recipients remain eligible, which is near/above Gmail's typical daily limit (~450–500 emails/day). "
-            f"This batch will send up to {body.max_batch} and you can run 'Send Remaining' tomorrow without duplicates."
+            f"Sending in safe batches of {effective_cap}."
         )
 
     if body.dry_run:
         return {
             "dry_run": True,
+            "provider": active_email_provider(),
             "program_id": program_key,
             "program_title": program.get("title"),
             "audience": body.audience,
@@ -221,19 +229,20 @@ def announce_program_launch(
             "failures": [],
         }
 
-    if not smtp_configured():
+    if not email_delivery_configured():
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="SMTP is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USERNAME (or SMTP_USER), and SMTP_PASSWORD in .env.",
+            detail="Email provider is not configured. Set BREVO_API_KEY, RESEND_API_KEY, or SMTP credentials.",
         )
 
     log_type = "test_launch" if body.audience == "admin_test" else "program_launch"
+    use_http = is_http_email_provider()
     sent_count = 0
     failed_count = 0
     failures: list[dict] = []
 
     for idx, rec in enumerate(batch):
-        if idx > 0 and body.delay_seconds > 0:
+        if idx > 0 and not use_http and body.delay_seconds > 0:
             time.sleep(body.delay_seconds)
 
         unsub_url = (
@@ -290,6 +299,7 @@ def announce_program_launch(
 
     return {
         "dry_run": False,
+        "provider": active_email_provider(),
         "program_id": program_key,
         "program_title": program.get("title"),
         "audience": body.audience,

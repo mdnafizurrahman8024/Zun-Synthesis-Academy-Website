@@ -22,6 +22,8 @@
   var clientPromise = null;
   var supabaseClient = null;
   var activeSession = null;
+  var bulkStopRequested = false;
+  var BULK_EMAIL_CHUNK = 10;
 
   var field = function (id) {
     return document.getElementById(id);
@@ -442,58 +444,81 @@
 
   async function sendEmailsForRows(targetRows) {
     var message = field('bulkCertificateMessage');
+    var stopBtn = field('bulkStopEmailsButton');
     if (!targetRows.length) {
       renderPreview();
       return setMessage(message, 'No eligible recipient emails to send.', 'success');
     }
+    bulkStopRequested = false;
+    if (stopBtn) stopBtn.classList.remove('hidden');
+    var total = targetRows.length;
+    var sentTotal = 0;
+    var failedTotal = 0;
+    var batchNum = 0;
+
     try {
       var client = await loadSupabaseClient();
       var sessionRes = await client.auth.getSession();
       var token = sessionRes.data && sessionRes.data.session && sessionRes.data.session.access_token;
       if (!token) throw new Error('Supabase admin session expired. Please reconnect.');
 
-      setMessage(message, 'Sending ' + targetRows.length + ' email(s)…', 'info');
-      var resp = await fetch('/api/certificates/send-bulk', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + token,
-        },
-        body: JSON.stringify({
-          verify_base_url: window.location.origin + '/verify.html',
-          recipients: targetRows.map(function (r) {
-            return {
-              verify_code: r.verify_code,
-              student_name: r.student_name,
-              student_email: r.student_email,
-              course_title: r.course_title,
-              issue_date: r.issue_date,
-              program_tier: r.program_tier,
-              certificate_type: r.certificate_type,
-            };
+      for (var offset = 0; offset < total; offset += BULK_EMAIL_CHUNK) {
+        if (bulkStopRequested) break;
+        batchNum += 1;
+        var chunk = targetRows.slice(offset, offset + BULK_EMAIL_CHUNK);
+        setMessage(
+          message,
+          'Sending batch ' + batchNum + ' (' + (sentTotal + failedTotal) + ' of ' + total + ' processed)…',
+          'info'
+        );
+        var resp = await fetch('/api/certificates/send-bulk', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token,
+          },
+          body: JSON.stringify({
+            verify_base_url: window.location.origin + '/verify.html',
+            chunk_size: BULK_EMAIL_CHUNK,
+            recipients: chunk.map(function (r) {
+              return {
+                verify_code: r.verify_code,
+                student_name: r.student_name,
+                student_email: r.student_email,
+                course_title: r.course_title,
+                issue_date: r.issue_date,
+                program_tier: r.program_tier,
+                certificate_type: r.certificate_type,
+              };
+            }),
           }),
-        }),
-      });
-      var data = await resp.json();
-      if (!resp.ok) throw new Error(data.detail || 'Bulk email delivery failed.');
+        });
+        var data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || 'Bulk email delivery failed.');
 
-      var map = {};
-      (data.results || []).forEach(function (res) { map[res.verify_code] = res; });
-      rows.forEach(function (r) {
-        if (map[r.verify_code]) {
-          r.email_status = map[r.verify_code].sent ? 'sent' : 'failed';
-          r.email_error = map[r.verify_code].error || '';
-        }
-      });
-      renderPreview();
+        var map = {};
+        (data.results || []).forEach(function (res) { map[res.verify_code] = res; });
+        rows.forEach(function (r) {
+          if (map[r.verify_code]) {
+            r.email_status = map[r.verify_code].sent ? 'sent' : 'failed';
+            r.email_error = map[r.verify_code].error || '';
+          }
+        });
+        sentTotal += data.sent || 0;
+        failedTotal += data.failed || 0;
+        renderPreview();
+      }
       setMessage(
         message,
-        'Saved & processed emails: ' + data.sent + ' sent, ' + data.failed + ' failed.',
-        data.failed > 0 ? 'error' : 'success'
+        (bulkStopRequested ? 'Paused: ' : 'Done: ') + sentTotal + ' of ' + total + ' sent, ' + failedTotal + ' failed (batches: ' + batchNum + ').',
+        failedTotal > 0 || bulkStopRequested ? 'error' : 'success'
       );
     } catch (err) {
       renderPreview();
       setMessage(message, err.message || 'Email delivery error.', 'error');
+    } finally {
+      if (stopBtn) stopBtn.classList.add('hidden');
+      updateActionButtons();
     }
   }
 
@@ -549,6 +574,7 @@
       '<div class="min-w-[240px] flex-1"><label for="bulkCertificateFile" class="block text-sm mb-1">CSV or Excel file (.csv, .xlsx)</label><input id="bulkCertificateFile" type="file" accept=".csv,.xlsx,.xls" class="w-full rounded-xl px-3 py-2 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
       '<button id="bulkSaveOnlyButton" type="button" disabled class="px-4 py-2.5 rounded-full border border-slate-300 dark:border-white/15 text-sm font-semibold disabled:opacity-50">Save Batch to Supabase Only</button>' +
       '<button id="bulkSaveEmailButton" type="button" disabled class="px-5 py-2.5 rounded-full bg-gradient-to-r from-navy to-zsaTeal text-white text-sm font-bold disabled:opacity-50"><i class="fas fa-paper-plane mr-2"></i>Save &amp; Auto-Send Emails</button>' +
+      '<button id="bulkStopEmailsButton" type="button" class="hidden px-4 py-2.5 rounded-full bg-slate-700 text-white text-sm font-semibold">Stop / Pause</button>' +
       '<button id="bulkRetryEmailsButton" type="button" disabled class="hidden px-4 py-2.5 rounded-full bg-amber-600 text-white text-sm font-semibold">Retry Failed Emails</button>' +
       '<button id="bulkExportButton" type="button" disabled class="px-4 py-2.5 rounded-full border border-slate-300 dark:border-white/10 text-sm font-semibold disabled:opacity-50"><i class="fas fa-file-csv mr-2"></i>Download Generated CSV</button>' +
       '</div>' +
@@ -717,6 +743,7 @@
 
     field('bulkSaveOnlyButton').addEventListener('click', function () { saveBatchToSupabase(false); });
     field('bulkSaveEmailButton').addEventListener('click', function () { saveBatchToSupabase(true); });
+    field('bulkStopEmailsButton').addEventListener('click', function () { bulkStopRequested = true; });
     field('bulkRetryEmailsButton').addEventListener('click', function () {
       sendEmailsForRows(rows.filter(function (r) { return r.saved && r.email_status === 'failed'; }));
     });

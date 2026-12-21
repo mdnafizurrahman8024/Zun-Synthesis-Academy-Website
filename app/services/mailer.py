@@ -20,13 +20,14 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from email import policy
 from email.message import EmailMessage
-from email.utils import formataddr
+from email.utils import formataddr, getaddresses
 from html import escape
 import json
 import logging
 import os
 from pathlib import Path
 import smtplib
+from urllib import error as urlerror
 from urllib import request as urlrequest
 
 logger = logging.getLogger(__name__)
@@ -52,7 +53,7 @@ def smtp_username() -> str:
 
 
 def from_address() -> str:
-    return _env("SMTP_FROM_EMAIL") or smtp_username() or OFFICIAL_EMAIL
+    return _env("EMAIL_FROM") or _env("SMTP_FROM_EMAIL") or smtp_username() or OFFICIAL_EMAIL
 
 
 def site_base_url(fallback: str = "") -> str:
@@ -64,19 +65,173 @@ def smtp_configured() -> bool:
     return bool(_env("SMTP_HOST") and smtp_username() and _env("SMTP_PASSWORD"))
 
 
-def _send_email_message(mail: EmailMessage, timeout: int = 25) -> None:
-    if not smtp_configured():
-        raise RuntimeError(
-            "SMTP is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USERNAME (or SMTP_USER), and SMTP_PASSWORD in .env."
-        )
-    host = _env("SMTP_HOST")
-    port = int(_env("SMTP_PORT", "587") or 587)
-    use_tls = _env("SMTP_USE_TLS", "true").lower() in {"1", "true", "yes"}
-    with smtplib.SMTP(host, port, timeout=timeout) as server:
-        if use_tls:
-            server.starttls()
-        server.login(smtp_username(), _env("SMTP_PASSWORD"))
-        server.send_message(mail)
+def active_email_provider() -> str:
+    """Resolve outbound email transport: 'brevo', 'resend', 'smtp', or 'none'."""
+    choice = _env("EMAIL_PROVIDER", "auto").lower()
+    has_brevo = bool(_env("BREVO_API_KEY"))
+    has_resend = bool(_env("RESEND_API_KEY"))
+    has_smtp = smtp_configured()
+
+    if choice == "brevo":
+        return "brevo" if has_brevo else "none"
+    if choice == "resend":
+        return "resend" if has_resend else "none"
+    if choice == "smtp":
+        return "smtp" if has_smtp else "none"
+    if has_brevo:
+        return "brevo"
+    if has_resend:
+        return "resend"
+    if has_smtp:
+        return "smtp"
+    return "none"
+
+
+def email_delivery_configured() -> bool:
+    return active_email_provider() != "none"
+
+
+def is_http_email_provider() -> bool:
+    return active_email_provider() in {"brevo", "resend"}
+
+
+def _extract_email_parts(mail: EmailMessage) -> dict:
+    to_addrs = getaddresses(mail.get_all("To", []))
+    to_name, to_email = to_addrs[0] if to_addrs else ("", "")
+    reply_addrs = getaddresses(mail.get_all("Reply-To", []))
+    reply_name, reply_email = reply_addrs[0] if reply_addrs else ("", "")
+    plain_part = mail.get_body(preferencelist=("plain",))
+    html_part = mail.get_body(preferencelist=("html",))
+    headers = {}
+    if mail["List-Unsubscribe"]:
+        headers["List-Unsubscribe"] = str(mail["List-Unsubscribe"])
+    return {
+        "subject": str(mail["Subject"] or ""),
+        "to_name": to_name,
+        "to_email": to_email,
+        "reply_name": reply_name,
+        "reply_email": reply_email,
+        "text": plain_part.get_content() if plain_part else "",
+        "html": html_part.get_content() if html_part else "",
+        "headers": headers,
+    }
+
+
+def _build_brevo_payload(mail: EmailMessage) -> dict:
+    parts = _extract_email_parts(mail)
+    to_entry = {"email": parts["to_email"]}
+    if parts["to_name"]:
+        to_entry["name"] = parts["to_name"]
+    payload: dict = {
+        "sender": {"name": "Zun Synthesis Academy", "email": from_address()},
+        "to": [to_entry],
+        "subject": parts["subject"],
+    }
+    if parts["html"]:
+        payload["htmlContent"] = parts["html"]
+    if parts["text"]:
+        payload["textContent"] = parts["text"]
+    if parts["reply_email"]:
+        reply_entry = {"email": parts["reply_email"]}
+        if parts["reply_name"]:
+            reply_entry["name"] = parts["reply_name"]
+        payload["replyTo"] = reply_entry
+    if parts["headers"]:
+        payload["headers"] = parts["headers"]
+    return payload
+
+
+def _build_resend_payload(mail: EmailMessage) -> dict:
+    parts = _extract_email_parts(mail)
+    payload: dict = {
+        "from": formataddr(("Zun Synthesis Academy", from_address())),
+        "to": [parts["to_email"]],
+        "subject": parts["subject"],
+    }
+    if parts["html"]:
+        payload["html"] = parts["html"]
+    if parts["text"]:
+        payload["text"] = parts["text"]
+    if parts["reply_email"]:
+        payload["reply_to"] = parts["reply_email"]
+    if parts["headers"]:
+        payload["headers"] = parts["headers"]
+    return payload
+
+
+def _send_via_brevo(mail: EmailMessage, timeout: int = 15) -> None:
+    api_key = _env("BREVO_API_KEY")
+    if not api_key:
+        raise RuntimeError("BREVO_API_KEY is not configured.")
+    payload = _build_brevo_payload(mail)
+    req = urlrequest.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "api-key": api_key,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urlrequest.urlopen(req, timeout=timeout):
+            return
+    except urlerror.HTTPError as exc:
+        logger.error("Brevo HTTP email failed with status %s.", exc.code)
+        raise RuntimeError(f"Brevo email API returned HTTP {exc.code}.") from exc
+    except Exception as exc:
+        logger.error("Brevo HTTP email error: %s", type(exc).__name__)
+        raise RuntimeError("Could not reach the Brevo email API.") from exc
+
+
+def _send_via_resend(mail: EmailMessage, timeout: int = 15) -> None:
+    api_key = _env("RESEND_API_KEY")
+    if not api_key:
+        raise RuntimeError("RESEND_API_KEY is not configured.")
+    payload = _build_resend_payload(mail)
+    req = urlrequest.Request(
+        "https://api.resend.com/emails",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urlrequest.urlopen(req, timeout=timeout):
+            return
+    except urlerror.HTTPError as exc:
+        logger.error("Resend HTTP email failed with status %s.", exc.code)
+        raise RuntimeError(f"Resend email API returned HTTP {exc.code}.") from exc
+    except Exception as exc:
+        logger.error("Resend HTTP email error: %s", type(exc).__name__)
+        raise RuntimeError("Could not reach the Resend email API.") from exc
+
+
+def _send_email_message(mail: EmailMessage, timeout: int = 20) -> str:
+    provider = active_email_provider()
+    if provider == "brevo":
+        _send_via_brevo(mail, timeout=min(timeout, 15))
+        return "brevo"
+    if provider == "resend":
+        _send_via_resend(mail, timeout=min(timeout, 15))
+        return "resend"
+    if provider == "smtp":
+        host = _env("SMTP_HOST")
+        port = int(_env("SMTP_PORT", "587") or 587)
+        use_tls = _env("SMTP_USE_TLS", "true").lower() in {"1", "true", "yes"}
+        with smtplib.SMTP(host, port, timeout=timeout) as server:
+            if use_tls:
+                server.starttls()
+            server.login(smtp_username(), _env("SMTP_PASSWORD"))
+            server.send_message(mail)
+        return "smtp"
+    raise RuntimeError(
+        "No email provider is configured. Set BREVO_API_KEY, RESEND_API_KEY, or SMTP credentials."
+    )
 
 
 def _format_bdt(amount: float | int | str | None) -> str:
@@ -262,7 +417,8 @@ def _build_message(name: str, email: str, message: str, ip_hint: str = "", accou
 
 
 def _append_inbox(name: str, email: str, message: str) -> bool:
-    path = _env("CONTACT_INBOX_FILE") or str(Path.cwd() / "contact_inbox.txt")
+    default_path = "/tmp/contact_inbox.txt" if (os.getenv("VERCEL") or os.getenv("VERCEL_ENV")) else str(Path.cwd() / "contact_inbox.txt")
+    path = _env("CONTACT_INBOX_FILE") or default_path
     try:
         stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
         with open(path, "a", encoding="utf-8") as handle:
@@ -274,19 +430,20 @@ def _append_inbox(name: str, email: str, message: str) -> bool:
 
 def send_contact_email(name: str, email: str, message: str, account_status: str = "Guest") -> dict:
     mail = _build_message(name, email, message, account_status=account_status)
-    if smtp_configured():
+    provider = active_email_provider()
+    if provider != "none":
         try:
-            _send_email_message(mail, timeout=20)
+            transport = _send_email_message(mail, timeout=18)
         except smtplib.SMTPAuthenticationError as exc:
             logger.error("Contact SMTP authentication failed (check SMTP_USERNAME / SMTP_PASSWORD).")
             raise RuntimeError("Email server authentication failed. Please contact zunsynthesisacademy@gmail.com directly.") from exc
         except (smtplib.SMTPException, OSError, RuntimeError) as exc:
-            logger.error("Contact SMTP delivery failed: %s", type(exc).__name__)
+            logger.error("Contact email delivery failed via %s: %s", provider, type(exc).__name__)
             raise RuntimeError("Could not send the message right now due to an email server error.") from exc
-        return {"delivered": True, "transport": "smtp"}
+        return {"delivered": True, "transport": transport}
     if _env("SMTP_HOST") and smtp_username() and not _env("SMTP_PASSWORD"):
-        logger.warning("Contact SMTP_PASSWORD is not set; using fallback or returning error.")
-        raise RuntimeError("Email sending is not configured yet (SMTP_PASSWORD is missing).")
+        logger.warning("Contact SMTP_PASSWORD is not set and no HTTP email API key is configured.")
+        raise RuntimeError("Email sending is not configured yet (set BREVO_API_KEY, RESEND_API_KEY, or SMTP_PASSWORD).")
     if _append_inbox(name, email, message):
         return {"delivered": True, "transport": "inbox"}
     return {"delivered": False, "transport": "none"}

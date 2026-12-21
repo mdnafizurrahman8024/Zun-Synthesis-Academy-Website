@@ -27,11 +27,11 @@ from app.routes.bulk_certificates import (
 )
 from app.services.mailer import (
     build_payment_lifecycle_email,
+    email_delivery_configured,
     infer_payment_event_type,
     log_email_attempt,
     send_payment_lifecycle_email,
     site_base_url,
-    smtp_configured,
 )
 
 router = APIRouter(prefix="/api/payments", tags=["payments-notifications"])
@@ -217,8 +217,8 @@ def notify_free_enrollment(
     )
     subject = str(mail_preview["Subject"])
 
-    if not smtp_configured():
-        err_msg = "SMTP is not configured on the server."
+    if not email_delivery_configured():
+        err_msg = "Email provider is not configured on the server."
         _mark_free_notified_rpc(
             supabase_url=supabase_url,
             anon_key=anon_key,
@@ -313,8 +313,8 @@ def notify_payment_status(
             "subject": subject,
         }
 
-    if not smtp_configured():
-        err_msg = "SMTP is not configured on the server."
+    if not email_delivery_configured():
+        err_msg = "Email provider is not configured on the server."
         _patch_payment_notification(
             supabase_url=supabase_url,
             anon_key=anon_key,

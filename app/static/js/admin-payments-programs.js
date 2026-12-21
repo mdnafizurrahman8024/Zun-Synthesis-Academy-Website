@@ -9,6 +9,8 @@
   var currentSession = null;
   var reviewRow = null;
   var launchProgram = null;
+  var launchStopRequested = false;
+  var LAUNCH_CHUNK_SIZE = 12;
   var CERT_CSV_COLUMNS = [
     'student_name',
     'student_email',
@@ -641,42 +643,81 @@
     var resultsBox = $('zsaLaunchResults');
     var sendBtn = $('zsaLaunchSendBtn');
     var testBtn = $('zsaLaunchTestBtn');
+    var stopBtn = $('zsaLaunchStopBtn');
     if (audience !== 'admin_test') {
-      if (!confirm('Send launch emails for "' + launchProgram.title + '" to audience: ' + audience + '?')) return;
+      if (!confirm('Send launch emails for "' + launchProgram.title + '" to audience: ' + audience + ' in safe chunks of ' + LAUNCH_CHUNK_SIZE + '?')) return;
     }
+    launchStopRequested = false;
     sendBtn.disabled = true;
     testBtn.disabled = true;
-    resultsBox.className = 'text-xs rounded-xl p-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200';
-    resultsBox.textContent = 'Sending emails… please keep this tab open.';
+    if (stopBtn) stopBtn.classList.toggle('hidden', audience === 'admin_test');
+    resultsBox.className = 'text-xs rounded-xl p-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 space-y-2';
     resultsBox.classList.remove('hidden');
+
+    var totalSent = 0;
+    var totalFailed = 0;
+    var totalSkipped = 0;
+    var eligibleTotal = 0;
+    var remaining = 1;
+    var batchNum = 0;
+    var allFailures = [];
+    var subject = $('zsaLaunchSubject').value.trim();
+    var intro = $('zsaLaunchIntro').value.trim();
+
+    function renderProgress(done) {
+      var target = Math.max(eligibleTotal - totalSkipped, totalSent + totalFailed, 1);
+      var pct = Math.min(100, Math.round(((totalSent + totalFailed) / target) * 100));
+      resultsBox.innerHTML =
+        '<div class="flex items-center justify-between font-semibold"><span>' +
+        (done ? 'Completed' : launchStopRequested ? 'Paused / Stopped' : 'Sending batch ' + batchNum + '…') +
+        '</span><span>Sent ' + totalSent + ' of ' + target + '</span></div>' +
+        '<div class="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden"><div class="h-full bg-teal-600 transition-all duration-200" style="width:' + pct + '%"></div></div>' +
+        '<div>Sent: <strong>' + totalSent + '</strong> · Failed: <strong>' + totalFailed + '</strong> · Skipped: <strong>' + totalSkipped + '</strong> · Remaining: <strong>' + Math.max(0, remaining) + '</strong></div>' +
+        (allFailures.length ? '<div class="font-mono text-red-600 dark:text-red-300">' + allFailures.slice(0, 5).map(function (f) { return esc(f.email + ': ' + f.error); }).join('<br>') + '</div>' : '');
+    }
+
     try {
-      var res = await apiAdminFetch('/api/programs/announce-launch', {
-        method: 'POST',
-        body: JSON.stringify({
-          program_id: launchProgram.id,
-          audience: audience,
-          dry_run: false,
-          custom_subject: $('zsaLaunchSubject').value.trim(),
-          custom_intro: $('zsaLaunchIntro').value.trim(),
-        }),
-      });
-      resultsBox.className = 'text-xs rounded-xl p-3 ' + (
-        res.failed > 0
+      while (remaining > 0 && !launchStopRequested) {
+        batchNum += 1;
+        renderProgress(false);
+        var res = await apiAdminFetch('/api/programs/announce-launch', {
+          method: 'POST',
+          body: JSON.stringify({
+            program_id: launchProgram.id,
+            audience: audience,
+            dry_run: false,
+            chunk_size: LAUNCH_CHUNK_SIZE,
+            custom_subject: subject,
+            custom_intro: intro,
+          }),
+        });
+        if (batchNum === 1) {
+          eligibleTotal = res.eligible_total || 0;
+          totalSkipped = res.already_sent_skipped || 0;
+        }
+        totalSent += res.sent || 0;
+        totalFailed += res.failed || 0;
+        remaining = res.remaining || 0;
+        if (Array.isArray(res.failures) && res.failures.length) {
+          allFailures = allFailures.concat(res.failures);
+        }
+        if (audience === 'admin_test' || (res.attempted || 0) === 0 || (res.sent === 0 && res.failed > 0)) {
+          break;
+        }
+        renderProgress(false);
+      }
+      resultsBox.className = 'text-xs rounded-xl p-3 space-y-2 ' + (
+        totalFailed > 0 || launchStopRequested
           ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-900 dark:text-amber-200 border border-amber-200'
           : 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 border border-emerald-200'
       );
-      resultsBox.innerHTML =
-        '<strong>Done:</strong> Sent ' + res.sent + ' · Failed ' + res.failed +
-        ' · Skipped (already sent) ' + res.already_sent_skipped +
-        ' · Remaining ' + res.remaining +
-        (res.failures && res.failures.length
-          ? '<div class="mt-2 font-mono">' + res.failures.slice(0, 5).map(function (f) { return esc(f.email + ': ' + f.error); }).join('<br>') + '</div>'
-          : '');
+      renderProgress(!launchStopRequested);
       if (audience !== 'admin_test') await loadPrograms();
     } catch (err) {
       resultsBox.className = 'text-xs rounded-xl p-3 bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300 border border-red-200';
       resultsBox.textContent = err.message || 'Broadcast failed.';
     } finally {
+      if (stopBtn) stopBtn.classList.add('hidden');
       sendBtn.disabled = false;
       testBtn.disabled = false;
     }
@@ -944,6 +985,7 @@
       '<div id="zsaLaunchResults" class="hidden"></div>' +
       '<div class="flex flex-wrap justify-end gap-2">' +
       '<button id="zsaLaunchLaterBtn" type="button" class="px-3.5 py-2 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold">Later</button>' +
+      '<button id="zsaLaunchStopBtn" type="button" class="hidden px-3.5 py-2 rounded-full bg-amber-600 text-white text-xs font-bold">Stop / Pause</button>' +
       '<button id="zsaLaunchTestBtn" type="button" class="px-3.5 py-2 rounded-full border border-sky-400 text-sky-700 dark:text-sky-300 text-xs font-semibold">Preview / Send Test to Me</button>' +
       '<button id="zsaLaunchSendBtn" type="button" class="px-4 py-2 rounded-full bg-gradient-to-r from-navy to-zsaTeal text-white text-xs font-bold">Broadcast Now</button>' +
       '</div></div></div>';
@@ -990,6 +1032,7 @@
 
     $('zsaLaunchCloseBtn').addEventListener('click', function () { $('zsaLaunchModal').classList.add('hidden'); $('zsaLaunchModal').classList.remove('flex'); });
     $('zsaLaunchLaterBtn').addEventListener('click', function () { $('zsaLaunchModal').classList.add('hidden'); $('zsaLaunchModal').classList.remove('flex'); });
+    $('zsaLaunchStopBtn').addEventListener('click', function () { launchStopRequested = true; });
     $('zsaLaunchAudience').addEventListener('change', checkLaunchDryRun);
     $('zsaLaunchTestBtn').addEventListener('click', function () { executeLaunchBroadcast('admin_test'); });
     $('zsaLaunchSendBtn').addEventListener('click', function () { executeLaunchBroadcast(); });
