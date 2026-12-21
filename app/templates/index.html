@@ -516,7 +516,7 @@
         <section><h4 class="font-bold text-slate-800 dark:text-white mb-1">Anonymous Visit Analytics</h4><p>We record the page path and server-side visit time to understand aggregate traffic. We do not collect IP addresses, cookies, browser fingerprints, or account identifiers for this feature.</p></section>
         <section><h4 class="font-bold text-slate-800 dark:text-white mb-1">Your Rights</h4><p>You may request access to, correction of, or deletion of personal information you have shared with us, subject to applicable requirements. Contact us using the details on this page to make a request or ask a privacy question.</p></section>
       </div>
-      <p class="text-xs text-slate-500 dark:text-slate-400 mt-6">This policy may be updated as our services evolve.</p>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-6">This policy may be updated as our services evolve. Read the full <a href="/privacy.html" class="text-primary font-semibold hover:underline">Privacy Policy</a> and <a href="/terms.html" class="text-primary font-semibold hover:underline">Terms of Service</a>.</p>
     </div>
   </div>
 
@@ -1293,7 +1293,9 @@
     const ABOUT_DROPDOWN_ITEMS = [
       { label: 'Student Feedback & Reviews', href: '#reviews', section: 'testimonials' },
       { label: 'Partners & Collaborations', href: '#partners', section: 'partners' },
-      { label: 'About Us', href: '#about', section: 'about' }
+      { label: 'About Us', href: '#about', section: 'about' },
+      { label: 'Privacy Policy', href: '/privacy.html' },
+      { label: 'Terms of Service', href: '/terms.html' }
     ].filter(item => !item.section || SECTION_CONFIG[item.section] !== false);
 
     const NAV_ITEMS = [
@@ -1315,7 +1317,9 @@
       { label: 'About Us', href: '#about', section: 'about' },
       { label: 'Partners', href: '#partners', section: 'partners' },
       { label: 'Reviews', href: '#reviews', section: 'testimonials' },
-      { label: 'Contact', href: '#contact', section: 'contact' }
+      { label: 'Contact', href: '#contact', section: 'contact' },
+      { label: 'Privacy Policy', href: '/privacy.html' },
+      { label: 'Terms of Service', href: '/terms.html' }
     ].filter(item => !item.section || SECTION_CONFIG[item.section] !== false);
 
     const desktopNavLinks = document.getElementById('desktopNavLinks');

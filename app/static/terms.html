@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Terms of Service | Zun Synthesis Academy</title>
-  <meta name="description" content="Terms of Service for Zun Synthesis Academy covering enrollments, manual MFS payments, scholarship waivers, and certificates.">
+  <meta name="description" content="Terms of Service for Zun Synthesis Academy covering enrollments, recorded courses, attendance, manual MFS payments, scholarship waivers, and certificates.">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config={darkMode:'class',theme:{extend:{colors:{primary:'#0ea5e9',secondary:'#10b981',navy:'#0B2545',zsaTeal:'#0E7470',gold:'#C98A1C',dark:{900:'#0f172a',800:'#1e293b'}}}}}</script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -20,15 +20,17 @@
 </head>
 <body class="min-h-screen bg-slate-50 dark:bg-dark-900 text-slate-800 dark:text-slate-200 font-sans antialiased">
   <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-white/10 bg-white/85 dark:bg-dark-900/85 backdrop-blur-xl">
-    <div class="max-w-5xl mx-auto px-5 py-3.5 flex items-center justify-between gap-4">
+    <div class="max-w-5xl mx-auto px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
       <a href="/" class="inline-flex items-center gap-2.5 font-bold text-slate-900 dark:text-white">
         <img src="/zsa-mark.png" alt="ZSA" class="h-8 w-auto rounded-md bg-white p-0.5">
         <span class="text-sm sm:text-base tracking-wide">Zun Synthesis Academy</span>
       </a>
-      <div class="flex items-center gap-2.5">
-        <a href="/" class="px-3.5 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs sm:text-sm font-semibold hover:border-primary transition-colors">&larr; Home</a>
+      <nav class="flex flex-wrap items-center gap-2" aria-label="Legal navigation">
+        <a href="/" class="px-3 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs sm:text-sm font-semibold hover:border-primary transition-colors">&larr; Home</a>
+        <a href="/privacy.html" class="px-3 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs sm:text-sm font-semibold hover:border-primary transition-colors">Privacy</a>
+        <a href="/terms.html" aria-current="page" class="px-3 py-1.5 rounded-full bg-primary/10 text-primary border border-primary/30 text-xs sm:text-sm font-semibold">Terms</a>
         <button id="themeToggle" type="button" aria-label="Change theme" class="w-9 h-9 rounded-full border border-slate-300 dark:border-white/15 hover:border-primary inline-flex items-center justify-center"><i class="fas fa-sun text-amber-500 text-sm"></i></button>
-      </div>
+      </nav>
     </div>
   </header>
 
@@ -51,22 +53,31 @@
       </section>
 
       <section>
-        <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mb-2">3. Scholarship &amp; Fee Waiver Applications</h2>
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mb-2">3. Recorded Courses, Access Windows &amp; Content Use</h2>
+        <ul class="list-disc pl-5 space-y-1.5">
+          <li><strong>Personal Learning License:</strong> Recorded course videos hosted via YouTube Unlisted links and accompanying notes are licensed strictly for the enrolled learner&rsquo;s personal study. Downloading, redistributing, sharing Unlisted links, or re-uploading ZSA course content is prohibited.</li>
+          <li><strong>Completion Requirement:</strong> Each recorded lesson requires at least <strong>90% unique verified watch time</strong> (fast-forwarding does not count) to be marked complete and unlock the next lesson. Completed lessons remain rewatchable anytime during your active access window.</li>
+          <li><strong>Access Duration:</strong> Programs may offer either Lifetime Access or a stated access window (for example, 60 days). When an access window expires, lesson playback is locked, but already-issued certificates remain accessible in your Dashboard and verifiable publicly.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mb-2">4. Scholarship &amp; Fee Waiver Applications</h2>
         <p>Full and partial fee waivers are reviewed on a merit and financial-need basis subject to seat availability. Submitting inaccurate or misleading information in a waiver application may result in rejection or revocation of enrollment.</p>
       </section>
 
       <section>
-        <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mb-2">4. Certificate Authenticity &amp; Verification</h2>
-        <p>Certificates issued by ZSA remain verifiable through our official registry (<code>/verify.html</code>). You may not alter, forge, or misrepresent any certificate, Credential ID, QR code, or signature. ZSA reserves the right to revoke a certificate if it was issued in error or obtained through academic dishonesty or fraudulent payment details.</p>
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mb-2">5. Attendance, Certificate Eligibility &amp; Authenticity</h2>
+        <p>Certificate eligibility is determined by completing required recorded lessons (100%), meeting the program&rsquo;s minimum live-session attendance threshold, or administrator approval. Issued certificates remain verifiable through our official registry (<code>/verify.html</code>). You may not alter, forge, or misrepresent any certificate, Credential ID, QR code, or signature. ZSA reserves the right to revoke any certificate issued in error or obtained through fraudulent payment details or academic dishonesty.</p>
       </section>
 
       <section>
-        <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mb-2">5. Academy Communications</h2>
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mb-2">6. Academy Communications</h2>
         <p>Official academy emails are sent from <a href="mailto:zunsynthesisacademy@gmail.com" class="font-semibold text-primary hover:underline">zunsynthesisacademy@gmail.com</a>. Transactional notifications (enrollment confirmations, payment/waiver decisions, and certificate delivery) are part of program participation. Optional program launch announcements can be unsubscribed at any time.</p>
       </section>
 
       <section>
-        <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mb-2">6. Contact &amp; Updates</h2>
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mb-2">7. Contact &amp; Updates</h2>
         <p>We may update these Terms of Service as our programs evolve. Continued use of the website constitutes acceptance of the updated terms. For questions, email <a href="mailto:zunsynthesisacademy@gmail.com" class="font-semibold text-primary hover:underline">zunsynthesisacademy@gmail.com</a>.</p>
       </section>
     </div>
@@ -75,9 +86,10 @@
   <footer class="border-t border-slate-200 dark:border-white/10 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
     <div class="flex flex-wrap items-center justify-center gap-4 mb-3">
       <a href="/" class="hover:text-primary">Home</a>
+      <a href="/verify.html" class="hover:text-primary">Verify Certificate</a>
+      <a href="/statistics" class="hover:text-primary">Statistics</a>
       <a href="/privacy.html" class="hover:text-primary">Privacy Policy</a>
       <a href="/terms.html" class="text-primary font-semibold">Terms of Service</a>
-      <a href="/verify.html" class="hover:text-primary">Verify Certificate</a>
     </div>
     <p>&copy; 2026 Zun Synthesis Academy. All rights reserved.</p>
   </footer>
