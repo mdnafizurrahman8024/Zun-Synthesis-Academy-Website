@@ -347,6 +347,10 @@
     if (dashAvatar) dashAvatar.textContent = initials;
     if (dashWelcome) dashWelcome.textContent = signedIn ? 'Welcome back, ' + firstName : 'Learner Dashboard';
     if (dashEmail) dashEmail.textContent = email;
+
+    try {
+      window.dispatchEvent(new CustomEvent('zsa-auth-changed', { detail: { session: currentSession, profile: currentProfile } }));
+    } catch (_) {}
   }
 
   async function fetchProfile() {

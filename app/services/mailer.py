@@ -225,11 +225,11 @@ def log_email_attempt(
         return False
 
 
-def _build_message(name: str, email: str, message: str, ip_hint: str = "") -> EmailMessage:
+def _build_message(name: str, email: str, message: str, ip_hint: str = "", account_status: str = "Guest") -> EmailMessage:
     recipient = contact_recipient()
-    sender = _env("SMTP_FROM_EMAIL") or smtp_username() or recipient
+    sender = _env("SMTP_FROM_EMAIL") or smtp_username() or OFFICIAL_EMAIL
     mail = EmailMessage(policy=_MAIL_POLICY)
-    mail["Subject"] = f"[Zun Synthesis Academy] Contact message from {name}"
+    mail["Subject"] = f"[Zun Synthesis Academy] Contact from {name} ({account_status})"
     mail["From"] = formataddr(("Zun Synthesis Academy Website", sender))
     mail["To"] = recipient
     mail["Reply-To"] = formataddr((name, email))
@@ -238,16 +238,21 @@ def _build_message(name: str, email: str, message: str, ip_hint: str = "") -> Em
         "New message from the Zun Synthesis Academy website contact form.\n\n"
         f"Name: {name}\n"
         f"Email: {email}\n"
+        f"Account Status: {account_status}\n"
         f"Received: {received}\n"
         + (f"Source: {ip_hint}\n" if ip_hint else "")
         + f"\nMessage:\n{message}\n"
     )
     mail.set_content(plain)
+    badge_bg = "#e6f4f3" if account_status == "Verified Account" else "#f1f5f9"
+    badge_color = "#0E7470" if account_status == "Verified Account" else "#475569"
     mail.add_alternative(
         "<!doctype html><html><body style=\"font-family:Arial,sans-serif;color:#0B2545\">"
-        "<h2 style=\"color:#0E7470\">New website contact message</h2>"
+        "<h2 style=\"color:#0E7470;margin-bottom:10px\">New website contact message</h2>"
+        f"<p><span style=\"display:inline-block;padding:3px 10px;border-radius:999px;background:{badge_bg};color:{badge_color};font-size:11px;font-weight:700;\">{escape(account_status)}</span></p>"
         f"<p><strong>Name:</strong> {escape(name)}<br>"
         f"<strong>Email:</strong> {escape(email)}<br>"
+        f"<strong>Account Status:</strong> {escape(account_status)}<br>"
         f"<strong>Received:</strong> {received}</p>"
         f"<div style=\"white-space:pre-wrap;border-left:4px solid #C98A1C;padding-left:12px\">{escape(message)}</div>"
         "</body></html>",
@@ -267,8 +272,8 @@ def _append_inbox(name: str, email: str, message: str) -> bool:
         return False
 
 
-def send_contact_email(name: str, email: str, message: str) -> dict:
-    mail = _build_message(name, email, message)
+def send_contact_email(name: str, email: str, message: str, account_status: str = "Guest") -> dict:
+    mail = _build_message(name, email, message, account_status=account_status)
     if smtp_configured():
         try:
             _send_email_message(mail, timeout=20)

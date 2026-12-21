@@ -1001,7 +1001,7 @@
                 <i class="fas fa-envelope"></i>
               </div>
               <div>
-                <p class="text-sm text-slate-500">Founder &amp; CEO / Personal Email</p>
+                <p class="text-sm text-slate-500">Email (Founder &amp; CEO)</p>
                 <a href="mailto:mdnafizurrahman8024@gmail.com" class="font-semibold hover:text-primary transition-colors">mdnafizurrahman8024@gmail.com</a>
               </div>
             </div>
@@ -1075,16 +1075,20 @@
           class="bg-white/80 dark:bg-slate-800/80 backdrop-blur-md p-8 rounded-2xl shadow-xl border border-slate-200 dark:border-white/10">
           <div class="mb-5">
             <h4 class="text-lg font-bold text-slate-900 dark:text-white">Message the Academy</h4>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Form submissions are sent to our official academy inbox (<span class="font-medium text-slate-700 dark:text-slate-300">zunsynthesisacademy@gmail.com</span>).</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Messages go to our official inbox: <span class="font-medium text-slate-700 dark:text-slate-300">zunsynthesisacademy@gmail.com</span></p>
           </div>
           <form id="contactForm" class="space-y-4" novalidate>
-            <div>
+            <div id="contactSignedInBadge" class="hidden rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/80 dark:bg-emerald-500/10 px-3.5 py-2.5 text-xs sm:text-sm text-emerald-800 dark:text-emerald-200 flex items-center gap-2.5">
+              <i class="fas fa-circle-check text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true"></i>
+              <span id="contactSignedInText" class="truncate">Sending as Account</span>
+            </div>
+            <div id="contactGuestNameWrap">
               <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1" for="contactName">Name</label>
               <input id="contactName" name="name" type="text" required maxlength="120" autocomplete="name"
                 class="w-full bg-slate-50 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10 rounded-lg px-4 py-3 text-slate-800 dark:text-white focus:outline-none focus:border-primary transition-colors"
                 placeholder="Your name">
             </div>
-            <div>
+            <div id="contactGuestEmailWrap">
               <label class="block text-sm text-slate-600 dark:text-slate-400 mb-1" for="contactEmail">Email</label>
               <input id="contactEmail" name="email" type="email" required maxlength="320" autocomplete="email"
                 class="w-full bg-slate-50 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10 rounded-lg px-4 py-3 text-slate-800 dark:text-white focus:outline-none focus:border-primary transition-colors"
@@ -1724,32 +1728,86 @@
       window.setInterval(refreshImpact, 60000);
     })();
 
-    // Contact form: deliver messages to the official academy inbox (zunsynthesisacademy@gmail.com).
+    // Contact form: auto-sync logged-in sender and deliver to zunsynthesisacademy@gmail.com.
     (function () {
       const form = document.getElementById('contactForm');
       if (!form) return;
       const message = document.getElementById('contactFormMessage');
       const submit = document.getElementById('contactSubmit');
+      const badge = document.getElementById('contactSignedInBadge');
+      const badgeText = document.getElementById('contactSignedInText');
+      const nameWrap = document.getElementById('contactGuestNameWrap');
+      const emailWrap = document.getElementById('contactGuestEmailWrap');
+      const nameInput = document.getElementById('contactName');
+      const emailInput = document.getElementById('contactEmail');
+      let authSession = null;
+      let authProfile = null;
+
       function show(text, isError) {
         message.textContent = text;
         message.className = `text-sm ${isError ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400'}`;
         message.classList.remove('hidden');
       }
+
+      function syncContactSender(session, profile) {
+        authSession = session && session.user ? session : null;
+        authProfile = profile || null;
+        const signedIn = Boolean(authSession && authSession.user && authSession.user.email);
+        if (signedIn) {
+          const email = String(authSession.user.email || '').trim();
+          const fullName = String(
+            (authProfile && authProfile.full_name) ||
+            (authSession.user.user_metadata && (authSession.user.user_metadata.full_name || authSession.user.user_metadata.name)) ||
+            email.split('@')[0]
+          ).trim();
+          nameInput.value = fullName;
+          emailInput.value = email;
+          nameInput.required = false;
+          emailInput.required = false;
+          if (nameWrap) nameWrap.classList.add('hidden');
+          if (emailWrap) emailWrap.classList.add('hidden');
+          if (badgeText) badgeText.textContent = `Sending as ${fullName} (${email})`;
+          if (badge) badge.classList.remove('hidden');
+        } else {
+          nameInput.required = true;
+          emailInput.required = true;
+          if (nameWrap) nameWrap.classList.remove('hidden');
+          if (emailWrap) emailWrap.classList.remove('hidden');
+          if (badge) badge.classList.add('hidden');
+        }
+      }
+
+      window.addEventListener('zsa-auth-changed', event => {
+        const detail = event.detail || {};
+        syncContactSender(detail.session || null, detail.profile || null);
+      });
+
+      if (window.ZSA && window.ZSA.auth) {
+        syncContactSender(window.ZSA.auth.getSession(), window.ZSA.auth.getProfile());
+      }
+
       form.addEventListener('submit', async event => {
         event.preventDefault();
-        const name = document.getElementById('contactName').value.trim();
-        const email = document.getElementById('contactEmail').value.trim();
         const body = document.getElementById('contactMessage').value.trim();
-        if (name.length < 2) return show('Please enter your name (at least 2 characters).', true);
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return show('Please enter a valid email address.', true);
+        const signedIn = Boolean(authSession && authSession.access_token && authSession.user && authSession.user.email);
+        const name = signedIn
+          ? String((authProfile && authProfile.full_name) || (authSession.user.user_metadata && (authSession.user.user_metadata.full_name || authSession.user.user_metadata.name)) || authSession.user.email.split('@')[0]).trim()
+          : nameInput.value.trim();
+        const email = signedIn ? String(authSession.user.email).trim() : emailInput.value.trim();
+
+        if (!signedIn && name.length < 2) return show('Please enter your name (at least 2 characters).', true);
+        if (!signedIn && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return show('Please enter a valid email address.', true);
         if (body.length < 5) return show('Please enter at least 5 characters in your message.', true);
+
         submit.disabled = true;
         const original = submit.textContent;
         submit.textContent = 'Sending...';
         try {
+          const headers = { 'Content-Type': 'application/json' };
+          if (signedIn) headers.Authorization = `Bearer ${authSession.access_token}`;
           const response = await fetch('/api/contact', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             body: JSON.stringify({ name, email, message: body })
           });
           const contentType = response.headers.get('content-type') || '';
@@ -1763,7 +1821,11 @@
               : data.detail;
             throw new Error(detail || 'The message could not be sent. Please try again.');
           }
-          form.reset();
+          document.getElementById('contactMessage').value = '';
+          if (!signedIn) {
+            nameInput.value = '';
+            emailInput.value = '';
+          }
           show('Thank you! Your message has been sent to Zun Synthesis Academy.', false);
         } catch (error) {
           show(error.message || 'The message could not be sent. Please try again.', true);
