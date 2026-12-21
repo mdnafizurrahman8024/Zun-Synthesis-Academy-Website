@@ -163,30 +163,10 @@
 
     /* Active nav link state */
     .nav-link-active {
-      color: #0ea5e9;
+      color: #0d9488;
     }
     html.dark .nav-link-active {
-      color: #38bdf8;
-    }
-
-    /* Hamburger 3-line icon transition */
-    .hamburger-line {
-      display: block;
-      width: 22px;
-      height: 2px;
-      border-radius: 9999px;
-      background-color: currentColor;
-      transition: transform 200ms ease, opacity 150ms ease;
-      transform-origin: center;
-    }
-    #mobileMenuToggle[aria-expanded="true"] .hamburger-line:nth-child(1) {
-      transform: translateY(7px) rotate(45deg);
-    }
-    #mobileMenuToggle[aria-expanded="true"] .hamburger-line:nth-child(2) {
-      opacity: 0;
-    }
-    #mobileMenuToggle[aria-expanded="true"] .hamburger-line:nth-child(3) {
-      transform: translateY(-7px) rotate(-45deg);
+      color: #2dd4bf;
     }
 
     /* Subtle pulse for Latest Updates dot */
@@ -199,8 +179,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .faq-answer,
-      .hamburger-line { transition-duration: 0.01ms; }
+      .faq-answer { transition-duration: 0.01ms; }
       .update-dot-pulse { animation: none; }
     }
   </style>
@@ -208,41 +187,49 @@
 
 <body class="bg-slate-50 text-slate-800 font-sans transition-colors duration-300 dark:bg-dark-900 dark:text-slate-300">
 
-  <!-- Navigation -->
+  <!-- Navigation (unified web-style single-row bar with automatic More dropdown) -->
   <nav id="navbar"
-    class="fixed w-full z-50 transition-all duration-300 py-3 px-4 sm:px-6 lg:px-10 bg-white/80 dark:bg-dark-900/80 backdrop-blur-md border-b border-slate-200/60 dark:border-white/5">
-    <div class="max-w-7xl mx-auto flex justify-between items-center gap-4">
+    class="fixed top-0 left-0 right-0 w-full z-50 transition-all duration-300 py-2.5 sm:py-3 px-2.5 sm:px-5 lg:px-10 bg-white/85 dark:bg-dark-900/85 backdrop-blur-md border-b border-slate-200/60 dark:border-white/5">
+    <div id="navInner" class="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4 min-w-0">
       <!-- Logo area -->
-      <a href="#home" class="flex items-center gap-2.5 sm:gap-3 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg">
-        <div class="flex items-center justify-center bg-transparent border-none shadow-none">
-          <img src="/ZSA%20Only%20Logo.jpeg" alt="ZSA Logo" class="w-auto h-12 sm:h-14 object-contain">
-        </div>
-        <div class="hidden sm:block">
-          <h1 class="font-heading font-bold text-lg sm:text-xl leading-tight text-slate-800 dark:text-white">ZUN SYNTHESIS</h1>
-          <p class="text-[11px] text-primary font-medium tracking-widest">ACADEMY</p>
+      <a id="navBrand" href="#home" class="flex items-center gap-2 sm:gap-3 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg">
+        <img src="/ZSA%20Only%20Logo.jpeg" alt="ZSA Logo" class="w-auto h-9 sm:h-11 lg:h-12 object-contain shrink-0">
+        <div class="hidden sm:block whitespace-nowrap">
+          <span class="block font-heading font-bold text-base lg:text-lg leading-tight text-slate-800 dark:text-white">ZUN SYNTHESIS</span>
+          <span class="block text-[10px] text-primary font-medium tracking-widest">ACADEMY</span>
         </div>
       </a>
 
-      <!-- Desktop Menu (links populated from NAV_ITEMS) -->
-      <div class="hidden lg:flex items-center gap-6 font-medium">
-        <div id="desktopNavLinks" class="flex items-center gap-6 text-sm"></div>
+      <!-- Unified Responsive Inline Navigation (overflow items auto-move into More) -->
+      <div id="navLinksWrap" class="flex items-center justify-center sm:justify-end gap-2 sm:gap-3.5 lg:gap-5 min-w-0 flex-1 font-medium text-[12px] sm:text-[13px] lg:text-sm">
+        <div id="primaryNavLinks" class="flex items-center gap-2.5 sm:gap-4 lg:gap-5 min-w-0"></div>
+        <div id="moreNavWrap" class="relative hidden shrink-0">
+          <button id="moreNavBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="moreNavMenu"
+            class="inline-flex items-center gap-1 py-1 px-1.5 sm:px-2 rounded-lg border-b-2 border-transparent text-slate-700 dark:text-slate-200 hover:text-teal-600 dark:hover:text-teal-400 transition-colors whitespace-nowrap">
+            <span>More</span>
+            <i id="moreNavChevron" class="fas fa-chevron-down text-[9px] transition-transform duration-150" aria-hidden="true"></i>
+          </button>
+          <div id="moreNavMenu" role="menu" hidden
+            class="fixed sm:absolute right-2 sm:right-0 top-[56px] sm:top-full sm:mt-2 w-60 max-h-[75vh] overflow-y-auto rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-xl p-1.5 z-[60]"></div>
+        </div>
+      </div>
 
-        <!-- Theme Toggle -->
-        <button id="themeToggle" type="button" class="p-2 rounded-full hover:bg-slate-200 dark:hover:bg-white/10 transition-colors" aria-label="Theme: light. Click to change theme.">
-          <i class="fas fa-sun text-lg text-amber-500" id="themeIcon"></i>
+      <!-- Right Controls: Theme Toggle + Join / Profile -->
+      <div id="navControlsWrap" class="flex items-center gap-1 sm:gap-2 shrink-0">
+        <button id="themeToggle" type="button" class="p-1.5 sm:p-2 rounded-full hover:bg-slate-200 dark:hover:bg-white/10 transition-colors shrink-0" aria-label="Theme: light. Click to change theme.">
+          <i class="fas fa-sun text-base sm:text-lg text-amber-500" id="themeIcon"></i>
         </button>
 
-        <!-- Learner Account Actions -->
         <button id="joinNavButton" type="button" onclick="toggleJoinModal()"
-          class="px-5 py-2 bg-gradient-to-r from-primary to-secondary text-white rounded-full text-sm font-semibold hover:shadow-lg hover:shadow-primary/30 transition-all hover:-translate-y-0.5 whitespace-nowrap">
+          class="px-2.5 sm:px-4 lg:px-5 py-1.5 sm:py-2 bg-gradient-to-r from-primary to-secondary text-white rounded-full text-[11px] sm:text-sm font-semibold hover:shadow-lg hover:shadow-primary/30 transition-all hover:-translate-y-0.5 whitespace-nowrap shrink-0">
           Join Now
         </button>
-        <div id="navProfileWrap" class="relative">
+        <div id="navProfileWrap" class="relative shrink-0">
           <button id="studentDashboardNav" type="button" aria-expanded="false" aria-haspopup="menu" aria-controls="navProfileMenu"
-            class="hidden items-center gap-2 px-3 py-1.5 bg-white/90 dark:bg-slate-800/90 border border-slate-200 dark:border-white/10 rounded-full text-sm font-semibold hover:border-primary transition-colors">
-            <span id="studentAvatar" class="w-7 h-7 rounded-full bg-gradient-to-br from-primary to-secondary text-white flex items-center justify-center text-xs font-bold">ZS</span>
-            <span id="studentNavLabel" class="max-w-[110px] truncate">Account</span>
-            <i class="fas fa-chevron-down text-[10px] text-slate-400" aria-hidden="true"></i>
+            class="hidden items-center gap-1.5 sm:gap-2 px-1.5 sm:px-3 py-1 sm:py-1.5 bg-white/90 dark:bg-slate-800/90 border border-slate-200 dark:border-white/10 rounded-full text-xs sm:text-sm font-semibold hover:border-primary transition-colors">
+            <span id="studentAvatar" class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-gradient-to-br from-primary to-secondary text-white flex items-center justify-center text-[10px] sm:text-xs font-bold shrink-0">ZS</span>
+            <span id="studentNavLabel" class="hidden sm:inline max-w-[100px] truncate">Account</span>
+            <i class="fas fa-chevron-down text-[9px] text-slate-400" aria-hidden="true"></i>
           </button>
           <div id="navProfileMenu" role="menu" hidden
             class="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-dark-900/95 backdrop-blur-xl shadow-xl p-2 z-50">
@@ -253,43 +240,6 @@
             <button id="navMenuLogout" type="button" role="menuitem" class="w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">Log Out</button>
           </div>
         </div>
-      </div>
-
-      <!-- Mobile / Tablet Controls -->
-      <div class="flex lg:hidden items-center gap-2">
-        <button id="mobileThemeToggle" type="button" class="p-2 rounded-full text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-white/10 transition-colors" aria-label="Theme: light. Click to change theme.">
-          <i class="fas fa-sun text-lg text-amber-500" id="mobileThemeIcon"></i>
-        </button>
-        <button id="mobileMenuToggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobileNavDrawer"
-          class="inline-flex h-10 w-10 flex-col items-center justify-center gap-[5px] rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-700/80 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <span class="hamburger-line"></span>
-          <span class="hamburger-line"></span>
-          <span class="hamburger-line"></span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Mobile / Tablet Hamburger Drawer (links synced from NAV_ITEMS) -->
-    <div id="mobileNavDrawer" hidden
-      class="lg:hidden mt-3 max-w-7xl mx-auto rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-dark-900/95 backdrop-blur-xl shadow-xl p-4">
-      <div id="mobileNavLinks" class="flex flex-col gap-1"></div>
-      <div class="mt-3 pt-3 border-t border-slate-200 dark:border-white/10 flex flex-col gap-2">
-        <button id="mobileJoinNavButton" type="button"
-          class="w-full px-5 py-2.5 bg-gradient-to-r from-primary to-secondary text-white rounded-xl text-sm font-semibold shadow-sm hover:opacity-95 transition-opacity">
-          Join Now
-        </button>
-        <button id="mobileStudentDashboardNav" type="button"
-          class="hidden w-full items-center justify-center gap-2 px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl text-sm font-semibold hover:border-primary transition-colors">
-          <span>My Dashboard</span>
-        </button>
-        <button id="mobileMyCertsNav" type="button"
-          class="hidden w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:border-primary transition-colors">
-          My Certificates
-        </button>
-        <button id="mobileLogoutNav" type="button"
-          class="hidden w-full px-4 py-2.5 rounded-xl text-sm font-semibold text-red-600 dark:text-red-400 border border-red-200/70 dark:border-red-500/20 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
-          Log Out
-        </button>
       </div>
     </div>
   </nav>
@@ -1269,8 +1219,6 @@
     // Three-state theme preference: light (default), dark, system.
     const themeToggle = document.getElementById('themeToggle');
     const themeIcon = document.getElementById('themeIcon');
-    const mobileThemeToggle = document.getElementById('mobileThemeToggle');
-    const mobileThemeIcon = document.getElementById('mobileThemeIcon');
     const html = document.documentElement;
     const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
     const themeStates = ['light', 'dark', 'system'];
@@ -1281,19 +1229,14 @@
       const dark = themePreference === 'dark' || (themePreference === 'system' && systemTheme.matches);
       html.classList.toggle('dark', dark);
       const iconClasses = {
-        light: 'fas fa-sun text-lg text-amber-500',
-        dark: 'fas fa-moon text-lg text-slate-600 dark:text-amber-500',
-        system: 'fas fa-desktop text-lg text-slate-600 dark:text-slate-300'
+        light: 'fas fa-sun text-base sm:text-lg text-amber-500',
+        dark: 'fas fa-moon text-base sm:text-lg text-slate-600 dark:text-amber-500',
+        system: 'fas fa-desktop text-base sm:text-lg text-slate-600 dark:text-slate-300'
       };
       const label = `Theme: ${themePreference}. Click to change theme.`;
       themeIcon.className = iconClasses[themePreference];
       themeToggle.setAttribute('aria-label', label);
       themeToggle.title = `Theme: ${themePreference}`;
-      if (mobileThemeIcon && mobileThemeToggle) {
-        mobileThemeIcon.className = iconClasses[themePreference];
-        mobileThemeToggle.setAttribute('aria-label', label);
-        mobileThemeToggle.title = `Theme: ${themePreference}`;
-      }
       updateIconColors();
     }
 
@@ -1303,7 +1246,6 @@
       applyTheme();
     }
     themeToggle.addEventListener('click', cycleTheme);
-    if (mobileThemeToggle) mobileThemeToggle.addEventListener('click', cycleTheme);
     systemTheme.addEventListener('change', () => {
       if (themePreference === 'system') applyTheme();
     });
@@ -1352,33 +1294,32 @@
       { label: 'Contact', href: '#contact', section: 'contact' }
     ].filter(item => !item.section || SECTION_CONFIG[item.section] !== false);
 
-    const MOBILE_NAV_ITEMS = [
-      { label: 'Home', href: '#home', section: 'home' },
-      { label: 'Programs', href: '#services', section: 'services' },
-      { label: 'News', href: '#news', section: 'news' },
-      { label: 'Verify', href: '/verify.html', section: 'verify' },
-      { label: 'Statistics', href: '/statistics' },
-      { label: 'Community', href: '/community.html' },
-      { label: 'About Us', href: '#about', section: 'about' },
-      { label: 'Partners', href: '#partners', section: 'partners' },
-      { label: 'Reviews', href: '#reviews', section: 'testimonials' },
-      { label: 'Contact', href: '#contact', section: 'contact' },
-      { label: 'Privacy Policy', href: '/privacy.html' },
-      { label: 'Terms of Service', href: '/terms.html' }
-    ].filter(item => !item.section || SECTION_CONFIG[item.section] !== false);
-
-    const desktopNavLinks = document.getElementById('desktopNavLinks');
-    const mobileNavLinks = document.getElementById('mobileNavLinks');
-    const mobileMenuToggle = document.getElementById('mobileMenuToggle');
-    const mobileNavDrawer = document.getElementById('mobileNavDrawer');
-    const mobileJoinNavButton = document.getElementById('mobileJoinNavButton');
-    const mobileStudentDashboardNav = document.getElementById('mobileStudentDashboardNav');
+    const navLinksWrap = document.getElementById('navLinksWrap');
+    const primaryNavLinks = document.getElementById('primaryNavLinks');
+    const moreNavWrap = document.getElementById('moreNavWrap');
+    const moreNavBtn = document.getElementById('moreNavBtn');
+    const moreNavMenu = document.getElementById('moreNavMenu');
+    const moreNavChevron = document.getElementById('moreNavChevron');
     let aboutDropdownOpen = false;
+    let moreDropdownOpen = false;
+    let currentActiveHref = window.location.hash || '#home';
+    let overflowHrefs = new Set();
 
-    function setMobileMenuOpen(isOpen) {
-      if (!mobileMenuToggle || !mobileNavDrawer) return;
-      mobileMenuToggle.setAttribute('aria-expanded', String(isOpen));
-      mobileNavDrawer.hidden = !isOpen;
+    function setMoreDropdownOpen(isOpen) {
+      if (!moreNavBtn || !moreNavMenu) return;
+      moreDropdownOpen = Boolean(isOpen);
+      moreNavBtn.setAttribute('aria-expanded', String(moreDropdownOpen));
+      moreNavMenu.hidden = !moreDropdownOpen;
+      if (moreNavChevron) moreNavChevron.style.transform = moreDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+      if (moreDropdownOpen) {
+        const navEl = document.getElementById('navbar');
+        if (navEl && window.innerWidth < 640) {
+          moreNavMenu.style.top = `${Math.round(navEl.getBoundingClientRect().bottom + 6)}px`;
+        } else {
+          moreNavMenu.style.top = '';
+        }
+        setAboutDropdownOpen(false);
+      }
     }
 
     function setAboutDropdownOpen(isOpen) {
@@ -1390,147 +1331,256 @@
       btn.setAttribute('aria-expanded', String(aboutDropdownOpen));
       menu.classList.toggle('hidden', !aboutDropdownOpen);
       if (chevron) chevron.style.transform = aboutDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+      if (aboutDropdownOpen) setMoreDropdownOpen(false);
     }
 
     function setActiveNavHref(activeHref) {
+      currentActiveHref = activeHref;
       const aboutGroup = ['#about', '#partners', '#reviews'];
       document.querySelectorAll('[data-nav-href]').forEach(link => {
         const href = link.dataset.navHref;
         const isGroupTrigger = link.dataset.navGroup === 'about';
         const isActive = isGroupTrigger ? aboutGroup.includes(activeHref) : href === activeHref;
         link.classList.toggle('nav-link-active', isActive);
-        link.classList.toggle('text-teal-600', isActive && link.dataset.navContext === 'desktop');
-        link.classList.toggle('dark:text-teal-400', isActive && link.dataset.navContext === 'desktop');
-        link.classList.toggle('border-teal-600', isActive && link.dataset.navContext === 'desktop');
-        link.classList.toggle('dark:border-teal-400', isActive && link.dataset.navContext === 'desktop');
-        link.classList.toggle('bg-primary/10', isActive && link.dataset.navContext === 'mobile');
+        link.classList.toggle('text-teal-600', isActive && link.dataset.navContext === 'inline');
+        link.classList.toggle('dark:text-teal-400', isActive && link.dataset.navContext === 'inline');
+        link.classList.toggle('border-teal-600', isActive && link.dataset.navContext === 'inline');
+        link.classList.toggle('dark:border-teal-400', isActive && link.dataset.navContext === 'inline');
+        link.classList.toggle('bg-primary/10', isActive && link.dataset.navContext === 'overflow');
         if (isActive && !isGroupTrigger) {
           link.setAttribute('aria-current', activeHref.startsWith('#') ? 'location' : 'page');
         } else {
           link.removeAttribute('aria-current');
         }
       });
+      if (moreNavBtn) {
+        const activeInMore = overflowHrefs.has(activeHref) || (overflowHrefs.has('#about') && aboutGroup.includes(activeHref));
+        moreNavBtn.classList.toggle('nav-link-active', activeInMore);
+        moreNavBtn.classList.toggle('text-teal-600', activeInMore);
+        moreNavBtn.classList.toggle('dark:text-teal-400', activeInMore);
+        moreNavBtn.classList.toggle('border-teal-600', activeInMore);
+        moreNavBtn.classList.toggle('dark:border-teal-400', activeInMore);
+      }
     }
 
     function handleNavClick(event, item) {
       setActiveNavHref(item.href);
       setAboutDropdownOpen(false);
+      setMoreDropdownOpen(false);
       if (item.href.startsWith('#')) {
         const target = document.querySelector(item.href);
         if (target) {
           event.preventDefault();
-          setMobileMenuOpen(false);
           target.scrollIntoView({ behavior: 'smooth', block: 'start' });
           history.replaceState(null, '', item.href);
           return;
         }
       }
-      setMobileMenuOpen(false);
+    }
+
+    function buildInlineNavItem(item) {
+      if (item.dropdown) {
+        const wrap = document.createElement('div');
+        wrap.className = 'relative shrink-0';
+        wrap.id = 'aboutDropdownWrap';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'aboutDropdownBtn';
+        btn.dataset.navHref = '#about';
+        btn.dataset.navGroup = 'about';
+        btn.dataset.navContext = 'inline';
+        btn.setAttribute('aria-haspopup', 'true');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.className = 'inline-flex items-center gap-1 py-1 border-b-2 border-transparent text-slate-700 dark:text-slate-200 hover:text-teal-600 dark:hover:text-teal-400 transition-colors whitespace-nowrap';
+        btn.innerHTML = '<span>About</span><i id="aboutDropdownChevron" class="fas fa-chevron-down text-[9px] transition-transform duration-150" aria-hidden="true"></i>';
+
+        const menu = document.createElement('div');
+        menu.id = 'aboutDropdownMenu';
+        menu.setAttribute('role', 'menu');
+        menu.className = 'hidden absolute left-0 top-full pt-2 w-60 z-50';
+
+        const menuCard = document.createElement('div');
+        menuCard.className = 'rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-xl p-1.5';
+
+        item.dropdown.forEach(sub => {
+          const subLink = document.createElement('a');
+          subLink.href = sub.href;
+          subLink.dataset.navHref = sub.href;
+          subLink.dataset.navContext = 'overflow';
+          subLink.setAttribute('role', 'menuitem');
+          subLink.textContent = sub.label;
+          subLink.className = 'block px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-teal-600 dark:hover:text-teal-400 transition-colors whitespace-nowrap';
+          subLink.addEventListener('click', event => handleNavClick(event, sub));
+          menuCard.appendChild(subLink);
+        });
+        menu.appendChild(menuCard);
+
+        let closeTimer = null;
+        btn.addEventListener('click', event => {
+          event.stopPropagation();
+          clearTimeout(closeTimer);
+          setAboutDropdownOpen(!aboutDropdownOpen);
+        });
+        btn.addEventListener('keydown', event => {
+          if (event.key === 'Escape') {
+            setAboutDropdownOpen(false);
+            btn.focus();
+          }
+        });
+        wrap.addEventListener('mouseenter', () => {
+          if (window.matchMedia('(hover: hover)').matches) {
+            clearTimeout(closeTimer);
+            setAboutDropdownOpen(true);
+          }
+        });
+        wrap.addEventListener('mouseleave', () => {
+          if (window.matchMedia('(hover: hover)').matches) {
+            closeTimer = setTimeout(() => setAboutDropdownOpen(false), 180);
+          }
+        });
+
+        wrap.append(btn, menu);
+        return wrap;
+      }
+
+      const link = document.createElement('a');
+      link.href = item.href;
+      link.dataset.navHref = item.href;
+      link.dataset.navContext = 'inline';
+      link.textContent = item.label;
+      link.className = 'py-1 border-b-2 border-transparent text-slate-700 dark:text-slate-200 hover:text-teal-600 dark:hover:text-teal-400 transition-colors whitespace-nowrap shrink-0';
+      link.addEventListener('click', event => handleNavClick(event, item));
+      return link;
+    }
+
+    function appendOverflowLink(item) {
+      const link = document.createElement('a');
+      link.href = item.href;
+      link.dataset.navHref = item.href;
+      link.dataset.navContext = 'overflow';
+      link.setAttribute('role', 'menuitem');
+      link.textContent = item.label;
+      link.className = 'block px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-teal-600 dark:hover:text-teal-400 transition-colors';
+      link.addEventListener('click', event => handleNavClick(event, item));
+      moreNavMenu.appendChild(link);
+    }
+
+    const inlineNodes = NAV_ITEMS.map(item => ({ item, el: buildInlineNavItem(item) }));
+
+    function layoutResponsiveNav() {
+      if (!primaryNavLinks || !navLinksWrap || !moreNavWrap || !moreNavMenu) return;
+      // Measure all inline items at natural width first.
+      primaryNavLinks.replaceChildren(...inlineNodes.map(n => n.el));
+      moreNavWrap.classList.remove('hidden');
+      const moreWidth = moreNavWrap.getBoundingClientRect().width || 56;
+      const gap = parseFloat(getComputedStyle(primaryNavLinks).columnGap || getComputedStyle(primaryNavLinks).gap) || 12;
+      const wrapGap = parseFloat(getComputedStyle(navLinksWrap).columnGap || getComputedStyle(navLinksWrap).gap) || 8;
+      const available = navLinksWrap.clientWidth;
+
+      const widths = inlineNodes.map(n => Math.ceil(n.el.getBoundingClientRect().width));
+      const totalAllWidth = widths.reduce((sum, w) => sum + w, 0) + gap * Math.max(0, widths.length - 1);
+
+      let fitCount = inlineNodes.length;
+      if (totalAllWidth > available) {
+        const budget = Math.max(0, available - moreWidth - wrapGap);
+        let used = 0;
+        fitCount = 0;
+        for (let i = 0; i < widths.length; i++) {
+          const next = widths[i] + (i > 0 ? gap : 0);
+          if (used + next <= budget) {
+            used += next;
+            fitCount++;
+          } else {
+            break;
+          }
+        }
+      }
+
+      const visibleNodes = inlineNodes.slice(0, fitCount);
+      const hiddenNodes = inlineNodes.slice(fitCount);
+      primaryNavLinks.replaceChildren(...visibleNodes.map(n => n.el));
+      moreNavMenu.replaceChildren();
+      overflowHrefs = new Set();
+
+      if (hiddenNodes.length === 0) {
+        moreNavWrap.classList.add('hidden');
+        setMoreDropdownOpen(false);
+      } else {
+        moreNavWrap.classList.remove('hidden');
+        let dividerAdded = false;
+        hiddenNodes.forEach(({ item }) => {
+          overflowHrefs.add(item.href);
+          if (item.dropdown) {
+            if (!dividerAdded && moreNavMenu.children.length > 0) {
+              const hr = document.createElement('div');
+              hr.className = 'my-1 border-t border-slate-200/80 dark:border-white/10';
+              moreNavMenu.appendChild(hr);
+              dividerAdded = true;
+            }
+            item.dropdown.forEach(sub => {
+              overflowHrefs.add(sub.href);
+              appendOverflowLink(sub);
+            });
+          } else {
+            appendOverflowLink(item);
+          }
+        });
+      }
+
+      setActiveNavHref(currentActiveHref);
     }
 
     function renderNavigation() {
-      if (desktopNavLinks) {
-        desktopNavLinks.innerHTML = '';
-        NAV_ITEMS.forEach(item => {
-          if (item.dropdown) {
-            const wrap = document.createElement('div');
-            wrap.className = 'relative';
-            wrap.id = 'aboutDropdownWrap';
-
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.id = 'aboutDropdownBtn';
-            btn.dataset.navHref = '#about';
-            btn.dataset.navGroup = 'about';
-            btn.dataset.navContext = 'desktop';
-            btn.setAttribute('aria-haspopup', 'true');
-            btn.setAttribute('aria-expanded', 'false');
-            btn.className = 'inline-flex items-center gap-1 py-1 border-b-2 border-transparent text-slate-700 dark:text-slate-200 hover:text-teal-600 dark:hover:text-teal-400 transition-colors whitespace-nowrap';
-            btn.innerHTML = '<span>About</span><i id="aboutDropdownChevron" class="fas fa-chevron-down text-[10px] transition-transform duration-150" aria-hidden="true"></i>';
-
-            const menu = document.createElement('div');
-            menu.id = 'aboutDropdownMenu';
-            menu.setAttribute('role', 'menu');
-            menu.className = 'hidden absolute left-0 top-full pt-2 w-60 z-50';
-
-            const menuCard = document.createElement('div');
-            menuCard.className = 'rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-xl p-1.5';
-
-            item.dropdown.forEach(sub => {
-              const subLink = document.createElement('a');
-              subLink.href = sub.href;
-              subLink.setAttribute('role', 'menuitem');
-              subLink.textContent = sub.label;
-              subLink.className = 'block px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-teal-600 dark:hover:text-teal-400 transition-colors whitespace-nowrap';
-              subLink.addEventListener('click', event => handleNavClick(event, sub));
-              menuCard.appendChild(subLink);
-            });
-            menu.appendChild(menuCard);
-
-            let closeTimer = null;
-            btn.addEventListener('click', event => {
-              event.stopPropagation();
-              clearTimeout(closeTimer);
-              setAboutDropdownOpen(!aboutDropdownOpen);
-            });
-            btn.addEventListener('keydown', event => {
-              if (event.key === 'Escape') {
-                setAboutDropdownOpen(false);
-                btn.focus();
-              }
-            });
-            wrap.addEventListener('mouseenter', () => {
-              clearTimeout(closeTimer);
-              setAboutDropdownOpen(true);
-            });
-            wrap.addEventListener('mouseleave', () => {
-              closeTimer = setTimeout(() => setAboutDropdownOpen(false), 180);
-            });
-
-            wrap.append(btn, menu);
-            desktopNavLinks.appendChild(wrap);
-            return;
-          }
-
-          const link = document.createElement('a');
-          link.href = item.href;
-          link.dataset.navHref = item.href;
-          link.dataset.navContext = 'desktop';
-          link.textContent = item.label;
-          link.className = 'py-1 border-b-2 border-transparent text-slate-700 dark:text-slate-200 hover:text-teal-600 dark:hover:text-teal-400 transition-colors whitespace-nowrap';
-          link.addEventListener('click', event => handleNavClick(event, item));
-          desktopNavLinks.appendChild(link);
-        });
-      }
-      if (mobileNavLinks) {
-        mobileNavLinks.innerHTML = '';
-        MOBILE_NAV_ITEMS.forEach(item => {
-          const link = document.createElement('a');
-          link.href = item.href;
-          link.dataset.navHref = item.href;
-          link.dataset.navContext = 'mobile';
-          link.textContent = item.label;
-          link.className = 'px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-primary dark:hover:text-sky-400 transition-colors';
-          link.addEventListener('click', event => handleNavClick(event, item));
-          mobileNavLinks.appendChild(link);
-        });
-      }
-      setActiveNavHref(window.location.hash || '#home');
+      layoutResponsiveNav();
     }
 
     renderNavigation();
+    window.addEventListener('resize', layoutResponsiveNav, { passive: true });
+    window.ZSA_LAYOUT_NAV = layoutResponsiveNav;
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(layoutResponsiveNav).catch(() => {});
+    }
+    if (window.ResizeObserver) {
+      let navRaf = 0;
+      const scheduleNavLayout = () => {
+        cancelAnimationFrame(navRaf);
+        navRaf = requestAnimationFrame(layoutResponsiveNav);
+      };
+      const navRO = new ResizeObserver(scheduleNavLayout);
+      const navInner = document.getElementById('navInner');
+      const navControls = document.getElementById('navControlsWrap');
+      if (navInner) navRO.observe(navInner);
+      if (navControls) navRO.observe(navControls);
+    }
+
+    if (moreNavBtn && moreNavMenu) {
+      moreNavBtn.addEventListener('click', event => {
+        event.stopPropagation();
+        setMoreDropdownOpen(!moreDropdownOpen);
+      });
+    }
 
     document.addEventListener('click', event => {
-      const wrap = document.getElementById('aboutDropdownWrap');
-      if (aboutDropdownOpen && wrap && !wrap.contains(event.target)) {
+      const aboutWrap = document.getElementById('aboutDropdownWrap');
+      if (aboutDropdownOpen && aboutWrap && !aboutWrap.contains(event.target)) {
         setAboutDropdownOpen(false);
+      }
+      if (moreDropdownOpen && moreNavWrap && !moreNavWrap.contains(event.target)) {
+        setMoreDropdownOpen(false);
       }
     });
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && aboutDropdownOpen) {
-        setAboutDropdownOpen(false);
-        const btn = document.getElementById('aboutDropdownBtn');
-        if (btn) btn.focus();
+      if (event.key === 'Escape') {
+        if (aboutDropdownOpen) {
+          setAboutDropdownOpen(false);
+          const btn = document.getElementById('aboutDropdownBtn');
+          if (btn) btn.focus();
+        }
+        if (moreDropdownOpen) {
+          setMoreDropdownOpen(false);
+          if (moreNavBtn) moreNavBtn.focus();
+        }
       }
     });
 
@@ -1549,43 +1599,6 @@
         setActiveNavHref(current);
       }, { passive: true });
     })();
-
-    if (mobileMenuToggle && mobileNavDrawer) {
-      mobileMenuToggle.addEventListener('click', () => {
-        setMobileMenuOpen(mobileNavDrawer.hidden);
-      });
-      document.addEventListener('click', event => {
-        if (mobileNavDrawer.hidden) return;
-        const navbar = document.getElementById('navbar');
-        if (navbar && !navbar.contains(event.target)) {
-          setMobileMenuOpen(false);
-        }
-      });
-      document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && !mobileNavDrawer.hidden) {
-          setMobileMenuOpen(false);
-          mobileMenuToggle.focus();
-        }
-      });
-      window.addEventListener('resize', () => {
-        if (window.innerWidth >= 1024 && !mobileNavDrawer.hidden) {
-          setMobileMenuOpen(false);
-        }
-      });
-    }
-
-    if (mobileJoinNavButton) {
-      mobileJoinNavButton.addEventListener('click', () => {
-        setMobileMenuOpen(false);
-        toggleJoinModal();
-      });
-    }
-    if (mobileStudentDashboardNav) {
-      mobileStudentDashboardNav.addEventListener('click', () => {
-        setMobileMenuOpen(false);
-        openStudentDashboard();
-      });
-    }
 
     const sectionNavObserver = new IntersectionObserver(entries => {
       const visible = entries
