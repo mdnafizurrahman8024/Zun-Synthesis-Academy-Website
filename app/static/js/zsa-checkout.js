@@ -851,6 +851,287 @@
     return list.filter(function (p) { return normalizeCategoryName(p.category) === target; });
   }
 
+  function buildProgramCard(prog, opts) {
+    var inModal = Boolean(opts && opts.inModal);
+    var isFree = String(prog.tier || 'free').toLowerCase() === 'free';
+    var enrollClosed = isExpired(prog.enrollment_deadline);
+    var offerActive = Boolean(prog.offer_deadline && !isExpired(prog.offer_deadline) && prog.offer_label);
+    var catLabel = normalizeCategoryName(prog.category);
+
+    var card = document.createElement('article');
+    card.className = 'rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/90 dark:bg-slate-800/80 backdrop-blur-md p-5 sm:p-6 shadow-md flex flex-col justify-between gap-4';
+
+    var top = document.createElement('div');
+    top.className = 'space-y-3';
+    if (prog.cover_image_url && /^https?:\/\//i.test(prog.cover_image_url)) {
+      var imgWrap = document.createElement('div');
+      imgWrap.className = 'rounded-xl overflow-hidden border border-slate-200/70 dark:border-white/10 bg-slate-50 dark:bg-slate-900 flex items-center justify-center';
+      var img = document.createElement('img');
+      img.src = prog.cover_image_url;
+      img.alt = prog.title || 'Program cover';
+      img.loading = 'lazy';
+      img.className = 'block';
+      img.style.width = '100%';
+      img.style.height = 'auto';
+      img.style.maxHeight = inModal ? '240px' : '220px';
+      img.style.objectFit = 'contain';
+      imgWrap.appendChild(img);
+      top.appendChild(imgWrap);
+    }
+
+    var pills = document.createElement('div');
+    pills.className = 'flex flex-wrap items-center gap-1.5';
+    if (catLabel && !/^(course|paid_course)$/i.test(catLabel)) {
+      var cp = document.createElement('span');
+      cp.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200 text-[10px] font-semibold';
+      cp.textContent = catLabel;
+      pills.appendChild(cp);
+    }
+    var tierPill = document.createElement('span');
+    tierPill.className = isFree
+      ? 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-800 dark:text-teal-300 text-[10.5px] font-bold uppercase'
+      : 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[10.5px] font-bold uppercase';
+    tierPill.textContent = isFree ? 'FREE' : formatBdt(prog.fee_bdt);
+    pills.appendChild(tierPill);
+
+    if (prog.course_mode === 'recorded' || prog.course_mode === 'hybrid') {
+      var mp = document.createElement('span');
+      mp.className = 'inline-flex items-center px-2 py-0.5 rounded-full bg-primary/15 text-primary text-[10px] font-bold uppercase';
+      mp.textContent = prog.course_mode === 'recorded' ? 'Recorded' : 'Hybrid';
+      pills.appendChild(mp);
+    }
+    if (offerActive) {
+      var op = document.createElement('span');
+      op.className = 'inline-flex items-center px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[10px] font-bold uppercase';
+      op.textContent = prog.offer_label;
+      pills.appendChild(op);
+    }
+    top.appendChild(pills);
+
+    var h4 = document.createElement('h4');
+    h4.className = 'text-lg font-heading font-bold text-slate-900 dark:text-white leading-snug';
+    h4.textContent = prog.title || 'Program';
+    top.appendChild(h4);
+
+    var descText = String(prog.short_summary || prog.description || '').trim();
+    var extraDesc = String(prog.description || '').trim();
+    var hlLines = String(prog.highlights || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+    if (descText) {
+      var descWrap = document.createElement('div');
+      descWrap.className = 'space-y-1.5';
+      var dp = document.createElement('p');
+      dp.className = 'text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line ' + (!inModal && descText.length > 130 ? 'line-clamp-3' : '');
+      dp.textContent = descText;
+      descWrap.appendChild(dp);
+
+      if (inModal) {
+        if (extraDesc && extraDesc !== descText) {
+          var fullD = document.createElement('p');
+          fullD.className = 'text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line';
+          fullD.textContent = extraDesc;
+          descWrap.appendChild(fullD);
+        }
+        if (hlLines.length) {
+          var ul = document.createElement('ul');
+          ul.className = 'list-disc pl-5 space-y-1 text-xs text-slate-600 dark:text-slate-300';
+          hlLines.forEach(function (line) {
+            var li = document.createElement('li');
+            li.textContent = line.replace(/^[-*•]\s*/, '');
+            ul.appendChild(li);
+          });
+          descWrap.appendChild(ul);
+        }
+      } else {
+        var hasMore = descText.length > 130 || (extraDesc && extraDesc !== descText);
+        if (hasMore) {
+          var fullExtraEl = null;
+          if (extraDesc && extraDesc !== descText) {
+            fullExtraEl = document.createElement('p');
+            fullExtraEl.className = 'hidden text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line pt-1';
+            fullExtraEl.textContent = extraDesc;
+            descWrap.appendChild(fullExtraEl);
+          }
+          var moreBtn = document.createElement('button');
+          moreBtn.type = 'button';
+          moreBtn.className = 'text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1';
+          moreBtn.textContent = 'Read More / Details';
+          moreBtn.addEventListener('click', function () {
+            var expanded = moreBtn.dataset.expanded === '1';
+            moreBtn.dataset.expanded = expanded ? '0' : '1';
+            dp.classList.toggle('line-clamp-3', expanded && descText.length > 130);
+            if (fullExtraEl) fullExtraEl.classList.toggle('hidden', expanded);
+            moreBtn.textContent = expanded ? 'Read More / Details' : 'Show Less';
+          });
+          descWrap.appendChild(moreBtn);
+        }
+      }
+      top.appendChild(descWrap);
+    }
+
+    var schedHtml = buildScheduleSummaryHtml(prog, true) + buildCountdownBlockHtml(prog, true);
+    if (schedHtml) {
+      var sw = document.createElement('div');
+      sw.innerHTML = schedHtml;
+      top.appendChild(sw);
+    }
+
+    var footer = document.createElement('div');
+    footer.className = 'pt-3 border-t border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-2';
+    var codeSpan = document.createElement('span');
+    codeSpan.className = 'text-[11px] font-mono text-slate-500';
+    codeSpan.textContent = prog.program_code || '';
+
+    var btns = document.createElement('div');
+    btns.className = 'flex flex-wrap items-center gap-1.5';
+    if ((prog.course_mode === 'recorded' || prog.course_mode === 'hybrid') && global.ZSA && global.ZSA.coursePlayer) {
+      var prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'px-3 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold hover:border-primary';
+      prevBtn.textContent = 'Preview';
+      prevBtn.addEventListener('click', function () {
+        closeCategoryModal();
+        global.ZSA.coursePlayer.openCourse(prog, null);
+      });
+      btns.appendChild(prevBtn);
+    }
+    var actBtn = document.createElement('button');
+    actBtn.type = 'button';
+    actBtn.disabled = enrollClosed;
+    actBtn.className = enrollClosed
+      ? 'px-4 py-1.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 text-xs font-semibold'
+      : 'px-4 py-1.5 rounded-full bg-gradient-to-r from-primary to-secondary text-white text-xs font-bold hover:opacity-95 transition-opacity';
+    actBtn.textContent = enrollClosed ? 'Closed' : (isFree ? 'Register Free' : 'Enroll Now');
+    actBtn.addEventListener('click', function () {
+      closeCategoryModal();
+      openForProgram(prog, 'pay');
+    });
+    btns.appendChild(actBtn);
+
+    footer.append(codeSpan, btns);
+    card.append(top, footer);
+    return card;
+  }
+
+  var activeCatModalLabel = '';
+  var activeCatModalTab = 'current';
+  var catModalTimer = null;
+
+  function closeCategoryModal() {
+    if (catModalTimer) {
+      clearInterval(catModalTimer);
+      catModalTimer = null;
+    }
+    var m = $('zsaCategoryModal');
+    if (m) {
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      document.body.classList.remove('overflow-hidden');
+    }
+  }
+
+  function ensureCategoryModal() {
+    if ($('zsaCategoryModal')) return $('zsaCategoryModal');
+    var modal = document.createElement('div');
+    modal.id = 'zsaCategoryModal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'zsaCatModalTitle');
+    modal.className = 'fixed inset-0 z-[135] hidden items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto';
+    modal.innerHTML =
+      '<div class="relative w-full max-w-4xl my-auto rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">' +
+      '<div class="flex items-start justify-between gap-4 px-5 sm:px-7 pt-5 pb-4 border-b border-slate-200/80 dark:border-white/10 shrink-0">' +
+      '<div class="min-w-0">' +
+      '<p class="text-[11px] font-bold tracking-[0.16em] uppercase text-primary mb-1">Program Category</p>' +
+      '<h3 id="zsaCatModalTitle" class="text-xl sm:text-2xl font-heading font-bold text-slate-900 dark:text-white leading-snug">Programs</h3>' +
+      '<p id="zsaCatModalSub" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5"></p>' +
+      '</div>' +
+      '<button id="zsaCatModalClose" type="button" aria-label="Close category modal" class="w-9 h-9 shrink-0 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-200 hover:text-red-500 transition-colors"><i class="fas fa-times"></i></button>' +
+      '</div>' +
+      '<div class="px-5 sm:px-7 pt-4 shrink-0 flex flex-wrap gap-2" role="tablist" aria-label="Category program status">' +
+      '<button type="button" data-cat-modal-tab="current" class="px-4 py-1.5 rounded-full text-xs font-bold bg-primary text-white border border-primary">Current (0)</button>' +
+      '<button type="button" data-cat-modal-tab="coming_soon" class="px-4 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-white/15">Coming Soon (0)</button>' +
+      '<button type="button" data-cat-modal-tab="previous" class="px-4 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-white/15">Previous (0)</button>' +
+      '</div>' +
+      '<div id="zsaCatModalGrid" class="p-5 sm:p-7 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5"></div>' +
+      '</div>';
+    document.body.appendChild(modal);
+
+    $('zsaCatModalClose').addEventListener('click', closeCategoryModal);
+    modal.addEventListener('click', function (e) { if (e.target === modal) closeCategoryModal(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeCategoryModal();
+    });
+    modal.querySelectorAll('[data-cat-modal-tab]').forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        activeCatModalTab = tab.dataset.catModalTab;
+        renderCategoryModalContent();
+      });
+    });
+    return modal;
+  }
+
+  function renderCategoryModalContent() {
+    var modal = ensureCategoryModal();
+    var grid = $('zsaCatModalGrid');
+    var catList = getRealPrograms(activeCatModalLabel);
+    var counts = { current: 0, coming_soon: 0, previous: 0 };
+    catList.forEach(function (p) {
+      var lc = getProgramLifecycle(p);
+      counts[lc] = (counts[lc] || 0) + 1;
+    });
+
+    var labels = { current: 'Current', coming_soon: 'Coming Soon', previous: 'Previous' };
+    modal.querySelectorAll('[data-cat-modal-tab]').forEach(function (tab) {
+      var k = tab.dataset.catModalTab;
+      tab.textContent = labels[k] + ' (' + (counts[k] || 0) + ')';
+      tab.className = k === activeCatModalTab
+        ? 'px-4 py-1.5 rounded-full text-xs font-bold bg-primary text-white border border-primary'
+        : 'px-4 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-300 hover:border-primary';
+    });
+
+    var filtered = catList.filter(function (p) { return getProgramLifecycle(p) === activeCatModalTab; });
+    grid.innerHTML = '';
+    if (!filtered.length) {
+      grid.innerHTML =
+        '<div class="col-span-full rounded-3xl border border-dashed border-slate-300 dark:border-white/15 bg-slate-50/70 dark:bg-slate-800/45 p-8 text-center">' +
+        '<p class="font-semibold text-slate-700 dark:text-slate-200">No ' + escapeHtml(labels[activeCatModalTab].toLowerCase()) + ' programs in ' + escapeHtml(activeCatModalLabel) + ' yet.</p>' +
+        '<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Switch tabs above or check back soon for upcoming cohorts.</p>' +
+        '</div>';
+      return;
+    }
+    filtered.forEach(function (prog) {
+      grid.appendChild(buildProgramCard(prog, { inModal: true }));
+    });
+    updateCountdownNodes(grid);
+    if (catModalTimer) clearInterval(catModalTimer);
+    if (grid.querySelector('[data-countdown-row]')) {
+      catModalTimer = setInterval(function () { updateCountdownNodes(grid); }, 1000);
+    }
+  }
+
+  function openCategoryModal(catLabel, initialTab) {
+    activeCatModalLabel = catLabel || 'Programs';
+    var catList = getRealPrograms(activeCatModalLabel);
+    var hasCurrent = catList.some(function (p) { return getProgramLifecycle(p) === 'current'; });
+    var hasSoon = catList.some(function (p) { return getProgramLifecycle(p) === 'coming_soon'; });
+    activeCatModalTab = initialTab || (hasCurrent ? 'current' : hasSoon ? 'coming_soon' : 'current');
+
+    var modal = ensureCategoryModal();
+    $('zsaCatModalTitle').textContent = activeCatModalLabel;
+    $('zsaCatModalSub').textContent = catList.length === 0
+      ? 'No published programs in this category yet.'
+      : catList.length + ' published program' + (catList.length === 1 ? '' : 's') + ' available to explore.';
+    renderCategoryModalContent();
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    document.body.classList.add('overflow-hidden');
+  }
+
+  function openCategoryModalBySlug(slug) {
+    var cat = CORE_TRACK_SLUGS[slug] || '';
+    openCategoryModal(cat || 'Programs');
+  }
+
   function renderActiveProgramsShowcase(categoryFilter, lifecycleFilter) {
     if (categoryFilter !== undefined) activeCategoryFilter = categoryFilter || '';
     if (lifecycleFilter !== undefined) activeLifecycleFilter = lifecycleFilter || 'all';
@@ -913,146 +1194,13 @@
     }
 
     list.forEach(function (prog) {
-      var isFree = String(prog.tier || 'free').toLowerCase() === 'free';
-      var enrollClosed = isExpired(prog.enrollment_deadline);
-      var offerActive = Boolean(prog.offer_deadline && !isExpired(prog.offer_deadline) && prog.offer_label);
-      var catLabel = normalizeCategoryName(prog.category);
-
-      var card = document.createElement('article');
-      card.className = 'rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/85 dark:bg-slate-800/80 backdrop-blur-md p-5 sm:p-6 shadow-lg flex flex-col justify-between gap-4';
-
-      var top = document.createElement('div');
-      top.className = 'space-y-3';
-      if (prog.cover_image_url && /^https?:\/\//i.test(prog.cover_image_url)) {
-        var imgWrap = document.createElement('div');
-        imgWrap.className = 'rounded-xl overflow-hidden border border-slate-200/70 dark:border-white/10 bg-slate-50 dark:bg-slate-900 flex items-center justify-center';
-        var img = document.createElement('img');
-        img.src = prog.cover_image_url;
-        img.alt = prog.title || 'Program cover';
-        img.loading = 'lazy';
-        img.className = 'block';
-        img.style.width = '100%';
-        img.style.height = 'auto';
-        img.style.maxHeight = '220px';
-        img.style.objectFit = 'contain';
-        imgWrap.appendChild(img);
-        top.appendChild(imgWrap);
-      }
-
-      var pills = document.createElement('div');
-      pills.className = 'flex flex-wrap items-center gap-1.5';
-      if (catLabel && !/^(course|paid_course)$/i.test(catLabel)) {
-        var cp = document.createElement('span');
-        cp.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200 text-[10px] font-semibold';
-        cp.textContent = catLabel;
-        pills.appendChild(cp);
-      }
-      var tierPill = document.createElement('span');
-      tierPill.className = isFree
-        ? 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-800 dark:text-teal-300 text-[10.5px] font-bold uppercase'
-        : 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[10.5px] font-bold uppercase';
-      tierPill.textContent = isFree ? 'FREE' : formatBdt(prog.fee_bdt);
-      pills.appendChild(tierPill);
-
-      if (prog.course_mode === 'recorded' || prog.course_mode === 'hybrid') {
-        var mp = document.createElement('span');
-        mp.className = 'inline-flex items-center px-2 py-0.5 rounded-full bg-primary/15 text-primary text-[10px] font-bold uppercase';
-        mp.textContent = prog.course_mode === 'recorded' ? 'Recorded' : 'Hybrid';
-        pills.appendChild(mp);
-      }
-      if (offerActive) {
-        var op = document.createElement('span');
-        op.className = 'inline-flex items-center px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[10px] font-bold uppercase';
-        op.textContent = prog.offer_label;
-        pills.appendChild(op);
-      }
-      top.appendChild(pills);
-
-      var h4 = document.createElement('h4');
-      h4.className = 'text-lg font-heading font-bold text-slate-900 dark:text-white leading-snug';
-      h4.textContent = prog.title || 'Program';
-      top.appendChild(h4);
-
-      var descText = String(prog.short_summary || prog.description || '').trim();
-      if (descText) {
-        var descWrap = document.createElement('div');
-        descWrap.className = 'space-y-1.5';
-        var dp = document.createElement('p');
-        dp.className = 'text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line ' + (descText.length > 130 ? 'line-clamp-3' : '');
-        dp.textContent = descText;
-        descWrap.appendChild(dp);
-
-        var extraDesc = String(prog.description || '').trim();
-        var hasMore = descText.length > 130 || (extraDesc && extraDesc !== descText);
-        if (hasMore) {
-          var fullExtraEl = null;
-          if (extraDesc && extraDesc !== descText) {
-            fullExtraEl = document.createElement('p');
-            fullExtraEl.className = 'hidden text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line pt-1';
-            fullExtraEl.textContent = extraDesc;
-            descWrap.appendChild(fullExtraEl);
-          }
-          var moreBtn = document.createElement('button');
-          moreBtn.type = 'button';
-          moreBtn.className = 'text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1';
-          moreBtn.textContent = 'Read More / Details';
-          moreBtn.addEventListener('click', function () {
-            var expanded = moreBtn.dataset.expanded === '1';
-            moreBtn.dataset.expanded = expanded ? '0' : '1';
-            dp.classList.toggle('line-clamp-3', expanded && descText.length > 130);
-            if (fullExtraEl) fullExtraEl.classList.toggle('hidden', expanded);
-            moreBtn.textContent = expanded ? 'Read More / Details' : 'Show Less';
-          });
-          descWrap.appendChild(moreBtn);
-        }
-        top.appendChild(descWrap);
-      }
-
-      var schedHtml = buildScheduleSummaryHtml(prog, true) + buildCountdownBlockHtml(prog, true);
-      if (schedHtml) {
-        var sw = document.createElement('div');
-        sw.innerHTML = schedHtml;
-        top.appendChild(sw);
-      }
-
-      var footer = document.createElement('div');
-      footer.className = 'pt-3 border-t border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-2';
-      var codeSpan = document.createElement('span');
-      codeSpan.className = 'text-[11px] font-mono text-slate-500';
-      codeSpan.textContent = prog.program_code || '';
-
-      var btns = document.createElement('div');
-      btns.className = 'flex flex-wrap items-center gap-1.5';
-      if ((prog.course_mode === 'recorded' || prog.course_mode === 'hybrid') && global.ZSA && global.ZSA.coursePlayer) {
-        var prevBtn = document.createElement('button');
-        prevBtn.type = 'button';
-        prevBtn.className = 'px-3 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold hover:border-primary';
-        prevBtn.textContent = 'Preview';
-        prevBtn.addEventListener('click', function () { global.ZSA.coursePlayer.openCourse(prog, null); });
-        btns.appendChild(prevBtn);
-      }
-      var actBtn = document.createElement('button');
-      actBtn.type = 'button';
-      actBtn.disabled = enrollClosed;
-      actBtn.className = enrollClosed
-        ? 'px-4 py-1.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 text-xs font-semibold'
-        : 'px-4 py-1.5 rounded-full bg-gradient-to-r from-primary to-secondary text-white text-xs font-bold hover:opacity-95 transition-opacity';
-      actBtn.textContent = enrollClosed ? 'Closed' : (isFree ? 'Register Free' : 'Enroll Now');
-      actBtn.addEventListener('click', function () { openForProgram(prog, 'pay'); });
-      btns.appendChild(actBtn);
-
-      footer.append(codeSpan, btns);
-      card.append(top, footer);
-      grid.appendChild(card);
+      grid.appendChild(buildProgramCard(prog, { inModal: false }));
     });
     startCardCountdowns();
   }
 
   function filterShowcaseBySlug(slug) {
-    var cat = CORE_TRACK_SLUGS[slug] || '';
-    renderActiveProgramsShowcase(cat, 'all');
-    var sec = $('activeProgramsShowcase');
-    if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    openCategoryModalBySlug(slug);
   }
 
   function enhanceProgramCards() {
@@ -1067,6 +1215,7 @@
       var catLabel = CORE_TRACK_SLUGS[slug] || title;
       var matching = getRealPrograms(catLabel);
       var count = matching.length;
+      var isSeminar = slug === 'free-seminar';
 
       var bar = document.createElement('div');
       bar.dataset.zsaEnrollBar = '1';
@@ -1078,7 +1227,9 @@
         badge.textContent = 'Coming Soon';
       } else {
         badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-800 dark:text-teal-300 text-[11px] font-bold';
-        badge.textContent = count === 1 ? '1 Course Available' : count + ' Programs Available';
+        badge.textContent = isSeminar
+          ? (count === 1 ? '1 Seminar Available' : count + ' Seminars')
+          : (count === 1 ? '1 Course Available' : count + ' Programs Available');
       }
 
       var viewBtn = document.createElement('button');
@@ -1089,7 +1240,7 @@
       viewBtn.textContent = count > 0 ? 'View Programs →' : 'Explore';
       viewBtn.addEventListener('click', function (e) {
         e.stopPropagation();
-        filterShowcaseBySlug(slug);
+        openCategoryModalBySlug(slug);
       });
 
       bar.append(badge, viewBtn);
@@ -1110,60 +1261,16 @@
     });
   }
 
-  function filterShowcaseByCategory(catLabel) {
-    renderActiveProgramsShowcase(catLabel || '', 'all');
-    var sec = $('activeProgramsShowcase');
-    if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  function enhanceCoreTracks() {
-    var grid = $('coreTracksGrid');
-    if (!grid) return;
-    Array.prototype.forEach.call(grid.querySelectorAll('[data-core-track]'), function (card) {
-      if (card.querySelector('[data-core-track-badge]')) return;
-      var track = card.dataset.coreTrack || '';
-      var count = getRealPrograms(track).length;
-      var footer = document.createElement('div');
-      footer.dataset.coreTrackBadge = '1';
-      footer.className = 'mt-4 pt-3 border-t border-slate-200/70 dark:border-white/10 flex items-center justify-between gap-2';
-
-      var pill = document.createElement('span');
-      if (count === 0) {
-        pill.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-700/80 text-slate-600 dark:text-slate-300 text-[10.5px] font-semibold';
-        pill.textContent = 'Coming Soon';
-      } else {
-        pill.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-800 dark:text-teal-300 text-[10.5px] font-bold';
-        pill.textContent = count === 1 ? '1 Active Program' : count + ' Courses Live';
-      }
-
-      var arrow = document.createElement('span');
-      arrow.className = 'text-xs font-semibold text-primary';
-      arrow.textContent = count > 0 ? 'View →' : '';
-
-      footer.append(pill, arrow);
-      card.appendChild(footer);
-      card.classList.add('cursor-pointer', 'flex', 'flex-col', 'justify-between');
-      card.setAttribute('role', 'button');
-      card.tabIndex = 0;
-      card.addEventListener('click', function () { filterShowcaseByCategory(track); });
-      card.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          filterShowcaseByCategory(track);
-        }
-      });
-    });
-  }
-
   async function init() {
     await Promise.all([loadPrograms(), loadPaymentSettings()]);
-    enhanceCoreTracks();
     enhanceProgramCards();
   }
 
   global.ZSA = global.ZSA || {};
   global.ZSA.checkout = {
     openForProgram: openForProgram,
+    openCategoryModal: openCategoryModal,
+    openCategoryModalBySlug: openCategoryModalBySlug,
     getMyEnrollments: getMyEnrollments,
     loadPrograms: loadPrograms,
     loadPaymentSettings: loadPaymentSettings,
