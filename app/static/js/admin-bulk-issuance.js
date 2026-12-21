@@ -156,9 +156,9 @@
           auth: {
             persistSession: true,
             autoRefreshToken: true,
-            detectSessionInUrl: false,
-            storage: window.sessionStorage,
-            storageKey: 'zsa-admin-bulk-supabase-auth',
+            detectSessionInUrl: true,
+            storage: window.localStorage,
+            storageKey: 'zsa-supabase-auth',
           },
         });
         resolve(supabaseClient);

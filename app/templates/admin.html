@@ -27,6 +27,20 @@
 
     <section id="loginPanel" class="max-w-md mx-auto mt-14 bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-3xl p-8 shadow-xl">
       <h2 class="text-2xl font-bold mb-2">Administrator sign in</h2><p class="text-sm text-slate-500 dark:text-slate-400 mb-6">Sign in with your Supabase Admin account (<code>role = admin</code>) or local admin credentials.</p>
+      <button id="adminGoogleLoginBtn" type="button" class="w-full py-2.5 px-4 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-dark-900/70 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 text-sm font-semibold flex items-center justify-center gap-2.5 shadow-sm transition-colors disabled:opacity-60">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+        </svg>
+        <span>Continue with Google</span>
+      </button>
+      <div class="flex items-center gap-3 my-4">
+        <div class="flex-1 h-px bg-slate-200 dark:bg-white/10"></div>
+        <span class="text-xs uppercase tracking-wider text-slate-400 font-medium">or</span>
+        <div class="flex-1 h-px bg-slate-200 dark:bg-white/10"></div>
+      </div>
       <form id="loginForm" class="space-y-4">
         <div><label for="loginEmail" class="block text-sm mb-1">Email</label><input id="loginEmail" type="email" required autocomplete="username" class="w-full rounded-xl px-4 py-3 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>
         <div><label for="loginPassword" class="block text-sm mb-1">Password</label><input id="loginPassword" type="password" required autocomplete="current-password" class="w-full rounded-xl px-4 py-3 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>
@@ -679,27 +693,68 @@
       insertEditorHtml(`<p><iframe src="${embed}" title="Course video" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></p>`);
     });
 
+    document.getElementById('adminGoogleLoginBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('adminGoogleLoginBtn');
+      const error = document.getElementById('loginError');
+      error.classList.add('hidden');
+      btn.disabled = true;
+      try {
+        if (!window.ZSA_ADMIN_SB) throw new Error('Admin authentication module is still loading. Please retry.');
+        const sbClient = await window.ZSA_ADMIN_SB.loadClient();
+        const res = await sbClient.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: window.location.origin + '/admin' },
+        });
+        if (res.error) throw res.error;
+      } catch (err) {
+        error.textContent = (err && err.message) || 'Google sign-in failed.';
+        error.classList.remove('hidden');
+        btn.disabled = false;
+      }
+    });
+
+    async function unlockIfSupabaseAdmin(sbClient, session) {
+      const error = document.getElementById('loginError');
+      if (!session || !session.user) return false;
+      const isAdmin = await window.ZSA_ADMIN_SB.verifyAdminRole(sbClient, session.user);
+      if (!isAdmin) {
+        await sbClient.auth.signOut().catch(() => {});
+        showDashboard(false);
+        error.textContent = 'Access denied: this account does not have admin role in public.profiles.';
+        error.classList.remove('hidden');
+        return false;
+      }
+      const sessionEl = document.getElementById('bulkSupabaseSession');
+      if (sessionEl) sessionEl.textContent = 'Connected as ' + session.user.email;
+      document.getElementById('bulkSupabaseLoginButton')?.classList.add('hidden');
+      document.getElementById('bulkSupabaseLogoutButton')?.classList.remove('hidden');
+      window.dispatchEvent(new CustomEvent('zsa-admin-sb-auth', { detail: { session, user: session.user } }));
+      showDashboard(true);
+      return true;
+    }
+
     if (token()) {
       showDashboard(true);
       refreshDashboard().catch(() => { sessionStorage.removeItem(tokenKey); showDashboard(false); });
-    } else if (window.sessionStorage && window.sessionStorage.getItem('zsa-admin-bulk-supabase-auth')) {
-      window.addEventListener('DOMContentLoaded', () => {
-        if (!window.ZSA_ADMIN_SB) return;
-        window.ZSA_ADMIN_SB.loadClient()
-          .then(async sbClient => {
-            const s = await sbClient.auth.getSession();
-            const user = s.data && s.data.session && s.data.session.user;
-            if (user && await window.ZSA_ADMIN_SB.verifyAdminRole(sbClient, user)) {
-              showDashboard(true);
-              window.dispatchEvent(new CustomEvent('zsa-admin-sb-auth', { detail: { session: s.data.session, user } }));
-            } else {
-              await sbClient.auth.signOut().catch(() => {});
+    }
+    window.addEventListener('DOMContentLoaded', () => {
+      if (!window.ZSA_ADMIN_SB) return;
+      window.ZSA_ADMIN_SB.loadClient()
+        .then(async sbClient => {
+          const s = await sbClient.auth.getSession();
+          if (s.data && s.data.session) {
+            await unlockIfSupabaseAdmin(sbClient, s.data.session);
+          }
+          sbClient.auth.onAuthStateChange(async (event, session) => {
+            if (event === 'SIGNED_IN' && session) {
+              await unlockIfSupabaseAdmin(sbClient, session);
+            } else if (event === 'SIGNED_OUT' && !token()) {
               showDashboard(false);
             }
-          })
-          .catch(() => showDashboard(false));
-      }, { once: true });
-    }
+          });
+        })
+        .catch(() => {});
+    }, { once: true });
     window.setInterval(() => { if (token() && !dashboard.classList.contains('hidden')) refreshDashboard().catch(() => {}); }, 30000);
   </script>
 </body>

@@ -1399,8 +1399,11 @@
       if (currentSession) switchTab(activeTab);
     });
 
-    // Restore existing Supabase admin session from sessionStorage if present.
-    if (window.sessionStorage && window.sessionStorage.getItem('zsa-admin-bulk-supabase-auth')) {
+    // Restore existing shared Supabase admin session (localStorage / Google OAuth) if present.
+    if (
+      (window.localStorage && window.localStorage.getItem('zsa-supabase-auth')) ||
+      (window.sessionStorage && window.sessionStorage.getItem('zsa-admin-bulk-supabase-auth'))
+    ) {
       getSupabaseAndSession()
         .then(function (ctx) {
           setConnectedBanner(ctx.session);

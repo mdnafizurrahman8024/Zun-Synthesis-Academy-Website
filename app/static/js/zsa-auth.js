@@ -459,9 +459,14 @@
       '<h3 class="text-xl font-heading font-bold text-slate-900 dark:text-white">My Profile</h3>' +
       '<p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Keep your details updated so certificates issued to your email or phone appear automatically.</p>' +
       '</div>' +
+      '<div class="flex flex-wrap items-center gap-2">' +
+      ((profile.role === 'admin' || profile.role === 'super_admin')
+        ? '<a href="/admin" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-gradient-to-r from-navy to-zsaTeal text-white text-xs font-semibold hover:opacity-95 transition-opacity">Open Admin Panel &rarr;</a>'
+        : '') +
       '<span class="inline-flex items-center px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold uppercase tracking-wide">' +
       (profile.role || 'student') +
       '</span>' +
+      '</div>' +
       '</div>' +
       '<div class="mb-6 pb-5 border-b border-slate-200/80 dark:border-white/10 flex flex-wrap items-center gap-4">' +
       '<div id="profileAvatarPreview" class="w-16 h-16 shrink-0 rounded-full bg-gradient-to-br from-primary to-secondary text-white font-bold text-lg flex items-center justify-center overflow-hidden border-2 border-white dark:border-slate-700 shadow-sm"></div>' +
