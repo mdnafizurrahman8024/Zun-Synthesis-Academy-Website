@@ -127,6 +127,7 @@
     'IELTS Preparation': 'ielts-preparation',
     'Scholarship Guidance': 'scholarship-guidance',
     'Training & Workshops': 'training-workshops',
+    'Free Seminar': 'free-seminar',
     'Custom Training': 'custom-training',
   };
 
@@ -783,9 +784,27 @@
     'ielts-preparation': 'IELTS Preparation',
     'scholarship-guidance': 'Scholarship & Guidance',
     'training-workshops': 'Free Seminars & Workshops',
+    'free-seminar': 'Free Seminar',
     'custom-training': 'Custom Training',
   };
   var activeCategoryFilter = '';
+  var activeLifecycleFilter = 'all'; // 'all' | 'current' | 'coming_soon' | 'previous'
+
+  function getProgramLifecycle(prog) {
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (prog.end_date) {
+      var endD = new Date(String(prog.end_date).slice(0, 10) + 'T23:59:59');
+      if (!isNaN(endD.getTime()) && endD.getTime() < today.getTime()) return 'previous';
+    }
+    var hasOpenDeadline = Boolean(prog.enrollment_deadline && !isExpired(prog.enrollment_deadline));
+    if (hasOpenDeadline) return 'current';
+    if (prog.start_date) {
+      var startD = new Date(String(prog.start_date).slice(0, 10) + 'T00:00:00');
+      if (!isNaN(startD.getTime()) && startD.getTime() > today.getTime()) return 'coming_soon';
+    }
+    return 'current';
+  }
 
   function isRealProgram(prog) {
     return Boolean(prog && prog.slug && !Object.prototype.hasOwnProperty.call(CORE_TRACK_SLUGS, prog.slug));
@@ -796,6 +815,8 @@
     'Research Methodology & Data Analysis': ['research methodology & data analysis', 'bioinformatics & data'],
     'AI & Programming': ['ai & programming', 'programming & tech', 'ai-powered research & coding', 'ai-powered research & vibe coding'],
     'IELTS & Higher Studies': ['ielts & higher studies', 'ielts preparation', 'scholarship & guidance', 'scholarship guidance'],
+    'Free Seminar': ['free seminar', 'free_seminar', 'free seminars & workshops'],
+    'Free Seminars & Workshops': ['free seminar', 'free_seminar', 'free seminars & workshops', 'workshop', 'training & workshops'],
   };
 
   function normalizeCategoryName(cat) {
@@ -830,15 +851,35 @@
     return list.filter(function (p) { return normalizeCategoryName(p.category) === target; });
   }
 
-  function renderActiveProgramsShowcase(categoryFilter) {
-    activeCategoryFilter = categoryFilter || '';
+  function renderActiveProgramsShowcase(categoryFilter, lifecycleFilter) {
+    if (categoryFilter !== undefined) activeCategoryFilter = categoryFilter || '';
+    if (lifecycleFilter !== undefined) activeLifecycleFilter = lifecycleFilter || 'all';
     var grid = $('activeProgramsGrid');
     var chip = $('activeCategoryChip');
     var showAllBtn = $('activeShowAllBtn');
     var subtitle = $('activeShowcaseSubtitle');
     if (!grid) return;
 
-    var list = getRealPrograms(activeCategoryFilter);
+    var catList = getRealPrograms(activeCategoryFilter);
+    var counts = { all: catList.length, current: 0, coming_soon: 0, previous: 0 };
+    catList.forEach(function (p) {
+      var lc = getProgramLifecycle(p);
+      counts[lc] = (counts[lc] || 0) + 1;
+    });
+
+    var labels = { all: 'All', current: 'Current', coming_soon: 'Coming Soon', previous: 'Previous' };
+    document.querySelectorAll('[data-lifecycle-tab]').forEach(function (tab) {
+      var k = tab.dataset.lifecycleTab;
+      tab.textContent = labels[k] + ' (' + (counts[k] || 0) + ')';
+      tab.className = k === activeLifecycleFilter
+        ? 'px-4 py-1.5 rounded-full text-xs font-bold bg-primary text-white border border-primary'
+        : 'px-4 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-300 hover:border-primary';
+    });
+
+    var list = activeLifecycleFilter === 'all'
+      ? catList
+      : catList.filter(function (p) { return getProgramLifecycle(p) === activeLifecycleFilter; });
+
     if (chip) {
       if (activeCategoryFilter) {
         chip.textContent = activeCategoryFilter;
@@ -850,18 +891,23 @@
     if (showAllBtn) showAllBtn.classList.toggle('hidden', !activeCategoryFilter);
     if (subtitle) {
       subtitle.textContent = activeCategoryFilter
-        ? 'Showing live programs under ' + activeCategoryFilter + '.'
-        : 'Showing all currently open programs published from our academy registry.';
+        ? 'Showing ' + labels[activeLifecycleFilter].toLowerCase() + ' programs under ' + activeCategoryFilter + '.'
+        : 'Browse current, coming soon, and previous programs published from our academy registry.';
     }
 
     grid.innerHTML = '';
     if (!list.length) {
+      var emptyMsg = activeLifecycleFilter === 'coming_soon'
+        ? 'No upcoming programs scheduled' + (activeCategoryFilter ? ' in ' + activeCategoryFilter : '') + ' yet.'
+        : activeLifecycleFilter === 'previous'
+          ? 'No previous completed programs' + (activeCategoryFilter ? ' in ' + activeCategoryFilter : '') + ' yet.'
+          : activeCategoryFilter
+            ? 'No active programs in ' + activeCategoryFilter + ' yet.'
+            : 'No live courses published yet.';
       grid.innerHTML =
         '<div class="col-span-full rounded-3xl border border-dashed border-slate-300 dark:border-white/15 bg-white/55 dark:bg-slate-800/45 p-8 text-center">' +
-        '<p class="font-semibold text-slate-700 dark:text-slate-200">' +
-        (activeCategoryFilter ? 'No active programs in ' + escapeHtml(activeCategoryFilter) + ' yet.' : 'No live courses published yet.') +
-        '</p>' +
-        '<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Check back soon or browse our upcoming tracks above.</p>' +
+        '<p class="font-semibold text-slate-700 dark:text-slate-200">' + escapeHtml(emptyMsg) + '</p>' +
+        '<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Switch tabs above or check back soon for new cohorts.</p>' +
         '</div>';
       return;
     }
@@ -1004,7 +1050,7 @@
 
   function filterShowcaseBySlug(slug) {
     var cat = CORE_TRACK_SLUGS[slug] || '';
-    renderActiveProgramsShowcase(cat);
+    renderActiveProgramsShowcase(cat, 'all');
     var sec = $('activeProgramsShowcase');
     if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -1049,16 +1095,23 @@
       bar.append(badge, viewBtn);
       card.appendChild(bar);
     });
-    renderActiveProgramsShowcase('');
+    renderActiveProgramsShowcase('', 'all');
     var showAllBtn = $('activeShowAllBtn');
     if (showAllBtn && !showAllBtn.dataset.bound) {
       showAllBtn.dataset.bound = '1';
-      showAllBtn.addEventListener('click', function () { renderActiveProgramsShowcase(''); });
+      showAllBtn.addEventListener('click', function () { renderActiveProgramsShowcase('', 'all'); });
     }
+    document.querySelectorAll('[data-lifecycle-tab]').forEach(function (tab) {
+      if (tab.dataset.bound) return;
+      tab.dataset.bound = '1';
+      tab.addEventListener('click', function () {
+        renderActiveProgramsShowcase(undefined, tab.dataset.lifecycleTab);
+      });
+    });
   }
 
   function filterShowcaseByCategory(catLabel) {
-    renderActiveProgramsShowcase(catLabel || '');
+    renderActiveProgramsShowcase(catLabel || '', 'all');
     var sec = $('activeProgramsShowcase');
     if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
