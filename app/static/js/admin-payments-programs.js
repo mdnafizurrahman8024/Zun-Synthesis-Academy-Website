@@ -12,6 +12,11 @@
   var reviewFilter = 'all';
   var activeAttendeeProg = null;
   var mergedAttendees = [];
+  var baseAttendeeRecords = {};
+  var attendanceSessionsByProg = {};
+  var manualEligibilityByProg = {};
+  var attendeeProgressMap = {};
+  var attendeeActiveModulesCount = 0;
   var attendeeSourceFilter = 'all';
   var activeModulesProg = null;
   var currentModules = [];
@@ -898,7 +903,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Program Attendees Modal (Website + Google Form CSV Merge & Excel Export)
+  // Program Attendees Modal (Multi-Session CSV/XLSX + Website Progress Merge)
   // ---------------------------------------------------------------------------
   async function loadXlsxForAttendees() {
     if (window.XLSX) return window.XLSX;
@@ -908,10 +913,139 @@
       s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
       s.async = true;
       s.onload = function () { resolve(window.XLSX); };
-      s.onerror = function () { reject(new Error('Could not load CSV parser (SheetJS).')); };
+      s.onerror = function () {
+        window.__zsaXlsxPromise = null;
+        reject(new Error('Could not load Excel parser (SheetJS).'));
+      };
       document.head.appendChild(s);
     });
     return window.__zsaXlsxPromise;
+  }
+
+  function parseCsvText(text) {
+    var src = String(text || '').replace(/^\uFEFF/, '');
+    var rows = [];
+    var row = [];
+    var cell = '';
+    var inQuotes = false;
+    for (var i = 0; i < src.length; i++) {
+      var ch = src[i];
+      var next = src[i + 1];
+      if (inQuotes) {
+        if (ch === '"' && next === '"') {
+          cell += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          cell += ch;
+        }
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        row.push(cell);
+        cell = '';
+      } else if (ch === '\r' && next === '\n') {
+        row.push(cell);
+        rows.push(row);
+        row = [];
+        cell = '';
+        i++;
+      } else if (ch === '\n' || ch === '\r') {
+        row.push(cell);
+        rows.push(row);
+        row = [];
+        cell = '';
+      } else {
+        cell += ch;
+      }
+    }
+    if (cell.length || row.length) {
+      row.push(cell);
+      rows.push(row);
+    }
+    if (!rows.length) return [];
+    var headers = rows[0].map(function (h) { return String(h || '').trim(); });
+    var out = [];
+    for (var r = 1; r < rows.length; r++) {
+      var cols = rows[r];
+      if (!cols || !cols.some(function (v) { return String(v || '').trim() !== ''; })) continue;
+      var obj = {};
+      for (var c = 0; c < headers.length; c++) {
+        var key = headers[c] || ('col_' + c);
+        obj[key] = cols[c] != null ? String(cols[c]).trim() : '';
+      }
+      out.push(obj);
+    }
+    return out;
+  }
+
+  async function parseAttendanceFile(file) {
+    var name = String(file.name || '').toLowerCase();
+    if (/\.csv$/.test(name)) {
+      return parseCsvText(await file.text());
+    }
+    if (/\.(xlsx|xls)$/.test(name)) {
+      var xlsx = await loadXlsxForAttendees();
+      var wb = xlsx.read(await file.arrayBuffer(), { type: 'array' });
+      var sheet = wb.Sheets[wb.SheetNames[0]];
+      return xlsx.utils.sheet_to_json(sheet, { defval: '', raw: false, blankrows: false });
+    }
+    throw new Error('Unsupported file type: ' + file.name + '. Please select .csv or .xlsx files.');
+  }
+
+  function getProgSessions(progId) {
+    if (!attendanceSessionsByProg[progId]) attendanceSessionsByProg[progId] = [];
+    return attendanceSessionsByProg[progId];
+  }
+
+  function getProgOverrides(progId) {
+    if (!manualEligibilityByProg[progId]) manualEligibilityByProg[progId] = {};
+    return manualEligibilityByProg[progId];
+  }
+
+  function getMinAttendanceThreshold() {
+    var inp = $('zsaAttMinPct');
+    var v = inp ? Number(inp.value) : 80;
+    if (isNaN(v)) return 80;
+    return Math.min(100, Math.max(0, Math.round(v)));
+  }
+
+  function cleanLabelFromFilename(filename) {
+    return String(filename || 'Session')
+      .replace(/\.[^.]+$/, '')
+      .replace(/[_-]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim() || 'Session';
+  }
+
+  function renderSessionChips() {
+    var wrap = $('zsaAttSessionChips');
+    if (!wrap || !activeAttendeeProg) return;
+    var sessions = getProgSessions(activeAttendeeProg.id);
+    wrap.replaceChildren();
+    if (!sessions.length) {
+      wrap.innerHTML = '<span class="text-[11px] text-slate-500">No session attendance files uploaded yet. Upload one or more <code>.csv</code> / <code>.xlsx</code> files (e.g., Day 1, Day 2, Day 3).</span>';
+      return;
+    }
+    sessions.forEach(function (sess, idx) {
+      var chip = document.createElement('span');
+      chip.className = 'inline-flex items-center gap-1.5 rounded-full bg-primary/10 text-primary border border-primary/25 px-3 py-1 text-[11px] font-semibold';
+      chip.appendChild(document.createTextNode(sess.label + ' (' + sess.count + ' rows)'));
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.setAttribute('aria-label', 'Remove session ' + sess.label);
+      rm.className = 'ml-0.5 hover:text-red-500 font-bold leading-none';
+      rm.textContent = '×';
+      rm.addEventListener('click', function () {
+        sessions.splice(idx, 1);
+        rebuildMergedAttendees();
+        renderSessionChips();
+        renderMergedAttendees();
+      });
+      chip.appendChild(rm);
+      wrap.appendChild(chip);
+    });
   }
 
   async function openAttendeesModal(prog) {
@@ -921,8 +1055,10 @@
     $('zsaAttMsg').classList.add('hidden');
     $('zsaAttSearch').value = '';
     $('zsaAttSourceFilter').value = 'all';
+    if ($('zsaAttSessionLabel')) $('zsaAttSessionLabel').value = '';
     $('zsaAttendeesModal').classList.remove('hidden');
     $('zsaAttendeesModal').classList.add('flex');
+    renderSessionChips();
     await loadMergedAttendees();
   }
 
@@ -933,28 +1069,55 @@
       var ctx = await getSupabaseAndSession();
       var progSlug = activeAttendeeProg.slug;
       var progId = activeAttendeeProg.id;
-      var payRes = await ctx.client
-        .from('payments')
-        .select('student_name, student_email, student_phone, institution, status, created_at')
-        .or('program_id.eq.' + progSlug + ',program_id.eq.' + progId);
-      var formRes = await ctx.client
-        .from('program_attendees')
-        .select('student_name, student_email, student_phone, institution, status, source, registered_at')
-        .or('program_id.eq.' + progSlug + ',program_id.eq.' + progId);
+      var [payRes, formRes, modRes, progRes] = await Promise.all([
+        ctx.client
+          .from('payments')
+          .select('user_id, student_name, student_email, student_phone, institution, status, created_at')
+          .or('program_id.eq.' + progSlug + ',program_id.eq.' + progId),
+        ctx.client
+          .from('program_attendees')
+          .select('student_name, student_email, student_phone, institution, status, source, registered_at')
+          .or('program_id.eq.' + progSlug + ',program_id.eq.' + progId),
+        ctx.client
+          .from('course_modules')
+          .select('id')
+          .eq('program_id', progId)
+          .eq('is_active', true),
+        ctx.client
+          .from('course_progress')
+          .select('user_id, module_id, is_completed')
+          .eq('program_id', progId),
+      ]);
       if (payRes.error) throw payRes.error;
       if (formRes.error) throw formRes.error;
 
-      var byEmail = {};
+      var activeModuleIds = {};
+      ((modRes && modRes.data) || []).forEach(function (m) { activeModuleIds[m.id] = true; });
+      attendeeActiveModulesCount = Object.keys(activeModuleIds).length;
+
+      var doneByUserId = {};
+      ((progRes && progRes.data) || []).forEach(function (r) {
+        if (r.is_completed && activeModuleIds[r.module_id]) {
+          doneByUserId[r.user_id] = (doneByUserId[r.user_id] || 0) + 1;
+        }
+      });
+
+      baseAttendeeRecords = {};
+      attendeeProgressMap = {};
       (payRes.data || []).forEach(function (r) {
         var key = String(r.student_email || '').trim().toLowerCase();
         if (!key) return;
-        byEmail[key] = {
+        var doneCount = r.user_id ? (doneByUserId[r.user_id] || 0) : 0;
+        var pct = attendeeActiveModulesCount > 0 ? Math.min(100, Math.round((doneCount / attendeeActiveModulesCount) * 100)) : 0;
+        attendeeProgressMap[key] = Math.max(attendeeProgressMap[key] || 0, pct);
+        baseAttendeeRecords[key] = {
+          user_id: r.user_id || null,
           student_name: r.student_name || '',
           student_email: key,
           student_phone: r.student_phone || '',
           institution: r.institution || '',
           program_title: activeAttendeeProg.title,
-          source: 'Website',
+          registration_source: 'Website',
           status: r.status || 'approved',
           registered_at: r.created_at || '',
         };
@@ -962,64 +1125,191 @@
       (formRes.data || []).forEach(function (r) {
         var key = String(r.student_email || '').trim().toLowerCase();
         if (!key) return;
-        if (byEmail[key]) {
-          byEmail[key].source = 'Website + Google Form';
-          if (!byEmail[key].student_phone && r.student_phone) byEmail[key].student_phone = r.student_phone;
-          if (!byEmail[key].institution && r.institution) byEmail[key].institution = r.institution;
+        if (baseAttendeeRecords[key]) {
+          if (baseAttendeeRecords[key].registration_source.indexOf('Google Form') === -1) {
+            baseAttendeeRecords[key].registration_source = 'Website + Google Form';
+          }
+          if (!baseAttendeeRecords[key].student_phone && r.student_phone) baseAttendeeRecords[key].student_phone = r.student_phone;
+          if (!baseAttendeeRecords[key].institution && r.institution) baseAttendeeRecords[key].institution = r.institution;
+          if (!baseAttendeeRecords[key].student_name && r.student_name) baseAttendeeRecords[key].student_name = r.student_name;
         } else {
-          byEmail[key] = {
+          baseAttendeeRecords[key] = {
+            user_id: null,
             student_name: r.student_name || '',
             student_email: key,
             student_phone: r.student_phone || '',
             institution: r.institution || '',
             program_title: activeAttendeeProg.title,
-            source: 'Google Form',
+            registration_source: 'Google Form',
             status: r.status || 'registered',
             registered_at: r.registered_at || '',
           };
         }
       });
 
-      mergedAttendees = Object.keys(byEmail).map(function (k) { return byEmail[k]; });
+      rebuildMergedAttendees();
+      renderSessionChips();
       renderMergedAttendees();
     } catch (err) {
       showToast(msg, err.message || 'Could not load attendees.', 'error');
     }
   }
 
+  function rebuildMergedAttendees() {
+    if (!activeAttendeeProg) {
+      mergedAttendees = [];
+      return;
+    }
+    var sessions = getProgSessions(activeAttendeeProg.id);
+    var totalSessions = sessions.length;
+    var overrides = getProgOverrides(activeAttendeeProg.id);
+    var minThreshold = getMinAttendanceThreshold();
+
+    var byEmail = {};
+    Object.keys(baseAttendeeRecords).forEach(function (email) {
+      byEmail[email] = Object.assign({}, baseAttendeeRecords[email], {
+        sessions_attended: 0,
+        total_sessions: totalSessions,
+        attendance_percent: 0,
+        website_progress_percent: attendeeProgressMap[email] || 0,
+        certificate_eligible: false,
+        eligibility_reason: '',
+      });
+    });
+
+    sessions.forEach(function (sess) {
+      Object.keys(sess.rowsByEmail).forEach(function (email) {
+        var row = sess.rowsByEmail[email];
+        if (!byEmail[email]) {
+          byEmail[email] = {
+            user_id: null,
+            student_name: row.student_name || email.split('@')[0],
+            student_email: email,
+            student_phone: row.student_phone || '',
+            institution: row.institution || '',
+            program_title: activeAttendeeProg.title,
+            registration_source: 'Attendance Sheet',
+            status: 'attended',
+            registered_at: '',
+            sessions_attended: 0,
+            total_sessions: totalSessions,
+            attendance_percent: 0,
+            website_progress_percent: attendeeProgressMap[email] || 0,
+            certificate_eligible: false,
+            eligibility_reason: '',
+          };
+        } else {
+          if (!byEmail[email].student_name && row.student_name) byEmail[email].student_name = row.student_name;
+          if (!byEmail[email].student_phone && row.student_phone) byEmail[email].student_phone = row.student_phone;
+          if (!byEmail[email].institution && row.institution) byEmail[email].institution = row.institution;
+        }
+        byEmail[email].sessions_attended += 1;
+      });
+    });
+
+    mergedAttendees = Object.keys(byEmail).map(function (email) {
+      var rec = byEmail[email];
+      rec.total_sessions = totalSessions;
+      rec.attendance_percent = totalSessions > 0
+        ? Math.min(100, Math.round((rec.sessions_attended / totalSessions) * 100))
+        : 0;
+      rec.website_progress_percent = attendeeProgressMap[email] || 0;
+
+      var meetsAttendance = totalSessions > 0 && rec.attendance_percent >= minThreshold;
+      var meetsLms = attendeeActiveModulesCount > 0 && rec.website_progress_percent === 100;
+      if (Object.prototype.hasOwnProperty.call(overrides, email)) {
+        rec.certificate_eligible = Boolean(overrides[email]);
+        rec.eligibility_reason = 'Manual';
+      } else if (meetsAttendance && meetsLms) {
+        rec.certificate_eligible = true;
+        rec.eligibility_reason = 'Attendance + LMS';
+      } else if (meetsAttendance) {
+        rec.certificate_eligible = true;
+        rec.eligibility_reason = 'Attendance';
+      } else if (meetsLms) {
+        rec.certificate_eligible = true;
+        rec.eligibility_reason = '100% LMS';
+      } else {
+        rec.certificate_eligible = false;
+        rec.eligibility_reason = '';
+      }
+      return rec;
+    });
+  }
+
   function renderMergedAttendees() {
     var tbody = $('zsaAttTableBody');
     var countEl = $('zsaAttCount');
+    var eligCountEl = $('zsaAttEligibleCount');
     var q = ($('zsaAttSearch').value || '').trim().toLowerCase();
     var src = $('zsaAttSourceFilter').value || 'all';
 
+    var eligibleTotal = mergedAttendees.filter(function (r) { return r.certificate_eligible; }).length;
+    if (eligCountEl) eligCountEl.textContent = eligibleTotal + ' eligible';
+
     var list = mergedAttendees.filter(function (r) {
-      if (src === 'website' && r.source.indexOf('Website') === -1) return false;
-      if (src === 'google_form' && r.source.indexOf('Google Form') === -1) return false;
+      var s = r.registration_source || '';
+      if (src === 'website' && s.indexOf('Website') === -1) return false;
+      if (src === 'google_form' && s.indexOf('Google Form') === -1) return false;
+      if (src === 'eligible' && !r.certificate_eligible) return false;
       if (q) {
         var hay = [r.student_name, r.student_email, r.student_phone, r.institution].join(' ').toLowerCase();
         if (hay.indexOf(q) === -1) return false;
       }
       return true;
     });
-    if (countEl) countEl.textContent = list.length + ' of ' + mergedAttendees.length + ' attendee(s)';
+    if (countEl) countEl.textContent = list.length + ' of ' + mergedAttendees.length + ' learner(s)';
     tbody.replaceChildren();
     if (!list.length) {
-      tbody.innerHTML = '<tr><td colspan="6" class="px-3 py-5 text-center text-slate-500 text-xs">No attendees yet.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" class="px-3 py-5 text-center text-slate-500 text-xs">No attendees matching this filter.</td></tr>';
       return;
     }
+    var overrides = activeAttendeeProg ? getProgOverrides(activeAttendeeProg.id) : {};
     list.forEach(function (r) {
       var tr = document.createElement('tr');
       tr.className = 'border-t border-slate-200 dark:border-white/10 text-xs';
+      var srcClass = r.registration_source === 'Website + Google Form'
+        ? 'bg-indigo-100 text-indigo-800'
+        : r.registration_source === 'Website'
+          ? 'bg-teal-100 text-teal-800'
+          : r.registration_source === 'Attendance Sheet'
+            ? 'bg-sky-100 text-sky-800'
+            : 'bg-amber-100 text-amber-800';
+      var sessHtml = r.total_sessions > 0
+        ? '<span class="font-mono font-bold">' + r.sessions_attended + ' / ' + r.total_sessions + '</span> <span class="text-slate-500">· ' + r.attendance_percent + '%</span>'
+        : '<span class="text-slate-400">—</span>';
+      var lmsHtml = attendeeActiveModulesCount > 0
+        ? '<div class="flex items-center gap-2 min-w-[96px]"><div class="flex-1 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden"><div class="h-full bg-teal-600" style="width:' + r.website_progress_percent + '%"></div></div><span class="font-mono font-bold">' + r.website_progress_percent + '%</span></div>'
+        : '<span class="text-slate-400">—</span>';
+
       tr.innerHTML =
-        '<td class="px-3 py-2 font-semibold">' + esc(r.student_name) + '</td>' +
-        '<td class="px-3 py-2">' + esc(r.student_email) + '</td>' +
-        '<td class="px-3 py-2">' + esc(r.student_phone || '—') + '</td>' +
-        '<td class="px-3 py-2">' + esc(r.institution || '—') + '</td>' +
-        '<td class="px-3 py-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ' +
-        (r.source === 'Website + Google Form' ? 'bg-indigo-100 text-indigo-800' : r.source === 'Website' ? 'bg-teal-100 text-teal-800' : 'bg-amber-100 text-amber-800') +
-        '">' + esc(r.source) + '</span></td>' +
-        '<td class="px-3 py-2 whitespace-nowrap">' + esc(r.status) + '</td>';
+        '<td class="px-3 py-2"><p class="font-semibold text-slate-900 dark:text-white">' + esc(r.student_name) + '</p><p class="text-[11px] text-slate-500">' + esc(r.student_email) + (r.student_phone ? ' · ' + esc(r.student_phone) : '') + '</p>' + (r.institution ? '<p class="text-[10px] text-slate-400">' + esc(r.institution) + '</p>' : '') + '</td>' +
+        '<td class="px-3 py-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ' + srcClass + '">' + esc(r.registration_source) + '</span></td>' +
+        '<td class="px-3 py-2 whitespace-nowrap">' + sessHtml + '</td>' +
+        '<td class="px-3 py-2 whitespace-nowrap">' + lmsHtml + '</td>';
+
+      var tdElig = document.createElement('td');
+      tdElig.className = 'px-3 py-2 whitespace-nowrap';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.title = 'Click to manually toggle certificate eligibility';
+      btn.className = r.certificate_eligible
+        ? 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition-colors'
+        : 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300 hover:bg-slate-300 transition-colors';
+      btn.textContent = r.certificate_eligible ? 'Eligible' : 'Not Eligible';
+      btn.addEventListener('click', function () {
+        overrides[r.student_email] = !r.certificate_eligible;
+        rebuildMergedAttendees();
+        renderMergedAttendees();
+      });
+      tdElig.appendChild(btn);
+      if (r.eligibility_reason) {
+        var rsn = document.createElement('span');
+        rsn.className = 'block text-[9.5px] text-slate-500 mt-0.5';
+        rsn.textContent = r.eligibility_reason;
+        tdElig.appendChild(rsn);
+      }
+      tr.appendChild(tdElig);
       tbody.appendChild(tr);
     });
   }
@@ -1034,48 +1324,93 @@
     return '';
   }
 
-  async function handleGoogleFormCsvImport(file) {
-    if (!file || !activeAttendeeProg) return;
+  async function handleAttendanceFilesImport(fileList) {
+    if (!fileList || !fileList.length || !activeAttendeeProg) return;
     var msg = $('zsaAttMsg');
+    var labelInp = $('zsaAttSessionLabel');
+    var customBase = labelInp ? labelInp.value.trim() : '';
+    var files = Array.prototype.slice.call(fileList);
+    var sessions = getProgSessions(activeAttendeeProg.id);
+    var persistPayloadByEmail = {};
+    var importedSessions = 0;
+    var totalUniqueRows = 0;
+
     try {
-      var xlsx = await loadXlsxForAttendees();
-      var wb = xlsx.read(await file.arrayBuffer(), { type: 'array' });
-      var sheet = wb.Sheets[wb.SheetNames[0]];
-      var rows = xlsx.utils.sheet_to_json(sheet, { defval: '', raw: false, blankrows: false });
-      if (!rows.length) throw new Error('The uploaded CSV has no rows.');
+      for (var i = 0; i < files.length; i++) {
+        var file = files[i];
+        var rows = await parseAttendanceFile(file);
+        if (!rows.length) continue;
 
-      var dedup = {};
-      rows.forEach(function (r) {
-        var email = findCol(r, [/^email$/i, /e-?mail/i]).toLowerCase();
-        var name = findCol(r, [/^full\s*name$/i, /^name$/i, /student\s*name/i, /your\s*name/i]);
-        var phone = findCol(r, [/phone/i, /whatsapp/i, /mobile/i, /contact/i]);
-        var inst = findCol(r, [/institution/i, /university/i, /organization/i, /college/i, /affiliation/i]);
-        if (!email || email.indexOf('@') === -1) return;
-        dedup[email] = {
-          program_id: activeAttendeeProg.slug,
-          program_title: activeAttendeeProg.title,
-          student_name: name || email.split('@')[0],
-          student_email: email,
-          student_phone: phone,
-          institution: inst,
-          source: 'google_form',
-          status: 'registered',
-        };
-      });
-      var payload = Object.keys(dedup).map(function (k) { return dedup[k]; });
-      if (!payload.length) throw new Error('No valid email rows found in CSV.');
+        var rowsByEmail = {};
+        rows.forEach(function (r) {
+          var email = findCol(r, [/^email$/i, /e-?mail/i]).toLowerCase();
+          if (!email || email.indexOf('@') === -1) return;
+          var name = findCol(r, [/^full\s*name$/i, /^name$/i, /student\s*name/i, /your\s*name/i, /participant/i]);
+          var phone = findCol(r, [/phone/i, /whatsapp/i, /mobile/i, /contact/i]);
+          var inst = findCol(r, [/institution/i, /university/i, /organization/i, /college/i, /affiliation/i]);
+          if (!rowsByEmail[email]) {
+            rowsByEmail[email] = {
+              student_name: name || email.split('@')[0],
+              student_email: email,
+              student_phone: phone,
+              institution: inst,
+            };
+          } else {
+            if (!rowsByEmail[email].student_name && name) rowsByEmail[email].student_name = name;
+            if (!rowsByEmail[email].student_phone && phone) rowsByEmail[email].student_phone = phone;
+            if (!rowsByEmail[email].institution && inst) rowsByEmail[email].institution = inst;
+          }
+          persistPayloadByEmail[email] = {
+            program_id: activeAttendeeProg.slug,
+            program_title: activeAttendeeProg.title,
+            student_name: rowsByEmail[email].student_name,
+            student_email: email,
+            student_phone: rowsByEmail[email].student_phone,
+            institution: rowsByEmail[email].institution,
+            source: 'google_form',
+            status: 'registered',
+          };
+        });
 
-      var ctx = await getSupabaseAndSession();
-      var res = await ctx.client.from('program_attendees').upsert(payload, { onConflict: 'program_id,student_email' });
-      if (res.error) {
-        // Fallback insert ignore for functional index conflict
-        var insRes = await ctx.client.from('program_attendees').insert(payload);
-        if (insRes.error && insRes.error.code !== '23505') throw insRes.error;
+        var count = Object.keys(rowsByEmail).length;
+        if (!count) continue;
+        var label = customBase
+          ? (files.length === 1 ? customBase : customBase + ' ' + (i + 1))
+          : cleanLabelFromFilename(file.name);
+        sessions.push({
+          id: 'sess_' + Date.now() + '_' + i,
+          label: label,
+          fileName: file.name,
+          rowsByEmail: rowsByEmail,
+          count: count,
+        });
+        importedSessions += 1;
+        totalUniqueRows += count;
       }
-      showToast(msg, 'Imported ' + payload.length + ' Google Form attendee(s) cleanly.', 'success');
-      await loadMergedAttendees();
+
+      if (!importedSessions) {
+        throw new Error('No valid email rows found in the selected file(s).');
+      }
+
+      // Persist unique emails to Supabase program_attendees best-effort so Google Form history stays synced
+      var payload = Object.keys(persistPayloadByEmail).map(function (k) { return persistPayloadByEmail[k]; });
+      if (payload.length) {
+        try {
+          var ctx = await getSupabaseAndSession();
+          var upRes = await ctx.client.from('program_attendees').upsert(payload, { onConflict: 'program_id,student_email' });
+          if (upRes.error) {
+            await ctx.client.from('program_attendees').insert(payload);
+          }
+        } catch (_) {}
+      }
+
+      if (labelInp) labelInp.value = '';
+      rebuildMergedAttendees();
+      renderSessionChips();
+      renderMergedAttendees();
+      showToast(msg, 'Added ' + importedSessions + ' session file(s) (' + totalUniqueRows + ' unique email rows). Duplicate emails within a session were counted once.', 'success');
     } catch (err) {
-      showToast(msg, err.message || 'Could not import CSV.', 'error');
+      showToast(msg, err.message || 'Could not import attendance file(s).', 'error');
     }
   }
 
@@ -1083,11 +1418,51 @@
     if (!activeAttendeeProg || !mergedAttendees.length) {
       return showToast($('zsaAttMsg'), 'No attendees to export.', 'error');
     }
-    var cols = ['student_name', 'student_email', 'student_phone', 'institution', 'program_title', 'source', 'status', 'registered_at'];
+    var cols = [
+      'student_name',
+      'student_email',
+      'student_phone',
+      'institution',
+      'registration_source',
+      'sessions_attended',
+      'total_sessions',
+      'attendance_percent',
+      'website_progress_percent',
+      'certificate_eligible',
+    ];
     window.ZSA_ADMIN_SB.downloadCsv(
-      'ZSA-Attendees-' + activeAttendeeProg.slug + '.csv',
+      'ZSA-Master-Attendance-' + activeAttendeeProg.slug + '.csv',
       cols,
       mergedAttendees
+    );
+  }
+
+  function exportEligibleForCertificatesCsv() {
+    if (!activeAttendeeProg) return;
+    var eligible = mergedAttendees.filter(function (r) { return r.certificate_eligible; });
+    if (!eligible.length) {
+      return showToast($('zsaAttMsg'), 'No eligible learners found. Lower the Min Attendance % or toggle eligibility manually.', 'error');
+    }
+    var today = new Date().toISOString().slice(0, 10);
+    var tier = activeAttendeeProg.tier === 'paid' ? 'paid' : 'free';
+    var certType = tier === 'paid' ? 'completion' : 'participation';
+    var rows = eligible.map(function (r) {
+      return {
+        student_name: r.student_name,
+        student_email: r.student_email,
+        student_phone: r.student_phone || '',
+        course_title: activeAttendeeProg.title,
+        course_description: activeAttendeeProg.short_summary || '',
+        issue_date: today,
+        program_tier: tier,
+        certificate_type: certType,
+        is_scholarship_waiver: false,
+      };
+    });
+    window.ZSA_ADMIN_SB.downloadCsv(
+      'ZSA-Eligible-Certificates-' + activeAttendeeProg.slug + '.csv',
+      CERT_CSV_COLUMNS,
+      rows
     );
   }
 
@@ -2252,26 +2627,38 @@
       '</tr></thead><tbody id="zsaProgressTableBody"></tbody></table></div>' +
       '</div></div>' +
 
-      // Program Attendees Modal (Combined Website + Google Form CSV)
-      '<div id="zsaAttendeesModal" class="fixed inset-0 z-[155] hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4 overflow-y-auto">' +
-      '<div class="relative w-full max-w-4xl max-h-[90vh] flex flex-col my-auto rounded-3xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 p-6 shadow-2xl space-y-4">' +
+      // Program Attendees Modal (Multi-Session CSV/XLSX + Website Progress Merge)
+      '<div id="zsaAttendeesModal" class="fixed inset-0 z-[155] hidden items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">' +
+      '<div class="relative w-full max-w-5xl max-h-[92vh] flex flex-col my-auto rounded-3xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 p-5 sm:p-6 shadow-2xl space-y-3.5">' +
       '<button id="zsaAttCloseBtn" type="button" aria-label="Close" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200"><i class="fas fa-times"></i></button>' +
-      '<div><h3 class="text-xl font-bold">Program Attendees &amp; CSV</h3><p id="zsaAttProgTitle" class="text-sm text-primary font-semibold"></p></div>' +
+      '<div><h3 class="text-xl font-bold">Program Attendees &amp; Multi-Session Attendance</h3><p id="zsaAttProgTitle" class="text-sm text-primary font-semibold"></p></div>' +
+      '<div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-dark-900/50 p-3 space-y-2.5">' +
+      '<div class="flex flex-wrap items-center gap-2">' +
+      '<input id="zsaAttSessionLabel" type="text" maxlength="40" placeholder="Session label (optional, e.g. Day 1)" class="rounded-full px-3 py-1.5 text-xs bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 flex-1 min-w-[180px]">' +
+      '<label for="zsaAttImportFile" class="cursor-pointer px-3.5 py-1.5 rounded-full bg-primary text-white text-xs font-bold hover:opacity-95"><i class="fas fa-upload mr-1"></i>Import Attendance CSV/Excel</label>' +
+      '<input id="zsaAttImportFile" type="file" accept=".csv,.xlsx,.xls" multiple class="hidden">' +
+      '<label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-full px-3 py-1">' +
+      '<span>Min Attendance % for Certificate</span>' +
+      '<input id="zsaAttMinPct" type="number" min="0" max="100" value="80" class="w-12 text-center font-mono font-bold bg-transparent border-l border-slate-200 dark:border-white/15 pl-1.5 focus:outline-none">' +
+      '</label>' +
+      '</div>' +
+      '<div id="zsaAttSessionChips" class="flex flex-wrap gap-1.5 items-center"></div>' +
+      '</div>' +
       '<div class="flex flex-wrap items-center justify-between gap-2">' +
       '<div class="flex flex-wrap items-center gap-2">' +
       '<input id="zsaAttSearch" type="search" placeholder="Search name, email, phone..." class="rounded-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10">' +
-      '<select id="zsaAttSourceFilter" class="rounded-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"><option value="all">All Sources</option><option value="website">Website</option><option value="google_form">Google Form</option></select>' +
-      '<span id="zsaAttCount" class="text-xs font-semibold text-slate-500">0 attendee(s)</span>' +
+      '<select id="zsaAttSourceFilter" class="rounded-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"><option value="all">All Learners</option><option value="eligible">Eligible Only</option><option value="website">Website</option><option value="google_form">Google Form</option></select>' +
+      '<span id="zsaAttCount" class="text-xs font-semibold text-slate-500">0 learner(s)</span>' +
+      '<span id="zsaAttEligibleCount" class="text-xs font-bold text-emerald-700 dark:text-emerald-300">0 eligible</span>' +
       '</div>' +
       '<div class="flex flex-wrap gap-2">' +
-      '<label for="zsaAttImportFile" class="cursor-pointer px-3.5 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold hover:border-primary"><i class="fas fa-upload mr-1"></i>Import Google Form CSV</label>' +
-      '<input id="zsaAttImportFile" type="file" accept=".csv,.xlsx,.xls" class="hidden">' +
-      '<button id="zsaAttExportBtn" type="button" class="px-3.5 py-1.5 rounded-full bg-teal-700 text-white text-xs font-bold"><i class="fas fa-file-csv mr-1"></i>Export Combined CSV</button>' +
+      '<button id="zsaAttExportBtn" type="button" class="px-3.5 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs font-bold hover:border-primary"><i class="fas fa-file-csv mr-1"></i>Export Full Master Report CSV</button>' +
+      '<button id="zsaAttExportEligibleBtn" type="button" class="px-3.5 py-1.5 rounded-full bg-teal-700 text-white text-xs font-bold hover:opacity-95"><i class="fas fa-certificate mr-1"></i>Export Eligible for Certificates CSV</button>' +
       '</div></div>' +
       '<div id="zsaAttMsg" class="hidden" role="status"></div>' +
       '<div class="overflow-auto rounded-2xl border border-slate-200 dark:border-white/10 flex-1">' +
-      '<table class="w-full min-w-[680px] text-sm"><thead class="bg-slate-50 dark:bg-dark-900/60 text-slate-500 text-left text-xs uppercase"><tr>' +
-      '<th class="px-3 py-2">Name</th><th class="px-3 py-2">Email</th><th class="px-3 py-2">Phone</th><th class="px-3 py-2">Institution</th><th class="px-3 py-2">Source</th><th class="px-3 py-2">Status</th>' +
+      '<table class="w-full min-w-[780px] text-sm"><thead class="bg-slate-50 dark:bg-dark-900/60 text-slate-500 text-left text-xs uppercase"><tr>' +
+      '<th class="px-3 py-2">Learner</th><th class="px-3 py-2">Registration Source</th><th class="px-3 py-2">Sessions Attended</th><th class="px-3 py-2">Website Progress</th><th class="px-3 py-2">Eligibility</th>' +
       '</tr></thead><tbody id="zsaAttTableBody"></tbody></table></div></div></div>' +
 
       // Signatory / Instructor Modal
@@ -2405,11 +2792,16 @@
     $('zsaProgressExportBtn').addEventListener('click', exportProgressCsv);
     $('zsaAttSearch').addEventListener('input', renderMergedAttendees);
     $('zsaAttSourceFilter').addEventListener('change', renderMergedAttendees);
+    $('zsaAttMinPct').addEventListener('input', function () {
+      rebuildMergedAttendees();
+      renderMergedAttendees();
+    });
     $('zsaAttImportFile').addEventListener('change', function () {
-      if (this.files && this.files[0]) handleGoogleFormCsvImport(this.files[0]);
+      if (this.files && this.files.length) handleAttendanceFilesImport(this.files);
       this.value = '';
     });
     $('zsaAttExportBtn').addEventListener('click', exportCombinedAttendeesCsv);
+    $('zsaAttExportEligibleBtn').addEventListener('click', exportEligibleForCertificatesCsv);
     $('zsaPartnerNewBtn').addEventListener('click', function () { openPartnerModal(null); });
     $('zsaPartnerForm').addEventListener('submit', savePartnerForm);
     $('zsaPartnerCloseBtn').addEventListener('click', function () { $('zsaPartnerModal').classList.add('hidden'); $('zsaPartnerModal').classList.remove('flex'); });
