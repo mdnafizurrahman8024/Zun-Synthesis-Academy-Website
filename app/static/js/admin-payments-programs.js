@@ -5,7 +5,10 @@
   var paymentFilter = 'all';
   var allPayments = [];
   var allPrograms = [];
+  var allPartners = [];
+  var allReviews = [];
   var allLogs = [];
+  var reviewFilter = 'all';
   var currentSession = null;
   var reviewRow = null;
   var launchProgram = null;
@@ -116,7 +119,7 @@
 
   function switchTab(tab) {
     activeTab = tab;
-    ['payments', 'programs', 'settings', 'logs'].forEach(function (name) {
+    ['payments', 'programs', 'partners', 'reviews', 'settings', 'logs'].forEach(function (name) {
       var panel = $('zsaTabPanel_' + name);
       var btn = $('zsaTabBtn_' + name);
       if (panel) panel.classList.toggle('hidden', name !== tab);
@@ -129,6 +132,8 @@
     if (currentSession) {
       if (tab === 'payments') loadPayments();
       if (tab === 'programs') loadPrograms();
+      if (tab === 'partners') loadPartners();
+      if (tab === 'reviews') loadReviews();
       if (tab === 'settings') loadPaymentSettings();
       if (tab === 'logs') loadEmailLogs();
     }
@@ -479,6 +484,13 @@
       editBtn.addEventListener('click', function () { openProgramModal(prog); });
       btns.appendChild(editBtn);
 
+      var delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'px-3 py-1.5 rounded-full bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300 text-xs font-semibold hover:bg-red-100 dark:hover:bg-red-500/20';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', function () { deleteProgram(prog); });
+      btns.appendChild(delBtn);
+
       if (prog.is_active) {
         var testBtn = document.createElement('button');
         testBtn.type = 'button';
@@ -498,6 +510,20 @@
       card.append(info, btns);
       wrap.appendChild(card);
     });
+  }
+
+  async function deleteProgram(prog) {
+    if (!confirm('Delete program "' + prog.title + '"? Existing enrollment/certificate history will remain intact.')) return;
+    var msg = $('zsaProgAdminMsg');
+    try {
+      var ctx = await getSupabaseAndSession();
+      var res = await ctx.client.from('programs').delete().eq('id', prog.id);
+      if (res.error) throw res.error;
+      showToast(msg, 'Deleted program: ' + prog.title, 'success');
+      await loadPrograms();
+    } catch (err) {
+      showToast(msg, err.message || 'Could not delete program.', 'error');
+    }
   }
 
   function openProgramModal(prog) {
@@ -724,6 +750,239 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Tab: Partners & Collaborations
+  // ---------------------------------------------------------------------------
+  async function loadPartners() {
+    var msg = $('zsaPartnerAdminMsg');
+    hideEl(msg);
+    try {
+      var ctx = await getSupabaseAndSession();
+      var res = await ctx.client
+        .from('partners')
+        .select('*')
+        .order('display_order', { ascending: true })
+        .order('created_at', { ascending: false });
+      if (res.error) throw res.error;
+      allPartners = res.data || [];
+      renderPartners();
+      window.dispatchEvent(new CustomEvent('zsa-partners-updated', { detail: allPartners }));
+    } catch (err) {
+      showToast(msg, err.message || 'Could not load partners.', 'error');
+    }
+  }
+
+  function renderPartners() {
+    var wrap = $('zsaPartnersList');
+    if (!wrap) return;
+    wrap.replaceChildren();
+    if (!allPartners.length) {
+      wrap.innerHTML = '<p class="text-sm text-slate-500 py-4 text-center">No partners added yet. Click "Add Partner" to add your first approved collaborator.</p>';
+      return;
+    }
+    allPartners.forEach(function (p) {
+      var card = document.createElement('article');
+      card.className = 'rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-dark-900/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4';
+
+      var logoHtml = p.logo_url
+        ? '<img src="' + esc(p.logo_url) + '" alt="' + esc(p.name) + '" class="w-12 h-12 rounded-xl object-contain bg-white border border-slate-200 p-1 shrink-0">'
+        : '<div class="w-12 h-12 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm flex items-center justify-center shrink-0">' + esc(String(p.name || 'P').slice(0, 2).toUpperCase()) + '</div>';
+      var statusChip = p.is_active
+        ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Active</span>'
+        : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-600">Hidden</span>';
+
+      var left = document.createElement('div');
+      left.className = 'flex items-center gap-3 min-w-0';
+      left.innerHTML =
+        logoHtml +
+        '<div class="min-w-0">' +
+        '<div class="flex flex-wrap items-center gap-2">' + statusChip + '<span class="text-xs text-slate-500">' + esc(p.partner_type || 'Partner') + '</span></div>' +
+        '<h4 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">' + esc(p.name) + '</h4>' +
+        (p.website_url ? '<a href="' + esc(p.website_url) + '" target="_blank" rel="noopener noreferrer" class="text-xs text-primary underline truncate block">' + esc(p.website_url) + '</a>' : '') +
+        '</div>';
+
+      var btns = document.createElement('div');
+      btns.className = 'flex flex-wrap gap-2 shrink-0';
+
+      var editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'px-3 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold hover:border-primary';
+      editBtn.textContent = 'Edit';
+      editBtn.addEventListener('click', function () { openPartnerModal(p); });
+
+      var toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = 'px-3 py-1.5 rounded-full border border-amber-300 dark:border-amber-500/40 text-amber-800 dark:text-amber-300 text-xs font-semibold';
+      toggleBtn.textContent = p.is_active ? 'Hide' : 'Activate';
+      toggleBtn.addEventListener('click', async function () {
+        var ctx = await getSupabaseAndSession();
+        var res = await ctx.client.from('partners').update({ is_active: !p.is_active }).eq('id', p.id);
+        if (res.error) return showToast($('zsaPartnerAdminMsg'), res.error.message, 'error');
+        loadPartners();
+      });
+
+      var delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'px-3 py-1.5 rounded-full bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300 text-xs font-semibold';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', async function () {
+        if (!confirm('Delete partner "' + p.name + '"?')) return;
+        var ctx = await getSupabaseAndSession();
+        var res = await ctx.client.from('partners').delete().eq('id', p.id);
+        if (res.error) return showToast($('zsaPartnerAdminMsg'), res.error.message, 'error');
+        showToast($('zsaPartnerAdminMsg'), 'Deleted partner: ' + p.name, 'success');
+        loadPartners();
+      });
+
+      btns.append(editBtn, toggleBtn, delBtn);
+      card.append(left, btns);
+      wrap.appendChild(card);
+    });
+  }
+
+  function openPartnerModal(p) {
+    var modal = $('zsaPartnerModal');
+    hideEl($('zsaPartnerModalMsg'));
+    $('zsaPartnerModalTitle').textContent = p ? 'Edit Partner' : 'Add Partner / Collaborator';
+    $('zsaPartnerId').value = p ? p.id : '';
+    $('zsaPartnerName').value = p ? p.name : '';
+    $('zsaPartnerType').value = p ? (p.partner_type || 'Academic / Research') : 'Academic / Research';
+    $('zsaPartnerLogo').value = p ? (p.logo_url || '') : '';
+    $('zsaPartnerWebsite').value = p ? (p.website_url || '') : '';
+    $('zsaPartnerDesc').value = p ? (p.description || '') : '';
+    $('zsaPartnerOrder').value = p ? (p.display_order || 0) : 0;
+    $('zsaPartnerActive').checked = p ? Boolean(p.is_active) : true;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+
+  async function savePartnerForm(e) {
+    e.preventDefault();
+    var msg = $('zsaPartnerModalMsg');
+    hideEl(msg);
+    var id = $('zsaPartnerId').value.trim();
+    var payload = {
+      name: $('zsaPartnerName').value.trim(),
+      partner_type: $('zsaPartnerType').value.trim() || 'Academic / Research',
+      logo_url: $('zsaPartnerLogo').value.trim(),
+      website_url: $('zsaPartnerWebsite').value.trim(),
+      description: $('zsaPartnerDesc').value.trim(),
+      display_order: Number($('zsaPartnerOrder').value || 0),
+      is_active: $('zsaPartnerActive').checked,
+    };
+    if (!payload.name) return showToast(msg, 'Partner name is required.', 'error');
+    try {
+      var ctx = await getSupabaseAndSession();
+      var res = id
+        ? await ctx.client.from('partners').update(payload).eq('id', id)
+        : await ctx.client.from('partners').insert(payload);
+      if (res.error) throw res.error;
+      $('zsaPartnerModal').classList.add('hidden');
+      $('zsaPartnerModal').classList.remove('flex');
+      showToast($('zsaPartnerAdminMsg'), 'Saved partner: ' + payload.name, 'success');
+      await loadPartners();
+    } catch (err) {
+      showToast(msg, err.message || 'Could not save partner.', 'error');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Tab: Student Feedback & Reviews Moderation
+  // ---------------------------------------------------------------------------
+  async function loadReviews() {
+    var msg = $('zsaRevModMsg');
+    hideEl(msg);
+    try {
+      var ctx = await getSupabaseAndSession();
+      var res = await ctx.client
+        .from('course_reviews')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(300);
+      if (res.error) throw res.error;
+      allReviews = res.data || [];
+      renderReviews();
+    } catch (err) {
+      showToast(msg, err.message || 'Could not load reviews.', 'error');
+    }
+  }
+
+  function renderReviews() {
+    var wrap = $('zsaReviewsAdminList');
+    if (!wrap) return;
+    var list = allReviews.filter(function (r) {
+      if (reviewFilter === 'pending') return !r.is_approved;
+      if (reviewFilter === 'approved') return Boolean(r.is_approved);
+      if (reviewFilter === 'featured') return Boolean(r.is_featured);
+      return true;
+    });
+    wrap.replaceChildren();
+    if (!list.length) {
+      wrap.innerHTML = '<p class="text-sm text-slate-500 py-4 text-center">No reviews match this filter.</p>';
+      return;
+    }
+    list.forEach(function (r) {
+      var stars = '';
+      for (var i = 1; i <= 5; i++) stars += i <= Number(r.rating || 0) ? '★' : '☆';
+      var card = document.createElement('article');
+      card.className = 'rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-dark-900/50 p-4 space-y-2.5';
+      card.innerHTML =
+        '<div class="flex flex-wrap items-center justify-between gap-2">' +
+        '<div class="flex flex-wrap items-center gap-2">' +
+        '<span class="text-amber-500 font-bold text-sm">' + stars + '</span>' +
+        '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ' + (r.is_approved ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800') + '">' + (r.is_approved ? 'Approved' : 'Pending') + '</span>' +
+        (r.is_featured ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800">Featured</span>' : '') +
+        '</div>' +
+        '<span class="text-xs text-slate-500">' + esc(fmtDate(r.created_at)) + '</span>' +
+        '</div>' +
+        '<p class="text-sm text-slate-800 dark:text-slate-200">&ldquo;' + esc(r.comment) + '&rdquo;</p>' +
+        '<p class="text-xs text-slate-500"><strong>' + esc(r.student_name) + '</strong> · ' + esc(r.course_title) + (r.affiliation ? ' · ' + esc(r.affiliation) : '') + '</p>';
+
+      var btns = document.createElement('div');
+      btns.className = 'flex flex-wrap gap-2 pt-1';
+
+      var appBtn = document.createElement('button');
+      appBtn.type = 'button';
+      appBtn.className = 'px-3 py-1 rounded-full text-xs font-semibold ' + (r.is_approved ? 'border border-slate-300 dark:border-white/15' : 'bg-emerald-600 text-white');
+      appBtn.textContent = r.is_approved ? 'Unapprove (Reject)' : 'Approve';
+      appBtn.addEventListener('click', async function () {
+        var ctx = await getSupabaseAndSession();
+        var next = !r.is_approved;
+        var res = await ctx.client.from('course_reviews').update({ is_approved: next, is_featured: next ? r.is_featured : false }).eq('id', r.id);
+        if (res.error) return showToast($('zsaRevModMsg'), res.error.message, 'error');
+        loadReviews();
+      });
+
+      var featBtn = document.createElement('button');
+      featBtn.type = 'button';
+      featBtn.className = 'px-3 py-1 rounded-full text-xs font-semibold ' + (r.is_featured ? 'bg-sky-600 text-white' : 'border border-sky-400 text-sky-700 dark:text-sky-300');
+      featBtn.textContent = r.is_featured ? 'Unfeature' : 'Feature';
+      featBtn.addEventListener('click', async function () {
+        var ctx = await getSupabaseAndSession();
+        var res = await ctx.client.from('course_reviews').update({ is_featured: !r.is_featured, is_approved: true }).eq('id', r.id);
+        if (res.error) return showToast($('zsaRevModMsg'), res.error.message, 'error');
+        loadReviews();
+      });
+
+      var delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'px-3 py-1 rounded-full bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300 text-xs font-semibold';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', async function () {
+        if (!confirm('Delete review by "' + r.student_name + '"?')) return;
+        var ctx = await getSupabaseAndSession();
+        var res = await ctx.client.from('course_reviews').delete().eq('id', r.id);
+        if (res.error) return showToast($('zsaRevModMsg'), res.error.message, 'error');
+        showToast($('zsaRevModMsg'), 'Deleted review.', 'success');
+        loadReviews();
+      });
+
+      btns.append(appBtn, featBtn, delBtn);
+      card.appendChild(btns);
+      wrap.appendChild(card);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
   // Tab 3: Payment Settings
   // ---------------------------------------------------------------------------
   async function loadPaymentSettings() {
@@ -848,6 +1107,8 @@
       '<div class="flex flex-wrap gap-2" role="tablist">' +
       '<button id="zsaTabBtn_payments" type="button">Payments &amp; Waivers</button>' +
       '<button id="zsaTabBtn_programs" type="button">Programs &amp; Launch</button>' +
+      '<button id="zsaTabBtn_partners" type="button">Partners</button>' +
+      '<button id="zsaTabBtn_reviews" type="button">Reviews</button>' +
       '<button id="zsaTabBtn_settings" type="button">Payment Settings</button>' +
       '<button id="zsaTabBtn_logs" type="button">Email Activity Log</button>' +
       '</div></div>' +
@@ -886,6 +1147,33 @@
       '</div></div>' +
       '<div id="zsaProgAdminMsg" class="hidden" role="status"></div>' +
       '<div id="zsaProgramsList" class="space-y-3"></div>' +
+      '</div>' +
+
+      // Tab: Partners & Collaborations
+      '<div id="zsaTabPanel_partners" class="hidden space-y-4">' +
+      '<div class="flex flex-wrap items-center justify-between gap-3">' +
+      '<p class="text-sm text-slate-500">Manage approved collaborators shown on the homepage and available inside Bulk Certificate Issuance.</p>' +
+      '<div class="flex gap-2">' +
+      '<button id="zsaPartnerRefreshBtn" type="button" class="px-3.5 py-2 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold">Refresh</button>' +
+      '<button id="zsaPartnerNewBtn" type="button" class="px-4 py-2 rounded-full bg-primary text-white text-xs font-bold"><i class="fas fa-plus mr-1"></i>Add Partner</button>' +
+      '</div></div>' +
+      '<div id="zsaPartnerAdminMsg" class="hidden" role="status"></div>' +
+      '<div id="zsaPartnersList" class="space-y-3"></div>' +
+      '</div>' +
+
+      // Tab: Reviews & Feedback
+      '<div id="zsaTabPanel_reviews" class="hidden space-y-4">' +
+      '<div class="flex flex-wrap items-center justify-between gap-3">' +
+      '<div class="flex flex-wrap gap-1.5">' +
+      ['all:All', 'pending:Pending', 'approved:Approved', 'featured:Featured'].map(function (item) {
+        var parts = item.split(':');
+        return '<button type="button" data-rev-filter="' + parts[0] + '" class="px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-white/15">' + parts[1] + '</button>';
+      }).join('') +
+      '</div>' +
+      '<button id="zsaRevModRefreshBtn" type="button" class="px-3.5 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold">Refresh</button>' +
+      '</div>' +
+      '<div id="zsaRevModMsg" class="hidden" role="status"></div>' +
+      '<div id="zsaReviewsAdminList" class="space-y-3"></div>' +
       '</div>' +
 
       // Tab 3: Payment Settings
@@ -988,13 +1276,44 @@
       '<button id="zsaLaunchStopBtn" type="button" class="hidden px-3.5 py-2 rounded-full bg-amber-600 text-white text-xs font-bold">Stop / Pause</button>' +
       '<button id="zsaLaunchTestBtn" type="button" class="px-3.5 py-2 rounded-full border border-sky-400 text-sky-700 dark:text-sky-300 text-xs font-semibold">Preview / Send Test to Me</button>' +
       '<button id="zsaLaunchSendBtn" type="button" class="px-4 py-2 rounded-full bg-gradient-to-r from-navy to-zsaTeal text-white text-xs font-bold">Broadcast Now</button>' +
-      '</div></div></div>';
+      '</div></div></div>' +
+
+      // Partner modal
+      '<div id="zsaPartnerModal" class="fixed inset-0 z-[155] hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4 overflow-y-auto">' +
+      '<form id="zsaPartnerForm" class="relative w-full max-w-lg my-auto rounded-3xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 p-6 shadow-2xl space-y-3">' +
+      '<button id="zsaPartnerCloseBtn" type="button" aria-label="Close" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200"><i class="fas fa-times"></i></button>' +
+      '<h3 id="zsaPartnerModalTitle" class="text-xl font-bold">Partner</h3><input id="zsaPartnerId" type="hidden">' +
+      '<div><label class="block text-xs font-semibold mb-1">Organization / Partner Name *</label><input id="zsaPartnerName" required class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+      '<div><label class="block text-xs font-semibold mb-1">Partner Type</label><input id="zsaPartnerType" placeholder="Academic / Research / Club" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Display Order</label><input id="zsaPartnerOrder" type="number" value="0" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '</div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Logo URL (PNG/SVG/HTTPS)</label><input id="zsaPartnerLogo" type="url" placeholder="https://..." class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Website URL (optional)</label><input id="zsaPartnerWebsite" type="url" placeholder="https://..." class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Short Description (optional)</label><textarea id="zsaPartnerDesc" rows="2" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea></div>' +
+      '<label class="flex items-center gap-2 text-xs"><input id="zsaPartnerActive" type="checkbox" checked> Active (visible on homepage &amp; certificate picker)</label>' +
+      '<div id="zsaPartnerModalMsg" class="hidden" role="status"></div>' +
+      '<div class="flex justify-end"><button type="submit" class="px-5 py-2 rounded-full bg-primary text-white text-sm font-bold">Save Partner</button></div>' +
+      '</form></div>';
     document.body.appendChild(modalsWrap);
 
     // Wire tabs & filters
-    ['payments', 'programs', 'settings', 'logs'].forEach(function (name) {
+    ['payments', 'programs', 'partners', 'reviews', 'settings', 'logs'].forEach(function (name) {
       $('zsaTabBtn_' + name).addEventListener('click', function () { switchTab(name); });
     });
+    document.querySelectorAll('[data-rev-filter]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        reviewFilter = btn.dataset.revFilter;
+        document.querySelectorAll('[data-rev-filter]').forEach(function (b) {
+          b.className = b.dataset.revFilter === reviewFilter
+            ? 'px-3 py-1.5 rounded-full text-xs font-bold bg-primary text-white border border-primary'
+            : 'px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-white/15';
+        });
+        renderReviews();
+      });
+    });
+    var firstRevFilter = document.querySelector('[data-rev-filter="all"]');
+    if (firstRevFilter) firstRevFilter.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-primary text-white border border-primary';
     document.querySelectorAll('[data-pay-filter]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         paymentFilter = btn.dataset.payFilter;
@@ -1016,6 +1335,13 @@
     $('zsaProgRefreshBtn').addEventListener('click', loadPrograms);
     $('zsaProgNewBtn').addEventListener('click', function () { openProgramModal(null); });
     $('zsaProgramForm').addEventListener('submit', saveProgramForm);
+
+    $('zsaPartnerRefreshBtn').addEventListener('click', loadPartners);
+    $('zsaPartnerNewBtn').addEventListener('click', function () { openPartnerModal(null); });
+    $('zsaPartnerForm').addEventListener('submit', savePartnerForm);
+    $('zsaPartnerCloseBtn').addEventListener('click', function () { $('zsaPartnerModal').classList.add('hidden'); $('zsaPartnerModal').classList.remove('flex'); });
+
+    $('zsaRevModRefreshBtn').addEventListener('click', loadReviews);
 
     $('zsaSettingsForm').addEventListener('submit', savePaymentSettings);
 

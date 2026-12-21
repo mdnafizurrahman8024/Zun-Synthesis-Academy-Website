@@ -26,7 +26,7 @@
     </header>
 
     <section id="loginPanel" class="max-w-md mx-auto mt-14 bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 rounded-3xl p-8 shadow-xl">
-      <h2 class="text-2xl font-bold mb-2">Administrator sign in</h2><p class="text-sm text-slate-500 dark:text-slate-400 mb-6">Use the admin account created from the command line.</p>
+      <h2 class="text-2xl font-bold mb-2">Administrator sign in</h2><p class="text-sm text-slate-500 dark:text-slate-400 mb-6">Sign in with your Supabase Admin account (<code>role = admin</code>) or local admin credentials.</p>
       <form id="loginForm" class="space-y-4">
         <div><label for="loginEmail" class="block text-sm mb-1">Email</label><input id="loginEmail" type="email" required autocomplete="username" class="w-full rounded-xl px-4 py-3 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>
         <div><label for="loginPassword" class="block text-sm mb-1">Password</label><input id="loginPassword" type="password" required autocomplete="current-password" class="w-full rounded-xl px-4 py-3 bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>
@@ -258,14 +258,58 @@
       event.preventDefault();
       const error = document.getElementById('loginError');
       error.classList.add('hidden');
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      let legacyOk = false;
+      let sbOk = false;
+      let sbError = null;
       try {
-        const result = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ email: document.getElementById('loginEmail').value, password: document.getElementById('loginPassword').value }) });
+        const result = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ email, password }) });
         sessionStorage.setItem(tokenKey, result.access_token);
+        legacyOk = true;
+      } catch (_) {}
+
+      if (window.ZSA_ADMIN_SB && typeof window.ZSA_ADMIN_SB.loadClient === 'function') {
+        try {
+          const sbClient = await window.ZSA_ADMIN_SB.loadClient();
+          const sbRes = await sbClient.auth.signInWithPassword({ email, password });
+          if (sbRes.error) throw sbRes.error;
+          const isAdmin = await window.ZSA_ADMIN_SB.verifyAdminRole(sbClient, sbRes.data.user);
+          if (!isAdmin) {
+            await sbClient.auth.signOut();
+            throw new Error('Access denied: this account does not have admin role in public.profiles.');
+          }
+          sbOk = true;
+          const sessionEl = document.getElementById('bulkSupabaseSession');
+          if (sessionEl) sessionEl.textContent = 'Connected as ' + sbRes.data.user.email;
+          document.getElementById('bulkSupabaseLoginButton')?.classList.add('hidden');
+          document.getElementById('bulkSupabaseLogoutButton')?.classList.remove('hidden');
+          window.dispatchEvent(new CustomEvent('zsa-admin-sb-auth', { detail: { session: sbRes.data.session, user: sbRes.data.user } }));
+        } catch (err) {
+          sbError = err;
+        }
+      }
+
+      if (legacyOk || sbOk) {
+        document.getElementById('loginPassword').value = '';
         showDashboard(true);
-        await refreshDashboard();
-      } catch (exception) { error.textContent = exception.message; error.classList.remove('hidden'); }
+        if (legacyOk) refreshDashboard().catch(() => {});
+        return;
+      }
+      error.textContent = (sbError && sbError.message) || 'Invalid email or password, or admin role required.';
+      error.classList.remove('hidden');
     });
-    document.getElementById('logoutButton').addEventListener('click', () => { sessionStorage.removeItem(tokenKey); showDashboard(false); });
+    document.getElementById('logoutButton').addEventListener('click', async () => {
+      sessionStorage.removeItem(tokenKey);
+      try {
+        if (window.ZSA_ADMIN_SB && typeof window.ZSA_ADMIN_SB.loadClient === 'function') {
+          const sbClient = await window.ZSA_ADMIN_SB.loadClient();
+          await sbClient.auth.signOut();
+        }
+      } catch (_) {}
+      window.dispatchEvent(new CustomEvent('zsa-admin-sb-auth', { detail: { session: null, user: null } }));
+      showDashboard(false);
+    });
 
     async function refreshDashboard() {
       const [stats, analytics, courses, enrollments, aidRequests, currentAdmin, signatories, branding, breakdown] = await Promise.all([
@@ -634,7 +678,27 @@
       insertEditorHtml(`<p><iframe src="${embed}" title="Course video" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></p>`);
     });
 
-    if (token()) { showDashboard(true); refreshDashboard().catch(() => { sessionStorage.removeItem(tokenKey); showDashboard(false); }); }
+    if (token()) {
+      showDashboard(true);
+      refreshDashboard().catch(() => { sessionStorage.removeItem(tokenKey); showDashboard(false); });
+    } else if (window.sessionStorage && window.sessionStorage.getItem('zsa-admin-bulk-supabase-auth')) {
+      window.addEventListener('DOMContentLoaded', () => {
+        if (!window.ZSA_ADMIN_SB) return;
+        window.ZSA_ADMIN_SB.loadClient()
+          .then(async sbClient => {
+            const s = await sbClient.auth.getSession();
+            const user = s.data && s.data.session && s.data.session.user;
+            if (user && await window.ZSA_ADMIN_SB.verifyAdminRole(sbClient, user)) {
+              showDashboard(true);
+              window.dispatchEvent(new CustomEvent('zsa-admin-sb-auth', { detail: { session: s.data.session, user } }));
+            } else {
+              await sbClient.auth.signOut().catch(() => {});
+              showDashboard(false);
+            }
+          })
+          .catch(() => showDashboard(false));
+      }, { once: true });
+    }
     window.setInterval(() => { if (token() && !dashboard.classList.contains('hidden')) refreshDashboard().catch(() => {}); }, 30000);
   </script>
 </body>

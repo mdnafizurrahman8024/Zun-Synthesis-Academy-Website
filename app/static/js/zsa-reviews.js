@@ -160,7 +160,7 @@
 
     try {
       var resp = await fetch(
-        cfg.url.replace(/\/+$/, '') + '/rest/v1/course_reviews?is_approved=eq.true&select=student_name,affiliation,course_title,rating,comment,created_at&order=created_at.desc&limit=12',
+        cfg.url.replace(/\/+$/, '') + '/rest/v1/course_reviews?is_approved=eq.true&select=student_name,affiliation,course_title,rating,comment,is_featured,created_at&order=is_featured.desc,created_at.desc&limit=12',
         { headers: { apikey: cfg.publishableKey } }
       );
       if (!resp.ok) throw new Error('fetch failed');
@@ -184,7 +184,10 @@
         card.className = 'min-w-0 rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-800/75 backdrop-blur-xl p-6 sm:p-7 shadow-lg shadow-slate-900/5 flex flex-col justify-between';
         card.innerHTML =
           '<div>' +
-          '<div class="flex items-center gap-1 text-sm mb-3" aria-label="Rated ' + esc(r.rating) + ' out of 5">' + renderStars(r.rating) + '</div>' +
+          '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
+          '<div class="flex items-center gap-1 text-sm" aria-label="Rated ' + esc(r.rating) + ' out of 5">' + renderStars(r.rating) + '</div>' +
+          (r.is_featured ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-700 dark:text-sky-300">Featured</span>' : '') +
+          '</div>' +
           '<blockquote class="text-base leading-relaxed text-slate-700 dark:text-slate-200">&ldquo;' + esc(r.comment) + '&rdquo;</blockquote>' +
           '</div>' +
           '<div class="mt-6 border-t border-slate-200 dark:border-white/10 pt-4">' +
@@ -199,10 +202,42 @@
     }
   }
 
+  async function loadActivePartners() {
+    var grid = $('partnersGrid');
+    if (!grid) return;
+    var cfg = global.ZSA_SUPABASE_CONFIG;
+    if (!cfg || !cfg.url || !cfg.publishableKey) return;
+    try {
+      var resp = await fetch(
+        cfg.url.replace(/\/+$/, '') + '/rest/v1/partners?is_active=eq.true&select=name,partner_type,logo_url,website_url,description&order=display_order.asc,created_at.desc',
+        { headers: { apikey: cfg.publishableKey } }
+      );
+      if (!resp.ok) return;
+      var rows = await resp.json();
+      if (!Array.isArray(rows) || !rows.length) return;
+      grid.innerHTML = '';
+      rows.forEach(function (p) {
+        var el = document.createElement(p.website_url ? 'a' : 'div');
+        if (p.website_url) {
+          el.href = p.website_url;
+          el.target = '_blank';
+          el.rel = 'noopener noreferrer';
+        }
+        el.className = 'flex flex-col items-center gap-2 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-800/80 px-5 py-4 min-w-[140px] hover:border-primary transition-colors';
+        el.innerHTML =
+          (p.logo_url ? '<img src="' + esc(p.logo_url) + '" alt="' + esc(p.name) + '" class="h-12 w-auto max-w-[140px] object-contain">' : '') +
+          '<span class="text-sm font-bold text-slate-900 dark:text-white">' + esc(p.name) + '</span>' +
+          (p.partner_type ? '<span class="text-[11px] text-slate-500 dark:text-slate-400">' + esc(p.partner_type) + '</span>' : '');
+        grid.appendChild(el);
+      });
+    } catch (_) {}
+  }
+
   function init() {
     var btn = $('writeReviewBtn');
     if (btn) btn.addEventListener('click', openModal);
     loadApprovedReviews();
+    loadActivePartners();
   }
 
   global.ZSA = global.ZSA || {};

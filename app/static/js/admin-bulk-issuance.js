@@ -471,27 +471,31 @@
           'Sending batch ' + batchNum + ' (' + (sentTotal + failedTotal) + ' of ' + total + ' processed)…',
           'info'
         );
+        var isLocal = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(window.location.origin || '');
+        var bodyPayload = {
+          chunk_size: BULK_EMAIL_CHUNK,
+          recipients: chunk.map(function (r) {
+            return {
+              verify_code: r.verify_code,
+              student_name: r.student_name,
+              student_email: r.student_email,
+              course_title: r.course_title,
+              issue_date: r.issue_date,
+              program_tier: r.program_tier,
+              certificate_type: r.certificate_type,
+            };
+          }),
+        };
+        if (!isLocal && window.location.origin && window.location.origin !== 'null') {
+          bodyPayload.verify_base_url = window.location.origin + '/verify.html';
+        }
         var resp = await fetch('/api/certificates/send-bulk', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + token,
           },
-          body: JSON.stringify({
-            verify_base_url: window.location.origin + '/verify.html',
-            chunk_size: BULK_EMAIL_CHUNK,
-            recipients: chunk.map(function (r) {
-              return {
-                verify_code: r.verify_code,
-                student_name: r.student_name,
-                student_email: r.student_email,
-                course_title: r.course_title,
-                issue_date: r.issue_date,
-                program_tier: r.program_tier,
-                certificate_type: r.certificate_type,
-              };
-            }),
-          }),
+          body: JSON.stringify(bodyPayload),
         });
         var data = await resp.json();
         if (!resp.ok) throw new Error(data.detail || 'Bulk email delivery failed.');
@@ -562,6 +566,7 @@
       '<div id="bulkSigWrap3" class="hidden space-y-1 p-2.5 rounded-xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"><p class="font-bold">Signatory 3 (Serial #3)</p><input id="bulkSigName3" placeholder="Full name" value="Program Convener" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"><input id="bulkSigRole3" placeholder="Designation / Role" value="Zun Synthesis Academy" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"><input id="bulkSigUrl3" placeholder="Digital signature SVG or image URL (optional)" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-transparent"></div>' +
       '</div>' +
       '<details class="text-xs"><summary class="cursor-pointer font-semibold text-slate-600 dark:text-slate-300">Optional Collaboration Logos (0–3)</summary>' +
+      '<div id="bulkSavedPartnersBar" class="flex flex-wrap items-center gap-1.5 mt-2"><span class="text-[11px] text-slate-500">Saved partners: connect Supabase admin to load.</span></div>' +
       '<div class="grid grid-cols-1 md:grid-cols-3 gap-2 mt-2">' +
       '<div class="space-y-1"><input id="bulkCollabName1" placeholder="Partner 1 name" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-white dark:bg-dark-800"><input id="bulkCollabUrl1" placeholder="Partner 1 logo URL" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-white dark:bg-dark-800"></div>' +
       '<div class="space-y-1"><input id="bulkCollabName2" placeholder="Partner 2 name" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-white dark:bg-dark-800"><input id="bulkCollabUrl2" placeholder="Partner 2 logo URL" class="w-full rounded px-2 py-1 border border-slate-200 dark:border-white/10 bg-white dark:bg-dark-800"></div>' +
@@ -759,6 +764,57 @@
       );
     });
   }
+
+  async function loadSavedPartnersPicker() {
+    var bar = field('bulkSavedPartnersBar');
+    if (!bar) return;
+    try {
+      var client = await loadSupabaseClient();
+      var res = await client
+        .from('partners')
+        .select('id, name, logo_url')
+        .eq('is_active', true)
+        .order('display_order', { ascending: true });
+      if (res.error) throw res.error;
+      var items = (res.data || []).filter(function (p) { return p.logo_url; });
+      bar.replaceChildren();
+      if (!items.length) {
+        bar.innerHTML = '<span class="text-[11px] text-slate-500">No saved partner logos yet. Add them in the Partners tab.</span>';
+        return;
+      }
+      var lbl = document.createElement('span');
+      lbl.className = 'text-[11px] font-semibold text-slate-500 mr-1';
+      lbl.textContent = 'Quick-add saved partner:';
+      bar.appendChild(lbl);
+      items.forEach(function (p) {
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-slate-300 dark:border-white/15 bg-white dark:bg-dark-800 hover:border-primary text-[11px] font-semibold';
+        chip.textContent = '+ ' + p.name;
+        chip.addEventListener('click', function () {
+          for (var slot = 1; slot <= 3; slot++) {
+            if (!field('bulkCollabUrl' + slot).value.trim()) {
+              field('bulkCollabName' + slot).value = p.name;
+              field('bulkCollabUrl' + slot).value = p.logo_url;
+              setMessage(field('bulkCertificateMessage'), 'Added "' + p.name + '" to collaboration slot #' + slot + '. Click "Apply Controls to Batch" to apply.', 'success');
+              return;
+            }
+          }
+          setMessage(field('bulkCertificateMessage'), 'All 3 collaboration logo slots are already filled.', 'error');
+        });
+        bar.appendChild(chip);
+      });
+    } catch (_) {
+      bar.innerHTML = '<span class="text-[11px] text-slate-500">Could not load saved partners right now.</span>';
+    }
+  }
+
+  window.addEventListener('zsa-admin-sb-auth', function (ev) {
+    if (ev.detail && ev.detail.session) loadSavedPartnersPicker();
+  });
+  window.addEventListener('zsa-partners-updated', function () {
+    loadSavedPartnersPicker();
+  });
 
   window.ZSA_ADMIN_SB = {
     loadClient: loadSupabaseClient,
