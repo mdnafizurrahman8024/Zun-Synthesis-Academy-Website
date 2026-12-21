@@ -130,9 +130,20 @@
     }
   }
 
+  var PROGRAM_CATEGORIES = [
+    'Biological Sciences',
+    'Bioinformatics & Data',
+    'Programming & Tech',
+    'AI-Powered Research & Coding',
+    'Scholarship & Guidance',
+    'Free Seminars & Workshops',
+    'IELTS Preparation',
+    'Custom Training',
+  ];
+
   function switchTab(tab) {
     activeTab = tab;
-    ['payments', 'programs', 'signatories', 'partners', 'reviews', 'community', 'settings', 'logs'].forEach(function (name) {
+    ['payments', 'programs', 'news', 'signatories', 'partners', 'reviews', 'community', 'settings', 'logs'].forEach(function (name) {
       var panel = $('zsaTabPanel_' + name);
       var btn = $('zsaTabBtn_' + name);
       if (panel) panel.classList.toggle('hidden', name !== tab);
@@ -145,6 +156,7 @@
     if (currentSession) {
       if (tab === 'payments') loadPayments();
       if (tab === 'programs') loadPrograms();
+      if (tab === 'news') loadAnnouncements();
       if (tab === 'signatories') loadSignatories();
       if (tab === 'partners') loadPartners();
       if (tab === 'reviews') loadReviews();
@@ -646,7 +658,9 @@
     $('zsaProgAccessDays').value = prog && prog.access_duration_days ? String(prog.access_duration_days) : '';
     $('zsaProgAutoCert').checked = prog ? prog.auto_unlock_certificate !== false : true;
     $('zsaProgSchedule').value = prog ? (prog.schedule_text || '') : '';
-    $('zsaProgCategory').value = prog ? (prog.category || 'course') : 'free_seminar';
+    var curCat = prog ? (prog.category || 'Free Seminars & Workshops') : 'Programming & Tech';
+    if (PROGRAM_CATEGORIES.indexOf(curCat) === -1) curCat = 'Free Seminars & Workshops';
+    $('zsaProgCategory').value = curCat;
     $('zsaProgShortSummary').value = prog ? (prog.short_summary || '') : '';
     $('zsaProgCoverUrl').value = prog ? (prog.cover_image_url || '') : '';
     $('zsaProgExternalForm').value = prog ? (prog.external_form_url || '') : '';
@@ -677,6 +691,7 @@
     $('zsaProgCta').value = prog ? (prog.cta_url || '') : '';
     $('zsaProgActive').checked = prog ? Boolean(prog.is_active) : true;
     $('zsaProgNotify').checked = prog ? Boolean(prog.launch_notify_enabled) : true;
+    if ($('zsaProgPublishNews')) $('zsaProgPublishNews').checked = !prog;
     modal.classList.remove('hidden');
     modal.classList.add('flex');
   }
@@ -729,6 +744,18 @@
         : await ctx.client.from('programs').update(payload).eq('id', id).select('*').single();
       if (res.error) throw res.error;
       var saved = res.data;
+
+      if ($('zsaProgPublishNews') && $('zsaProgPublishNews').checked && saved.is_active) {
+        var nowMonth = new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        await ctx.client.from('announcements').insert({
+          badge: saved.tier === 'paid' ? 'NEW' : 'SEMINAR',
+          title: saved.title + (saved.tier === 'paid' ? ' — Enrollment Open (' + fmtBdt(saved.fee_bdt) + ')' : ' — Free Registration Open'),
+          link_url: '#activeProgramsShowcase',
+          date_label: nowMonth,
+          is_active: true,
+          display_order: 0,
+        });
+      }
 
       $('zsaProgramModal').classList.add('hidden');
       $('zsaProgramModal').classList.remove('flex');
@@ -1967,6 +1994,125 @@
   // Tab: Partners & Collaborations
   // ---------------------------------------------------------------------------
   // ---------------------------------------------------------------------------
+  // Tab: News & Live Updates (public.announcements ticker)
+  // ---------------------------------------------------------------------------
+  async function loadAnnouncements() {
+    var listEl = $('zsaNewsAdminList');
+    var msg = $('zsaNewsAdminMsg');
+    hideEl(msg);
+    if (!listEl) return;
+    listEl.innerHTML = '<p class="text-xs text-slate-500 py-4 text-center">Loading announcements…</p>';
+    try {
+      var ctx = await getSupabaseAndSession();
+      var res = await ctx.client.from('announcements').select('*').order('display_order', { ascending: true }).order('created_at', { ascending: false });
+      if (res.error) throw res.error;
+      var rows = Array.isArray(res.data) ? res.data : [];
+      listEl.replaceChildren();
+      if (!rows.length) {
+        listEl.innerHTML = '<p class="text-sm text-slate-500 py-4 text-center">No live ticker announcements yet. Add one above.</p>';
+        return;
+      }
+      rows.forEach(function (item) {
+        var card = document.createElement('article');
+        card.className = 'rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-dark-900/50 p-4 flex flex-wrap items-center justify-between gap-3';
+        card.innerHTML =
+          '<div class="min-w-0 flex-1 space-y-1">' +
+          '<div class="flex flex-wrap items-center gap-2">' +
+          '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-sky-100 text-sky-800">' + esc(item.badge || 'LIVE') + '</span>' +
+          '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ' + (item.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600') + '">' + (item.is_active ? 'Active' : 'Hidden') + '</span>' +
+          (item.date_label ? '<span class="text-[11px] text-slate-500">' + esc(item.date_label) + '</span>' : '') +
+          '</div>' +
+          '<p class="font-semibold text-sm text-slate-900 dark:text-white">' + esc(item.title) + '</p>' +
+          (item.link_url ? '<p class="text-[11px] font-mono text-primary truncate">' + esc(item.link_url) + '</p>' : '') +
+          '</div>';
+
+        var btns = document.createElement('div');
+        btns.className = 'flex flex-wrap gap-1.5 shrink-0';
+        var toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'px-3 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold';
+        toggleBtn.textContent = item.is_active ? 'Hide' : 'Show';
+        toggleBtn.addEventListener('click', async function () {
+          var tRes = await ctx.client.from('announcements').update({ is_active: !item.is_active }).eq('id', item.id);
+          if (tRes.error) return showToast(msg, tRes.error.message, 'error');
+          loadAnnouncements();
+        });
+        var editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'px-3 py-1.5 rounded-full border border-primary/50 text-primary text-xs font-semibold';
+        editBtn.textContent = 'Edit';
+        editBtn.addEventListener('click', function () {
+          $('zsaNewsId').value = item.id;
+          $('zsaNewsBadge').value = item.badge || 'LIVE';
+          $('zsaNewsTitle').value = item.title || '';
+          $('zsaNewsLink').value = item.link_url || '';
+          $('zsaNewsDate').value = item.date_label || '';
+          $('zsaNewsOrder').value = item.display_order != null ? String(item.display_order) : '0';
+          $('zsaNewsActive').checked = Boolean(item.is_active);
+          $('zsaNewsCancelEditBtn').classList.remove('hidden');
+          $('zsaNewsSaveBtn').textContent = 'Update Update';
+          $('zsaNewsTitle').focus();
+        });
+        var delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'px-3 py-1.5 rounded-full bg-red-50 dark:bg-red-500/10 text-red-600 text-xs font-semibold';
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', async function () {
+          if (!confirm('Delete this announcement?')) return;
+          var dRes = await ctx.client.from('announcements').delete().eq('id', item.id);
+          if (dRes.error) return showToast(msg, dRes.error.message, 'error');
+          loadAnnouncements();
+        });
+        btns.append(toggleBtn, editBtn, delBtn);
+        card.appendChild(btns);
+        listEl.appendChild(card);
+      });
+    } catch (err) {
+      listEl.innerHTML = '';
+      showToast(msg, err.message || 'Could not load announcements.', 'error');
+    }
+  }
+
+  function resetNewsForm() {
+    $('zsaNewsId').value = '';
+    $('zsaNewsBadge').value = 'LIVE';
+    $('zsaNewsTitle').value = '';
+    $('zsaNewsLink').value = '';
+    $('zsaNewsDate').value = new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+    $('zsaNewsOrder').value = '0';
+    $('zsaNewsActive').checked = true;
+    $('zsaNewsCancelEditBtn').classList.add('hidden');
+    $('zsaNewsSaveBtn').textContent = 'Publish to Ticker';
+  }
+
+  async function saveNewsForm(e) {
+    e.preventDefault();
+    var msg = $('zsaNewsAdminMsg');
+    var id = $('zsaNewsId').value.trim();
+    var payload = {
+      badge: $('zsaNewsBadge').value || 'LIVE',
+      title: $('zsaNewsTitle').value.trim(),
+      link_url: $('zsaNewsLink').value.trim(),
+      date_label: $('zsaNewsDate').value.trim(),
+      display_order: Number($('zsaNewsOrder').value || 0),
+      is_active: $('zsaNewsActive').checked,
+    };
+    if (!payload.title) return showToast(msg, 'Title is required.', 'error');
+    try {
+      var ctx = await getSupabaseAndSession();
+      var res = id
+        ? await ctx.client.from('announcements').update(payload).eq('id', id)
+        : await ctx.client.from('announcements').insert(payload);
+      if (res.error) throw res.error;
+      resetNewsForm();
+      showToast(msg, id ? 'Announcement updated.' : 'Announcement published to top LIVE ticker!', 'success');
+      loadAnnouncements();
+    } catch (err) {
+      showToast(msg, err.message || 'Could not save announcement.', 'error');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Tab: Community Profile Moderation
   // ---------------------------------------------------------------------------
   async function loadCommunityModeration() {
@@ -2381,6 +2527,7 @@
       '<div class="flex flex-wrap gap-2" role="tablist">' +
       '<button id="zsaTabBtn_payments" type="button">Payments &amp; Waivers</button>' +
       '<button id="zsaTabBtn_programs" type="button">Programs &amp; Launch</button>' +
+      '<button id="zsaTabBtn_news" type="button">News &amp; Live Updates</button>' +
       '<button id="zsaTabBtn_signatories" type="button">Signatories &amp; Instructors</button>' +
       '<button id="zsaTabBtn_partners" type="button">Partners</button>' +
       '<button id="zsaTabBtn_reviews" type="button">Reviews</button>' +
@@ -2462,6 +2609,30 @@
       '</div>' +
       '<div id="zsaRevModMsg" class="hidden" role="status"></div>' +
       '<div id="zsaReviewsAdminList" class="space-y-3"></div>' +
+      '</div>' +
+
+      // Tab: News & Live Updates
+      '<div id="zsaTabPanel_news" class="hidden space-y-4">' +
+      '<form id="zsaNewsForm" class="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-dark-900/50 p-4 space-y-3">' +
+      '<div class="flex items-center justify-between"><h4 class="font-bold text-sm">Top LIVE Announcement / News Ticker</h4><button id="zsaNewsCancelEditBtn" type="button" class="hidden text-xs font-semibold text-slate-500 hover:underline">Cancel Edit</button></div>' +
+      '<input id="zsaNewsId" type="hidden">' +
+      '<div class="grid grid-cols-1 sm:grid-cols-4 gap-3">' +
+      '<div><label class="block text-xs font-semibold mb-1">Badge</label><select id="zsaNewsBadge" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"><option value="LIVE">LIVE</option><option value="NEW">NEW</option><option value="OFFER">OFFER</option><option value="SEMINAR">SEMINAR</option><option value="UPDATE">UPDATE</option></select></div>' +
+      '<div class="sm:col-span-2"><label class="block text-xs font-semibold mb-1">Title *</label><input id="zsaNewsTitle" required maxlength="180" placeholder="e.g. Python Programming Practice batch is now open!" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Date Label</label><input id="zsaNewsDate" maxlength="32" placeholder="Dec 2026" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
+      '</div>' +
+      '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">' +
+      '<div class="sm:col-span-2"><label class="block text-xs font-semibold mb-1">Link URL (optional)</label><input id="zsaNewsLink" placeholder="#activeProgramsShowcase or /verify.html or https://..." class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Order</label><input id="zsaNewsOrder" type="number" value="0" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
+      '</div>' +
+      '<div class="flex flex-wrap items-center justify-between gap-3">' +
+      '<label class="flex items-center gap-2 text-xs font-semibold"><input id="zsaNewsActive" type="checkbox" checked> Active (visible in homepage top banner)</label>' +
+      '<div class="flex gap-2"><button id="zsaNewsRefreshBtn" type="button" class="px-3.5 py-2 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold">Refresh</button>' +
+      '<button id="zsaNewsSaveBtn" type="submit" class="px-4 py-2 rounded-full bg-primary text-white text-xs font-bold">Publish to Ticker</button></div>' +
+      '</div>' +
+      '</form>' +
+      '<div id="zsaNewsAdminMsg" class="hidden" role="status"></div>' +
+      '<div id="zsaNewsAdminList" class="space-y-2.5"></div>' +
       '</div>' +
 
       // Tab: Community Moderation
@@ -2554,7 +2725,9 @@
       '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
       '<div><label class="block text-xs font-semibold mb-1">Title *</label><input id="zsaProgTitle" required class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Slug *</label><input id="zsaProgSlug" required pattern="[a-z0-9-]+" placeholder="next-gen-sequencing" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
-      '<div><label class="block text-xs font-semibold mb-1">Category</label><select id="zsaProgCategory" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"><option value="free_seminar">Free Seminar</option><option value="paid_course">Paid Course</option><option value="workshop">Workshop</option><option value="course">Course</option></select></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Category / Track</label><select id="zsaProgCategory" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10">' +
+      PROGRAM_CATEGORIES.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('') +
+      '</select></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Program Code (ref prefix)</label><input id="zsaProgCode" maxlength="8" placeholder="NGS" class="w-full rounded-xl px-3 py-2 text-sm uppercase bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Tier</label><select id="zsaProgTier" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"><option value="free">Free</option><option value="paid">Paid</option></select></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Fee (BDT)</label><input id="zsaProgFee" type="number" min="0" step="0.01" value="0" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
@@ -2595,6 +2768,7 @@
       '<div class="flex flex-wrap gap-4 text-xs">' +
       '<label class="flex items-center gap-2"><input id="zsaProgActive" type="checkbox" checked> Active (visible on site)</label>' +
       '<label class="flex items-center gap-2"><input id="zsaProgNotify" type="checkbox" checked> Notify all registered accounts on launch</label>' +
+      '<label class="flex items-center gap-2"><input id="zsaProgPublishNews" type="checkbox"> Also publish to top LIVE News ticker</label>' +
       '</div>' +
       '<div id="zsaProgModalMsg" class="hidden" role="status"></div>' +
       '<div class="flex justify-end gap-2"><button type="submit" class="px-5 py-2 rounded-full bg-primary text-white text-sm font-bold">Save Program</button></div>' +
@@ -2747,7 +2921,7 @@
     document.body.appendChild(modalsWrap);
 
     // Wire tabs & filters
-    ['payments', 'programs', 'signatories', 'partners', 'reviews', 'community', 'settings', 'logs'].forEach(function (name) {
+    ['payments', 'programs', 'news', 'signatories', 'partners', 'reviews', 'community', 'settings', 'logs'].forEach(function (name) {
       $('zsaTabBtn_' + name).addEventListener('click', function () { switchTab(name); });
     });
     document.querySelectorAll('[data-rev-filter]').forEach(function (btn) {
@@ -2894,6 +3068,10 @@
 
     $('zsaRevModRefreshBtn').addEventListener('click', loadReviews);
     $('zsaCommModRefreshBtn').addEventListener('click', loadCommunityModeration);
+    $('zsaNewsForm').addEventListener('submit', saveNewsForm);
+    $('zsaNewsRefreshBtn').addEventListener('click', loadAnnouncements);
+    $('zsaNewsCancelEditBtn').addEventListener('click', resetNewsForm);
+    resetNewsForm();
 
     $('zsaSettingsForm').addEventListener('submit', savePaymentSettings);
 

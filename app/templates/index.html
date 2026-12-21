@@ -905,6 +905,24 @@
         </div>
 
       </div>
+
+      <!-- Active Courses & Seminars Showcase (live from Supabase public.programs) -->
+      <div id="activeProgramsShowcase" class="mt-16 pt-12 border-t border-slate-200/80 dark:border-white/10">
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+          <div>
+            <p class="text-xs text-primary font-bold tracking-[0.18em] uppercase mb-1.5">Live Catalog</p>
+            <h3 class="text-2xl md:text-4xl font-heading font-bold text-slate-900 dark:text-white">Active Courses &amp; Seminars</h3>
+            <p id="activeShowcaseSubtitle" class="text-sm text-slate-600 dark:text-slate-400 mt-1">Showing all currently open programs published from our academy registry.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="activeCategoryChip" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/25 text-xs font-bold"></span>
+            <button id="activeShowAllBtn" type="button" class="hidden px-4 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold hover:border-primary transition-colors">Show All</button>
+          </div>
+        </div>
+        <div id="activeProgramsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div class="col-span-full rounded-3xl border border-dashed border-slate-300 dark:border-white/15 bg-white/55 dark:bg-slate-800/45 p-8 text-center text-sm text-slate-500">Loading active programs…</div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -1603,25 +1621,13 @@
         if (sectionEl && !sectionEl.hidden) sectionNavObserver.observe(sectionEl);
       });
 
-    // Latest Updates notification bar — prepend a new entry to show it first.
-    const latestUpdates = [
+    // Latest Updates notification bar — dynamically synced from Supabase public.announcements.
+    let latestUpdates = [
       {
         title: 'Certificate verification is live — verify IDs like ZSA-2026-NGS001 instantly',
         date: 'Dec 2026',
-        badge: 'Live',
+        badge: 'LIVE',
         link: '/verify.html'
-      },
-      {
-        title: 'Explore our AI-Powered Research & Vibe Coding track',
-        date: 'Dec 2026',
-        badge: 'New',
-        link: '#services'
-      },
-      {
-        title: 'Live aggregate program statistics are now available',
-        date: 'Dec 2026',
-        badge: 'Update',
-        link: '/statistics'
       }
     ];
 
@@ -1637,11 +1643,12 @@
 
     function renderLatestUpdate() {
       if (!latestUpdatesBar || !latestUpdates.length) return;
+      if (activeUpdateIndex >= latestUpdates.length) activeUpdateIndex = 0;
       const item = latestUpdates[activeUpdateIndex];
-      updateBadge.textContent = item.badge || 'Update';
+      updateBadge.textContent = String(item.badge || 'LIVE').toUpperCase();
       updateTitle.textContent = item.title || '';
       updateDate.textContent = item.date || '';
-      updateLink.href = item.link || '#news';
+      updateLink.href = item.link || '#activeProgramsShowcase';
       const showPager = latestUpdates.length > 1;
       updatePrevBtn.classList.toggle('hidden', !showPager);
       updatePrevBtn.classList.toggle('inline-flex', showPager);
@@ -1650,8 +1657,32 @@
       latestUpdatesBar.hidden = false;
     }
 
+    async function loadLiveAnnouncements() {
+      const cfg = window.ZSA_SUPABASE_CONFIG;
+      if (!cfg || !cfg.url || !cfg.publishableKey) return;
+      try {
+        const res = await fetch(
+          cfg.url.replace(/\/+$/, '') + '/rest/v1/announcements?is_active=eq.true&order=display_order.asc,created_at.desc',
+          { headers: { apikey: cfg.publishableKey } }
+        );
+        if (!res.ok) return;
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length) {
+          latestUpdates = rows.map(r => ({
+            title: r.title || '',
+            date: r.date_label || '',
+            badge: (r.badge || 'LIVE').toUpperCase(),
+            link: r.link_url || '#activeProgramsShowcase'
+          }));
+          activeUpdateIndex = 0;
+          renderLatestUpdate();
+        }
+      } catch (_) {}
+    }
+
     if (latestUpdates.length && latestUpdatesBar) {
       renderLatestUpdate();
+      loadLiveAnnouncements();
       updatePrevBtn.addEventListener('click', () => {
         activeUpdateIndex = (activeUpdateIndex - 1 + latestUpdates.length) % latestUpdates.length;
         renderLatestUpdate();
@@ -2218,6 +2249,10 @@
       if (event.target.closest('a, button')) return;
       const card = event.target.closest('[data-program-slug]');
       if (!card) return;
+      if (window.ZSA && window.ZSA.checkout && typeof window.ZSA.checkout.filterShowcaseBySlug === 'function') {
+        window.ZSA.checkout.filterShowcaseBySlug(card.dataset.programSlug);
+        return;
+      }
       openProgramCourses(card.dataset.programSlug, card.dataset.programTitle, card.dataset.programDescription);
     });
     document.getElementById('programGrid').addEventListener('keydown', event => {
@@ -2225,6 +2260,10 @@
       const card = event.target.closest('[data-program-slug]');
       if (card && (event.key === 'Enter' || event.key === ' ')) {
         event.preventDefault();
+        if (window.ZSA && window.ZSA.checkout && typeof window.ZSA.checkout.filterShowcaseBySlug === 'function') {
+          window.ZSA.checkout.filterShowcaseBySlug(card.dataset.programSlug);
+          return;
+        }
         openProgramCourses(card.dataset.programSlug, card.dataset.programTitle, card.dataset.programDescription);
       }
     });

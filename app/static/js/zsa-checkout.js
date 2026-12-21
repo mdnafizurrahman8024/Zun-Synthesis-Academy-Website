@@ -752,6 +752,187 @@
     return res.data || [];
   }
 
+  var CORE_TRACK_SLUGS = {
+    'biological-sciences': 'Biological Sciences',
+    'bioinformatics-data': 'Bioinformatics & Data',
+    'programming-tech': 'Programming & Tech',
+    'ai-research-vibe-coding': 'AI-Powered Research & Coding',
+    'ielts-preparation': 'IELTS Preparation',
+    'scholarship-guidance': 'Scholarship & Guidance',
+    'training-workshops': 'Free Seminars & Workshops',
+    'custom-training': 'Custom Training',
+  };
+  var activeCategoryFilter = '';
+
+  function isRealProgram(prog) {
+    return Boolean(prog && prog.slug && !Object.prototype.hasOwnProperty.call(CORE_TRACK_SLUGS, prog.slug));
+  }
+
+  function normalizeCategoryName(cat) {
+    var raw = String(cat || '').trim().toLowerCase();
+    if (raw === 'biological sciences') return 'Biological Sciences';
+    if (raw === 'bioinformatics & data') return 'Bioinformatics & Data';
+    if (raw === 'programming & tech') return 'Programming & Tech';
+    if (raw === 'ai-powered research & coding' || raw === 'ai-powered research & vibe coding') return 'AI-Powered Research & Coding';
+    if (raw === 'scholarship & guidance' || raw === 'scholarship guidance') return 'Scholarship & Guidance';
+    if (raw === 'free seminars & workshops' || raw === 'free_seminar' || raw === 'workshop' || raw === 'training & workshops') return 'Free Seminars & Workshops';
+    if (raw === 'ielts preparation') return 'IELTS Preparation';
+    if (raw === 'custom training') return 'Custom Training';
+    return String(cat || '').trim();
+  }
+
+  function getRealPrograms(categoryLabel) {
+    var list = cachedPrograms.filter(isRealProgram);
+    if (!categoryLabel) return list;
+    var target = normalizeCategoryName(categoryLabel);
+    return list.filter(function (p) { return normalizeCategoryName(p.category) === target; });
+  }
+
+  function renderActiveProgramsShowcase(categoryFilter) {
+    activeCategoryFilter = categoryFilter || '';
+    var grid = $('activeProgramsGrid');
+    var chip = $('activeCategoryChip');
+    var showAllBtn = $('activeShowAllBtn');
+    var subtitle = $('activeShowcaseSubtitle');
+    if (!grid) return;
+
+    var list = getRealPrograms(activeCategoryFilter);
+    if (chip) {
+      if (activeCategoryFilter) {
+        chip.textContent = activeCategoryFilter;
+        chip.classList.remove('hidden');
+      } else {
+        chip.classList.add('hidden');
+      }
+    }
+    if (showAllBtn) showAllBtn.classList.toggle('hidden', !activeCategoryFilter);
+    if (subtitle) {
+      subtitle.textContent = activeCategoryFilter
+        ? 'Showing live programs under ' + activeCategoryFilter + '.'
+        : 'Showing all currently open programs published from our academy registry.';
+    }
+
+    grid.innerHTML = '';
+    if (!list.length) {
+      grid.innerHTML =
+        '<div class="col-span-full rounded-3xl border border-dashed border-slate-300 dark:border-white/15 bg-white/55 dark:bg-slate-800/45 p-8 text-center">' +
+        '<p class="font-semibold text-slate-700 dark:text-slate-200">' +
+        (activeCategoryFilter ? 'No active programs in ' + escapeHtml(activeCategoryFilter) + ' yet.' : 'No live courses published yet.') +
+        '</p>' +
+        '<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Check back soon or browse our upcoming tracks above.</p>' +
+        '</div>';
+      return;
+    }
+
+    list.forEach(function (prog) {
+      var isFree = String(prog.tier || 'free').toLowerCase() === 'free';
+      var enrollClosed = isExpired(prog.enrollment_deadline);
+      var offerActive = Boolean(prog.offer_deadline && !isExpired(prog.offer_deadline) && prog.offer_label);
+      var catLabel = normalizeCategoryName(prog.category);
+
+      var card = document.createElement('article');
+      card.className = 'rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/85 dark:bg-slate-800/80 backdrop-blur-md p-5 sm:p-6 shadow-lg flex flex-col justify-between gap-4';
+
+      var top = document.createElement('div');
+      top.className = 'space-y-3';
+      if (prog.cover_image_url && /^https?:\/\//i.test(prog.cover_image_url)) {
+        var img = document.createElement('img');
+        img.src = prog.cover_image_url;
+        img.alt = prog.title || 'Program cover';
+        img.loading = 'lazy';
+        img.className = 'w-full h-44 object-cover rounded-xl border border-slate-200/70 dark:border-white/10';
+        top.appendChild(img);
+      }
+
+      var pills = document.createElement('div');
+      pills.className = 'flex flex-wrap items-center gap-1.5';
+      if (catLabel && !/^(course|paid_course)$/i.test(catLabel)) {
+        var cp = document.createElement('span');
+        cp.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200 text-[10px] font-semibold';
+        cp.textContent = catLabel;
+        pills.appendChild(cp);
+      }
+      var tierPill = document.createElement('span');
+      tierPill.className = isFree
+        ? 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-800 dark:text-teal-300 text-[10.5px] font-bold uppercase'
+        : 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[10.5px] font-bold uppercase';
+      tierPill.textContent = isFree ? 'FREE' : formatBdt(prog.fee_bdt);
+      pills.appendChild(tierPill);
+
+      if (prog.course_mode === 'recorded' || prog.course_mode === 'hybrid') {
+        var mp = document.createElement('span');
+        mp.className = 'inline-flex items-center px-2 py-0.5 rounded-full bg-primary/15 text-primary text-[10px] font-bold uppercase';
+        mp.textContent = prog.course_mode === 'recorded' ? 'Recorded' : 'Hybrid';
+        pills.appendChild(mp);
+      }
+      if (offerActive) {
+        var op = document.createElement('span');
+        op.className = 'inline-flex items-center px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[10px] font-bold uppercase';
+        op.textContent = prog.offer_label;
+        pills.appendChild(op);
+      }
+      top.appendChild(pills);
+
+      var h4 = document.createElement('h4');
+      h4.className = 'text-lg font-heading font-bold text-slate-900 dark:text-white leading-snug';
+      h4.textContent = prog.title || 'Program';
+      top.appendChild(h4);
+
+      var descText = prog.short_summary || prog.description || '';
+      if (descText) {
+        var dp = document.createElement('p');
+        dp.className = 'text-xs sm:text-sm text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed';
+        dp.textContent = descText;
+        top.appendChild(dp);
+      }
+
+      var schedHtml = buildScheduleSummaryHtml(prog, true) + buildCountdownBlockHtml(prog, true);
+      if (schedHtml) {
+        var sw = document.createElement('div');
+        sw.innerHTML = schedHtml;
+        top.appendChild(sw);
+      }
+
+      var footer = document.createElement('div');
+      footer.className = 'pt-3 border-t border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-2';
+      var codeSpan = document.createElement('span');
+      codeSpan.className = 'text-[11px] font-mono text-slate-500';
+      codeSpan.textContent = prog.program_code || '';
+
+      var btns = document.createElement('div');
+      btns.className = 'flex flex-wrap items-center gap-1.5';
+      if ((prog.course_mode === 'recorded' || prog.course_mode === 'hybrid') && global.ZSA && global.ZSA.coursePlayer) {
+        var prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'px-3 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold hover:border-primary';
+        prevBtn.textContent = 'Preview';
+        prevBtn.addEventListener('click', function () { global.ZSA.coursePlayer.openCourse(prog, null); });
+        btns.appendChild(prevBtn);
+      }
+      var actBtn = document.createElement('button');
+      actBtn.type = 'button';
+      actBtn.disabled = enrollClosed;
+      actBtn.className = enrollClosed
+        ? 'px-4 py-1.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 text-xs font-semibold'
+        : 'px-4 py-1.5 rounded-full bg-gradient-to-r from-primary to-secondary text-white text-xs font-bold hover:opacity-95 transition-opacity';
+      actBtn.textContent = enrollClosed ? 'Closed' : (isFree ? 'Register Free' : 'Enroll Now');
+      actBtn.addEventListener('click', function () { openForProgram(prog, 'pay'); });
+      btns.appendChild(actBtn);
+
+      footer.append(codeSpan, btns);
+      card.append(top, footer);
+      grid.appendChild(card);
+    });
+    startCardCountdowns();
+  }
+
+  function filterShowcaseBySlug(slug) {
+    var cat = CORE_TRACK_SLUGS[slug] || '';
+    renderActiveProgramsShowcase(cat);
+    var sec = $('activeProgramsShowcase');
+    if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   function enhanceProgramCards() {
     var grid = $('programGrid');
     if (!grid) return;
@@ -761,99 +942,43 @@
       var title = titleEl.textContent.trim();
       var slug = card.dataset.programSlug || SLUG_BY_TITLE[title];
       if (!slug) return;
-      var prog = findProgramBySlug(slug) || {
-        slug: slug,
-        program_code: slug.slice(0, 3).toUpperCase(),
-        title: title,
-        tier: 'free',
-        fee_bdt: 0,
-      };
-      var isFree = String(prog.tier || 'free').toLowerCase() === 'free';
-      var enrollClosed = isExpired(prog.enrollment_deadline);
-      var offerActive = Boolean(prog.offer_deadline && !isExpired(prog.offer_deadline) && prog.offer_label);
-
-      if (prog.cover_image_url && /^https?:\/\//i.test(prog.cover_image_url)) {
-        var coverImg = document.createElement('img');
-        coverImg.src = prog.cover_image_url;
-        coverImg.alt = prog.title || 'Program cover';
-        coverImg.loading = 'lazy';
-        coverImg.className = 'w-full h-40 object-cover rounded-2xl mb-4 border border-slate-200/70 dark:border-white/10';
-        card.insertBefore(coverImg, card.firstChild);
-      }
-
-      if (prog.short_summary) {
-        var sumEl = document.createElement('p');
-        sumEl.className = 'mt-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed';
-        sumEl.textContent = prog.short_summary;
-        titleEl.insertAdjacentElement('afterend', sumEl);
-      }
-
-      var schedHtml = buildScheduleSummaryHtml(prog, true) + buildCountdownBlockHtml(prog, true);
-      if (schedHtml) {
-        var extraWrap = document.createElement('div');
-        extraWrap.innerHTML = schedHtml;
-        card.appendChild(extraWrap);
-      }
+      var catLabel = CORE_TRACK_SLUGS[slug] || title;
+      var matching = getRealPrograms(catLabel);
+      var count = matching.length;
 
       var bar = document.createElement('div');
       bar.dataset.zsaEnrollBar = '1';
       bar.className = 'mt-5 pt-4 border-t border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-2';
 
-      var badgeWrap = document.createElement('div');
-      badgeWrap.className = 'flex flex-wrap items-center gap-1.5';
       var badge = document.createElement('span');
-      badge.className = isFree
-        ? 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-800 dark:text-teal-300 text-[11px] font-bold uppercase tracking-wide'
-        : 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[11px] font-bold uppercase tracking-wide';
-      badge.textContent = isFree ? 'Free' : 'Paid · ' + formatBdt(prog.fee_bdt);
-      badgeWrap.appendChild(badge);
-      if (prog.course_mode === 'recorded' || prog.course_mode === 'hybrid') {
-        var modeBadge = document.createElement('span');
-        modeBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full bg-primary/15 text-primary text-[10px] font-bold uppercase tracking-wide';
-        modeBadge.textContent = prog.course_mode === 'recorded' ? 'Recorded · Self-Paced' : 'Hybrid';
-        badgeWrap.appendChild(modeBadge);
-        var accBadge = document.createElement('span');
-        accBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-semibold';
-        accBadge.textContent = Number(prog.access_duration_days) > 0 ? prog.access_duration_days + '-day Access' : 'Lifetime Access';
-        badgeWrap.appendChild(accBadge);
-      }
-      if (offerActive) {
-        var offerBadge = document.createElement('span');
-        offerBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[10px] font-bold uppercase';
-        offerBadge.textContent = prog.offer_label;
-        badgeWrap.appendChild(offerBadge);
+      if (count === 0) {
+        badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-700/80 text-slate-600 dark:text-slate-300 text-[11px] font-semibold';
+        badge.textContent = 'Coming Soon';
+      } else {
+        badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-800 dark:text-teal-300 text-[11px] font-bold';
+        badge.textContent = count === 1 ? '1 Course Available' : count + ' Programs Available';
       }
 
-      var actionWrap = document.createElement('div');
-      actionWrap.className = 'flex flex-wrap items-center gap-1.5';
-      if ((prog.course_mode === 'recorded' || prog.course_mode === 'hybrid') && global.ZSA && global.ZSA.coursePlayer) {
-        var prevBtn = document.createElement('button');
-        prevBtn.type = 'button';
-        prevBtn.className = 'px-3 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:border-primary transition-colors';
-        prevBtn.textContent = 'Preview';
-        prevBtn.addEventListener('click', function (e) {
-          e.stopPropagation();
-          global.ZSA.coursePlayer.openCourse(prog, null);
-        });
-        actionWrap.appendChild(prevBtn);
-      }
-
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = enrollClosed
-        ? 'px-4 py-1.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold'
-        : 'px-4 py-1.5 rounded-full bg-gradient-to-r from-primary to-secondary text-white text-xs font-semibold hover:opacity-95 transition-opacity';
-      btn.textContent = enrollClosed ? 'Enrollment Closed' : (isFree ? 'Enroll Free' : 'Enroll / Pay');
-      btn.addEventListener('click', function (e) {
+      var viewBtn = document.createElement('button');
+      viewBtn.type = 'button';
+      viewBtn.className = count > 0
+        ? 'px-3.5 py-1.5 rounded-full bg-gradient-to-r from-primary to-secondary text-white text-xs font-semibold hover:opacity-95 transition-opacity'
+        : 'px-3.5 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-slate-600 dark:text-slate-300 text-xs font-semibold hover:border-primary';
+      viewBtn.textContent = count > 0 ? 'View Programs →' : 'Explore';
+      viewBtn.addEventListener('click', function (e) {
         e.stopPropagation();
-        openForProgram(prog, 'pay');
+        filterShowcaseBySlug(slug);
       });
 
-      actionWrap.appendChild(btn);
-      bar.append(badgeWrap, actionWrap);
+      bar.append(badge, viewBtn);
       card.appendChild(bar);
     });
-    startCardCountdowns();
+    renderActiveProgramsShowcase('');
+    var showAllBtn = $('activeShowAllBtn');
+    if (showAllBtn && !showAllBtn.dataset.bound) {
+      showAllBtn.dataset.bound = '1';
+      showAllBtn.addEventListener('click', function () { renderActiveProgramsShowcase(''); });
+    }
   }
 
   async function init() {
@@ -867,6 +992,8 @@
     getMyEnrollments: getMyEnrollments,
     loadPrograms: loadPrograms,
     loadPaymentSettings: loadPaymentSettings,
+    filterShowcaseBySlug: filterShowcaseBySlug,
+    renderActiveProgramsShowcase: renderActiveProgramsShowcase,
     formatBdt: formatBdt,
   };
 
