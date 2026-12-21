@@ -745,7 +745,7 @@
     var client = await getAuthClient();
     var res = await client
       .from('payments')
-      .select('id, program_id, program_title, program_tier, program_fee_bdt, payment_method, sender_number, trx_id, amount_bdt, reference_code, waiver_type, institution, academic_status, waiver_reason, waiver_motivation, supporting_doc_url, status, approved_waiver_type, admin_note, created_at')
+      .select('id, program_id, program_title, program_tier, program_fee_bdt, payment_method, sender_number, trx_id, amount_bdt, reference_code, waiver_type, institution, academic_status, waiver_reason, waiver_motivation, supporting_doc_url, status, approved_waiver_type, admin_note, reviewed_at, access_expires_at, created_at')
       .eq('user_id', session.user.id)
       .order('created_at', { ascending: false });
     if (res.error) throw res.error;
@@ -807,11 +807,35 @@
         : 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[11px] font-bold uppercase tracking-wide';
       badge.textContent = isFree ? 'Free' : 'Paid · ' + formatBdt(prog.fee_bdt);
       badgeWrap.appendChild(badge);
+      if (prog.course_mode === 'recorded' || prog.course_mode === 'hybrid') {
+        var modeBadge = document.createElement('span');
+        modeBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full bg-primary/15 text-primary text-[10px] font-bold uppercase tracking-wide';
+        modeBadge.textContent = prog.course_mode === 'recorded' ? 'Recorded · Self-Paced' : 'Hybrid';
+        badgeWrap.appendChild(modeBadge);
+        var accBadge = document.createElement('span');
+        accBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-semibold';
+        accBadge.textContent = Number(prog.access_duration_days) > 0 ? prog.access_duration_days + '-day Access' : 'Lifetime Access';
+        badgeWrap.appendChild(accBadge);
+      }
       if (offerActive) {
         var offerBadge = document.createElement('span');
         offerBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[10px] font-bold uppercase';
         offerBadge.textContent = prog.offer_label;
         badgeWrap.appendChild(offerBadge);
+      }
+
+      var actionWrap = document.createElement('div');
+      actionWrap.className = 'flex flex-wrap items-center gap-1.5';
+      if ((prog.course_mode === 'recorded' || prog.course_mode === 'hybrid') && global.ZSA && global.ZSA.coursePlayer) {
+        var prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'px-3 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:border-primary transition-colors';
+        prevBtn.textContent = 'Preview';
+        prevBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          global.ZSA.coursePlayer.openCourse(prog, null);
+        });
+        actionWrap.appendChild(prevBtn);
       }
 
       var btn = document.createElement('button');
@@ -825,7 +849,8 @@
         openForProgram(prog, 'pay');
       });
 
-      bar.append(badgeWrap, btn);
+      actionWrap.appendChild(btn);
+      bar.append(badgeWrap, actionWrap);
       card.appendChild(bar);
     });
     startCardCountdowns();

@@ -757,6 +757,23 @@
     panel.innerHTML = '<div class="lg:col-span-2 bg-white/80 dark:bg-slate-800/70 rounded-3xl border border-slate-200 dark:border-white/10 p-8 text-center text-slate-500">Loading your enrollments…</div>';
     try {
       var list = global.ZSA && global.ZSA.checkout ? await global.ZSA.checkout.getMyEnrollments() : [];
+      var programs = (global.ZSA && global.ZSA.checkout && global.ZSA.checkout.loadPrograms)
+        ? await global.ZSA.checkout.loadPrograms().catch(function () { return []; })
+        : [];
+      var progByKey = {};
+      programs.forEach(function (p) {
+        if (p.id) progByKey[p.id] = p;
+        if (p.slug) progByKey[p.slug] = p;
+      });
+      var matchedProgs = [];
+      list.forEach(function (row) {
+        var mp = progByKey[row.program_id];
+        if (mp && row.status === 'approved' && matchedProgs.indexOf(mp) === -1) matchedProgs.push(mp);
+      });
+      var progressMap = (global.ZSA && global.ZSA.coursePlayer && matchedProgs.length)
+        ? await global.ZSA.coursePlayer.getEnrolledProgressSummary(matchedProgs)
+        : {};
+
       panel.innerHTML = '';
       if (!list.length) {
         panel.innerHTML =
@@ -834,6 +851,75 @@
 
         card.append(top, title, meta);
 
+        var linkedProg = progByKey[row.program_id] || null;
+        var summary = linkedProg ? (progressMap[linkedProg.id] || { total: 0, completed: 0, percent: 0 }) : null;
+        var isLmsCourse = Boolean(
+          row.status === 'approved' &&
+          linkedProg &&
+          (linkedProg.course_mode === 'recorded' || linkedProg.course_mode === 'hybrid' || (summary && summary.total > 0))
+        );
+        if (isLmsCourse && global.ZSA && global.ZSA.coursePlayer) {
+          var accessInfo = global.ZSA.coursePlayer.computeAccessInfo(linkedProg, row);
+          var lmsBox = document.createElement('div');
+          lmsBox.className = 'rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-dark-900/50 p-3.5 space-y-2.5';
+
+          var lmsHead = document.createElement('div');
+          lmsHead.className = 'flex flex-wrap items-center justify-between gap-2 text-xs';
+          var progTxt = document.createElement('span');
+          progTxt.className = 'font-semibold text-slate-700 dark:text-slate-200';
+          progTxt.textContent = summary.total > 0
+            ? 'Progress: ' + summary.completed + ' / ' + summary.total + ' lessons (' + summary.percent + '%)'
+            : '0 lessons published yet';
+          var accBadge = document.createElement('span');
+          accBadge.className = accessInfo.expired
+            ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/15 text-red-700 dark:text-red-300'
+            : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+          accBadge.textContent = accessInfo.label;
+          lmsHead.append(progTxt, accBadge);
+
+          var track = document.createElement('div');
+          track.className = 'w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden';
+          var fill = document.createElement('div');
+          fill.className = 'h-full bg-gradient-to-r from-primary to-secondary transition-all duration-300';
+          fill.style.width = summary.percent + '%';
+          track.appendChild(fill);
+
+          var btnRow = document.createElement('div');
+          btnRow.className = 'flex flex-wrap gap-2 pt-0.5';
+          var watchBtn = document.createElement('button');
+          watchBtn.type = 'button';
+          if (accessInfo.expired) {
+            watchBtn.disabled = true;
+            watchBtn.className = 'px-4 py-1.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 text-xs font-semibold cursor-not-allowed';
+            watchBtn.textContent = 'Access Expired';
+          } else {
+            watchBtn.className = 'px-4 py-1.5 rounded-full bg-gradient-to-r from-primary to-secondary text-white text-xs font-bold hover:opacity-95 transition-opacity';
+            watchBtn.textContent = summary.completed > 0 && summary.completed < summary.total
+              ? 'Continue Course'
+              : summary.completed === summary.total && summary.total > 0
+                ? 'Rewatch Course'
+                : 'Start Course';
+            watchBtn.addEventListener('click', function () {
+              global.ZSA.coursePlayer.openCourse(linkedProg, row);
+            });
+          }
+          btnRow.appendChild(watchBtn);
+
+          if (summary.total > 0 && summary.completed === summary.total && linkedProg.auto_unlock_certificate !== false) {
+            var certBtn = document.createElement('button');
+            certBtn.type = 'button';
+            certBtn.className = 'px-4 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors';
+            certBtn.textContent = 'Claim / View Certificate';
+            certBtn.addEventListener('click', function () {
+              global.ZSA.coursePlayer.claimCertificateForProgram(linkedProg, certBtn);
+            });
+            btnRow.appendChild(certBtn);
+          }
+
+          lmsBox.append(lmsHead, track, btnRow);
+          card.appendChild(lmsBox);
+        }
+
         if (row.admin_note) {
           var note = document.createElement('p');
           note.className = 'text-xs rounded-xl bg-slate-100 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10 px-3 py-2 text-slate-700 dark:text-slate-300';
@@ -844,9 +930,9 @@
         if (isWaiver) {
           var details = document.createElement('details');
           details.className = 'text-xs text-slate-600 dark:text-slate-300 pt-1';
-          var summary = document.createElement('summary');
-          summary.className = 'cursor-pointer font-semibold text-primary';
-          summary.textContent = 'View submitted waiver application';
+          var summaryEl = document.createElement('summary');
+          summaryEl.className = 'cursor-pointer font-semibold text-primary';
+          summaryEl.textContent = 'View submitted waiver application';
           var body = document.createElement('div');
           body.className = 'mt-2 space-y-1.5 rounded-xl bg-slate-50 dark:bg-dark-900/40 border border-slate-200 dark:border-white/10 p-3';
           [
@@ -862,7 +948,7 @@
             line.append(strong, document.createTextNode(pair[1]));
             body.appendChild(line);
           });
-          details.append(summary, body);
+          details.append(summaryEl, body);
           card.appendChild(details);
         }
 

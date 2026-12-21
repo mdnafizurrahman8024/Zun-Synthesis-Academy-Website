@@ -13,6 +13,10 @@
   var activeAttendeeProg = null;
   var mergedAttendees = [];
   var attendeeSourceFilter = 'all';
+  var activeModulesProg = null;
+  var currentModules = [];
+  var activeProgressProg = null;
+  var currentLearnerProgress = [];
   var currentSession = null;
   var reviewRow = null;
   var launchProgram = null;
@@ -521,6 +525,11 @@
       var tierChip = prog.tier === 'paid'
         ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">PAID · ' + esc(fmtBdt(prog.fee_bdt)) + '</span>'
         : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800">FREE</span>';
+      var modeChip = prog.course_mode === 'recorded'
+        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">RECORDED' + (Number(prog.access_duration_days) > 0 ? ' · ' + prog.access_duration_days + 'd' : ' · Lifetime') + '</span>'
+        : prog.course_mode === 'hybrid'
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">HYBRID</span>'
+          : '';
       var launchStatus = prog.launch_notified
         ? 'Sent on ' + esc(fmtDate(prog.launch_notified_at))
         : 'Not sent';
@@ -538,7 +547,7 @@
       var info = document.createElement('div');
       info.className = 'min-w-0 space-y-1';
       info.innerHTML =
-        '<div class="flex flex-wrap items-center gap-2">' + statusChip + tierChip + schedBadge +
+        '<div class="flex flex-wrap items-center gap-2">' + statusChip + tierChip + modeChip + schedBadge +
         '<span class="text-xs font-mono text-slate-500">' + esc(prog.program_code || '') + ' / ' + esc(prog.slug) + '</span></div>' +
         '<h4 class="font-bold text-base text-slate-900 dark:text-white">' + esc(prog.title) + '</h4>' +
         (dlChips ? '<div class="flex flex-wrap gap-1.5 pt-0.5">' + dlChips + '</div>' : '') +
@@ -546,6 +555,20 @@
 
       var btns = document.createElement('div');
       btns.className = 'flex flex-wrap gap-2 shrink-0';
+
+      var modBtn = document.createElement('button');
+      modBtn.type = 'button';
+      modBtn.className = 'px-3 py-1.5 rounded-full border border-sky-400 text-sky-700 dark:text-sky-300 text-xs font-semibold hover:bg-sky-50 dark:hover:bg-sky-500/10';
+      modBtn.textContent = 'Manage Lessons';
+      modBtn.addEventListener('click', function () { openModulesModal(prog); });
+      btns.appendChild(modBtn);
+
+      var progBtn = document.createElement('button');
+      progBtn.type = 'button';
+      progBtn.className = 'px-3 py-1.5 rounded-full border border-emerald-400 text-emerald-700 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-50 dark:hover:bg-emerald-500/10';
+      progBtn.textContent = 'Learner Progress';
+      progBtn.addEventListener('click', function () { openProgressModal(prog); });
+      btns.appendChild(progBtn);
 
       var attBtn = document.createElement('button');
       attBtn.type = 'button';
@@ -613,6 +636,9 @@
     $('zsaProgCode').value = prog ? prog.program_code : '';
     $('zsaProgTier').value = prog ? prog.tier : 'free';
     $('zsaProgFee').value = prog ? prog.fee_bdt : 0;
+    $('zsaProgCourseMode').value = prog ? (prog.course_mode || 'live') : 'live';
+    $('zsaProgAccessDays').value = prog && prog.access_duration_days ? String(prog.access_duration_days) : '';
+    $('zsaProgAutoCert').checked = prog ? prog.auto_unlock_certificate !== false : true;
     $('zsaProgSchedule').value = prog ? (prog.schedule_text || '') : '';
     $('zsaProgCategory').value = prog ? (prog.category || 'course') : 'free_seminar';
     $('zsaProgShortSummary').value = prog ? (prog.short_summary || '') : '';
@@ -661,6 +687,9 @@
       program_code: $('zsaProgCode').value.trim().toUpperCase() || 'ZSA',
       tier: $('zsaProgTier').value,
       fee_bdt: Number($('zsaProgFee').value || 0),
+      course_mode: $('zsaProgCourseMode').value || 'live',
+      access_duration_days: $('zsaProgAccessDays').value.trim() ? Math.max(1, parseInt($('zsaProgAccessDays').value.trim(), 10) || 1) : null,
+      auto_unlock_certificate: $('zsaProgAutoCert').checked,
       schedule_text: $('zsaProgSchedule').value.trim(),
       category: $('zsaProgCategory').value || 'course',
       short_summary: $('zsaProgShortSummary').value.trim() || null,
@@ -1059,6 +1088,383 @@
       'ZSA-Attendees-' + activeAttendeeProg.slug + '.csv',
       cols,
       mergedAttendees
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Recorded Course Modules / Lessons Builder (YouTube Unlisted)
+  // ---------------------------------------------------------------------------
+  function extractYtId(url) {
+    if (window.ZSA && window.ZSA.youtube && window.ZSA.youtube.extractYouTubeVideoId) {
+      return window.ZSA.youtube.extractYouTubeVideoId(url);
+    }
+    var raw = String(url || '').trim();
+    if (/^[A-Za-z0-9_-]{11}$/.test(raw)) return raw;
+    try {
+      var u = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw);
+      var host = u.hostname.toLowerCase().replace(/^(www|m)\./, '');
+      var cand = host === 'youtu.be'
+        ? (u.pathname.split('/').filter(Boolean)[0] || '')
+        : (u.pathname === '/watch' ? (u.searchParams.get('v') || '') : ((u.pathname.match(/^\/(?:embed|shorts|live|v)\/([A-Za-z0-9_-]{11})/) || [])[1] || ''));
+      return /^[A-Za-z0-9_-]{11}$/.test(cand) ? cand : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function updateYtPreview() {
+    var box = $('zsaModYtPreview');
+    var input = $('zsaModVideoUrl');
+    if (!box || !input) return;
+    var val = input.value.trim();
+    if (!val) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+    var vid = extractYtId(val);
+    if (!vid) {
+      box.className = 'rounded-xl border border-red-300 bg-red-50 dark:bg-red-500/10 p-2.5 text-xs text-red-700 dark:text-red-300';
+      box.innerHTML = '<i class="fas fa-circle-xmark mr-1"></i>Invalid YouTube URL. Paste a valid <code>youtube.com/watch?v=...</code>, <code>youtu.be/...</code>, or <code>embed/...</code> link.';
+      return;
+    }
+    var thumb = 'https://i.ytimg.com/vi/' + vid + '/hqdefault.jpg';
+    box.className = 'rounded-xl border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-500/10 p-2.5 flex items-center gap-3';
+    box.innerHTML =
+      '<img src="' + esc(thumb) + '" alt="YouTube thumbnail" class="w-24 h-14 object-cover rounded-lg border border-slate-200 shrink-0">' +
+      '<div class="min-w-0 text-xs">' +
+      '<p class="font-bold text-emerald-700 dark:text-emerald-300"><i class="fas fa-circle-check mr-1"></i>Valid YouTube Video</p>' +
+      '<p class="font-mono text-[11px] text-slate-600 dark:text-slate-300">Video ID: ' + esc(vid) + '</p>' +
+      '</div>';
+  }
+
+  function resetModuleForm() {
+    $('zsaModId').value = '';
+    $('zsaModFormTitle').textContent = 'Add Lesson';
+    $('zsaModCancelEditBtn').classList.add('hidden');
+    $('zsaModTitle').value = '';
+    $('zsaModVideoUrl').value = '';
+    $('zsaModDuration').value = '';
+    $('zsaModResourceUrl').value = '';
+    $('zsaModUnlockAt').value = '';
+    $('zsaModDesc').value = '';
+    $('zsaModPreview').checked = false;
+    $('zsaModSaveBtn').textContent = 'Save Lesson';
+    updateYtPreview();
+    hideEl($('zsaModMsg'));
+  }
+
+  function editModule(mod) {
+    $('zsaModId').value = mod.id;
+    $('zsaModFormTitle').textContent = 'Edit Lesson';
+    $('zsaModCancelEditBtn').classList.remove('hidden');
+    $('zsaModTitle').value = mod.title || '';
+    $('zsaModVideoUrl').value = mod.video_url || (mod.youtube_video_id ? 'https://youtu.be/' + mod.youtube_video_id : '');
+    $('zsaModDuration').value = Number(mod.duration_minutes) > 0 ? String(mod.duration_minutes) : '';
+    $('zsaModResourceUrl').value = mod.resource_url || '';
+    $('zsaModUnlockAt').value = mod.unlock_at ? isoToDatetimeLocal(mod.unlock_at) : '';
+    $('zsaModDesc').value = mod.description || '';
+    $('zsaModPreview').checked = Boolean(mod.is_preview);
+    $('zsaModSaveBtn').textContent = 'Update Lesson';
+    updateYtPreview();
+    $('zsaModTitle').focus();
+  }
+
+  async function openModulesModal(prog) {
+    activeModulesProg = prog;
+    $('zsaModProgTitle').textContent = prog.title + ' · ' + String(prog.course_mode || 'live').toUpperCase();
+    resetModuleForm();
+    $('zsaModulesModal').classList.remove('hidden');
+    $('zsaModulesModal').classList.add('flex');
+    await loadModules();
+  }
+
+  async function loadModules() {
+    if (!activeModulesProg) return;
+    var listEl = $('zsaModList');
+    var msg = $('zsaModMsg');
+    listEl.innerHTML = '<p class="text-xs text-slate-500 py-4 text-center">Loading lessons…</p>';
+    try {
+      var ctx = await getSupabaseAndSession();
+      var res = await ctx.client
+        .from('course_modules')
+        .select('*')
+        .eq('program_id', activeModulesProg.id)
+        .order('module_order', { ascending: true })
+        .order('created_at', { ascending: true });
+      if (res.error) throw res.error;
+      currentModules = res.data || [];
+      renderModules();
+    } catch (err) {
+      listEl.innerHTML = '';
+      showToast(msg, err.message || 'Could not load lessons.', 'error');
+    }
+  }
+
+  function renderModules() {
+    var wrap = $('zsaModList');
+    if (!wrap) return;
+    wrap.replaceChildren();
+    if (!currentModules.length) {
+      wrap.innerHTML = '<p class="text-xs text-slate-500 py-4 text-center border border-dashed border-slate-300 dark:border-white/15 rounded-2xl">No lessons yet. Add your first YouTube Unlisted lesson above.</p>';
+      return;
+    }
+    currentModules.forEach(function (mod, idx) {
+      var row = document.createElement('div');
+      row.className = 'rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-dark-900/60 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+      var thumb = mod.youtube_video_id ? 'https://i.ytimg.com/vi/' + mod.youtube_video_id + '/mqdefault.jpg' : '';
+      var meta = [
+        Number(mod.duration_minutes) > 0 ? mod.duration_minutes + ' min' : '',
+        mod.is_preview ? 'Free Preview' : '',
+        mod.unlock_at ? 'Unlocks ' + fmtDateTime(mod.unlock_at) : '',
+        mod.resource_url ? 'Has Notes' : '',
+      ].filter(Boolean).join(' · ');
+
+      var left = document.createElement('div');
+      left.className = 'flex items-center gap-3 min-w-0';
+      left.innerHTML =
+        (thumb ? '<img src="' + esc(thumb) + '" alt="Lesson thumbnail" class="w-20 h-12 rounded-lg object-cover border border-slate-200 shrink-0">' : '') +
+        '<div class="min-w-0">' +
+        '<p class="text-sm font-bold text-slate-900 dark:text-white truncate">' + (idx + 1) + '. ' + esc(mod.title) + '</p>' +
+        '<p class="text-[11px] text-slate-500">' + esc(meta || ('ID: ' + (mod.youtube_video_id || '—'))) + '</p>' +
+        '</div>';
+
+      var btns = document.createElement('div');
+      btns.className = 'flex flex-wrap items-center gap-1.5 shrink-0';
+
+      var upBtn = document.createElement('button');
+      upBtn.type = 'button';
+      upBtn.disabled = idx === 0;
+      upBtn.title = 'Move Up';
+      upBtn.className = 'w-7 h-7 rounded-full border border-slate-300 dark:border-white/15 text-xs disabled:opacity-40';
+      upBtn.innerHTML = '<i class="fas fa-arrow-up"></i>';
+      upBtn.addEventListener('click', function () { moveModule(idx, -1); });
+
+      var downBtn = document.createElement('button');
+      downBtn.type = 'button';
+      downBtn.disabled = idx === currentModules.length - 1;
+      downBtn.title = 'Move Down';
+      downBtn.className = 'w-7 h-7 rounded-full border border-slate-300 dark:border-white/15 text-xs disabled:opacity-40';
+      downBtn.innerHTML = '<i class="fas fa-arrow-down"></i>';
+      downBtn.addEventListener('click', function () { moveModule(idx, 1); });
+
+      var editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'px-3 py-1 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold';
+      editBtn.textContent = 'Edit';
+      editBtn.addEventListener('click', function () { editModule(mod); });
+
+      var delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'px-3 py-1 rounded-full bg-red-50 dark:bg-red-500/10 text-red-600 text-xs font-semibold';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', function () { deleteModule(mod); });
+
+      btns.append(upBtn, downBtn, editBtn, delBtn);
+      row.append(left, btns);
+      wrap.appendChild(row);
+    });
+  }
+
+  async function saveModuleForm(e) {
+    e.preventDefault();
+    if (!activeModulesProg) return;
+    var msg = $('zsaModMsg');
+    var id = $('zsaModId').value.trim();
+    var videoUrl = $('zsaModVideoUrl').value.trim();
+    var vid = extractYtId(videoUrl);
+    if (!vid) {
+      return showToast(msg, 'Please paste a valid YouTube Unlisted video URL.', 'error');
+    }
+    var durMin = Math.max(0, Number($('zsaModDuration').value || 0));
+    var payload = {
+      program_id: activeModulesProg.id,
+      title: $('zsaModTitle').value.trim(),
+      video_url: videoUrl,
+      youtube_video_id: vid,
+      duration_minutes: durMin,
+      duration_seconds: Math.round(durMin * 60),
+      resource_url: $('zsaModResourceUrl').value.trim() || null,
+      unlock_at: datetimeLocalToIso($('zsaModUnlockAt').value),
+      description: $('zsaModDesc').value.trim(),
+      is_preview: $('zsaModPreview').checked,
+      is_active: true,
+    };
+    if (!id) {
+      payload.module_order = currentModules.length
+        ? Math.max.apply(null, currentModules.map(function (m) { return Number(m.module_order || 0); })) + 1
+        : 0;
+    }
+    try {
+      var ctx = await getSupabaseAndSession();
+      var res = id
+        ? await ctx.client.from('course_modules').update(payload).eq('id', id)
+        : await ctx.client.from('course_modules').insert(payload);
+      if (res.error) throw res.error;
+      resetModuleForm();
+      showToast(msg, id ? 'Lesson updated.' : 'Lesson added.', 'success');
+      await loadModules();
+    } catch (err) {
+      showToast(msg, err.message || 'Could not save lesson.', 'error');
+    }
+  }
+
+  async function moveModule(index, dir) {
+    var swapIdx = index + dir;
+    if (swapIdx < 0 || swapIdx >= currentModules.length) return;
+    var a = currentModules[index];
+    var b = currentModules[swapIdx];
+    try {
+      var ctx = await getSupabaseAndSession();
+      var orderA = index;
+      var orderB = swapIdx;
+      var r1 = await ctx.client.from('course_modules').update({ module_order: orderB }).eq('id', a.id);
+      var r2 = await ctx.client.from('course_modules').update({ module_order: orderA }).eq('id', b.id);
+      if (r1.error) throw r1.error;
+      if (r2.error) throw r2.error;
+      await loadModules();
+    } catch (err) {
+      showToast($('zsaModMsg'), err.message || 'Could not reorder lesson.', 'error');
+    }
+  }
+
+  async function deleteModule(mod) {
+    if (!confirm('Delete lesson "' + mod.title + '"? Learner progress rows for this lesson will also be removed.')) return;
+    try {
+      var ctx = await getSupabaseAndSession();
+      var res = await ctx.client.from('course_modules').delete().eq('id', mod.id);
+      if (res.error) throw res.error;
+      if ($('zsaModId').value === mod.id) resetModuleForm();
+      await loadModules();
+    } catch (err) {
+      showToast($('zsaModMsg'), err.message || 'Could not delete lesson.', 'error');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Learner Progress Modal & CSV Export
+  // ---------------------------------------------------------------------------
+  async function openProgressModal(prog) {
+    activeProgressProg = prog;
+    $('zsaProgStatsTitle').textContent = prog.title;
+    $('zsaProgressSearch').value = '';
+    $('zsaProgressModal').classList.remove('hidden');
+    $('zsaProgressModal').classList.add('flex');
+    await loadLearnerProgress();
+  }
+
+  async function loadLearnerProgress() {
+    if (!activeProgressProg) return;
+    var tbody = $('zsaProgressTableBody');
+    var msg = $('zsaProgressMsg');
+    hideEl(msg);
+    tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500 text-xs">Loading learner progress…</td></tr>';
+    try {
+      var ctx = await getSupabaseAndSession();
+      var [modRes, payRes, prRes, certRes] = await Promise.all([
+        ctx.client.from('course_modules').select('id').eq('program_id', activeProgressProg.id).eq('is_active', true),
+        ctx.client.from('payments').select('user_id, student_name, student_email, status, reviewed_at, created_at, access_expires_at, program_id')
+          .eq('status', 'approved')
+          .or('program_id.eq.' + activeProgressProg.slug + ',program_id.eq.' + activeProgressProg.id),
+        ctx.client.from('course_progress').select('user_id, module_id, is_completed, last_watched_at').eq('program_id', activeProgressProg.id),
+        ctx.client.from('certificates').select('verify_code, user_id, student_email, course_title').ilike('course_title', activeProgressProg.title),
+      ]);
+      if (modRes.error) throw modRes.error;
+      if (payRes.error) throw payRes.error;
+      if (prRes.error) throw prRes.error;
+
+      var activeModuleIds = {};
+      ((modRes && modRes.data) || []).forEach(function (m) { activeModuleIds[m.id] = true; });
+      var totalLessons = Object.keys(activeModuleIds).length;
+
+      var progByUser = {};
+      ((prRes && prRes.data) || []).forEach(function (r) {
+        if (!progByUser[r.user_id]) progByUser[r.user_id] = { done: 0, lastAt: null };
+        if (r.is_completed && activeModuleIds[r.module_id]) progByUser[r.user_id].done += 1;
+        if (r.last_watched_at && (!progByUser[r.user_id].lastAt || r.last_watched_at > progByUser[r.user_id].lastAt)) {
+          progByUser[r.user_id].lastAt = r.last_watched_at;
+        }
+      });
+
+      var certByKey = {};
+      ((certRes && certRes.data) || []).forEach(function (c) {
+        if (c.user_id) certByKey['uid:' + c.user_id] = c.verify_code;
+        if (c.student_email) certByKey['em:' + String(c.student_email).trim().toLowerCase()] = c.verify_code;
+      });
+
+      var seenUsers = {};
+      currentLearnerProgress = [];
+      ((payRes && payRes.data) || []).forEach(function (pay) {
+        var key = pay.user_id || String(pay.student_email || '').toLowerCase();
+        if (seenUsers[key]) return;
+        seenUsers[key] = true;
+        var st = progByUser[pay.user_id] || { done: 0, lastAt: null };
+        var pct = totalLessons > 0 ? Math.min(100, Math.round((st.done / totalLessons) * 100)) : 0;
+        var acc = (window.ZSA && window.ZSA.coursePlayer)
+          ? window.ZSA.coursePlayer.computeAccessInfo(activeProgressProg, pay)
+          : { label: Number(activeProgressProg.access_duration_days) > 0 ? activeProgressProg.access_duration_days + 'd' : 'Lifetime Access', expired: false };
+        var certCode = certByKey['uid:' + pay.user_id] || certByKey['em:' + String(pay.student_email || '').trim().toLowerCase()] || '';
+        currentLearnerProgress.push({
+          student_name: pay.student_name || 'Learner',
+          student_email: pay.student_email || '',
+          completed_lessons: st.done,
+          total_lessons: totalLessons,
+          progress_percent: pct,
+          last_watched_at: st.lastAt || '',
+          access_status: acc.label,
+          access_expired: acc.expired,
+          certificate_code: certCode,
+        });
+      });
+
+      renderLearnerProgress();
+    } catch (err) {
+      tbody.innerHTML = '';
+      showToast(msg, err.message || 'Could not load learner progress.', 'error');
+    }
+  }
+
+  function renderLearnerProgress() {
+    var tbody = $('zsaProgressTableBody');
+    var q = ($('zsaProgressSearch').value || '').trim().toLowerCase();
+    var filtered = currentLearnerProgress.filter(function (r) {
+      return !q || r.student_name.toLowerCase().indexOf(q) !== -1 || r.student_email.toLowerCase().indexOf(q) !== -1;
+    });
+    $('zsaProgressSummary').textContent = filtered.length + ' learner' + (filtered.length === 1 ? '' : 's');
+    tbody.replaceChildren();
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500 text-xs">No enrolled learners found.</td></tr>';
+      return;
+    }
+    filtered.forEach(function (r) {
+      var tr = document.createElement('tr');
+      tr.className = 'border-t border-slate-200 dark:border-white/10';
+      var certHtml = r.certificate_code
+        ? '<a href="/verify.html?id=' + encodeURIComponent(r.certificate_code) + '" target="_blank" rel="noopener noreferrer" class="font-mono text-xs text-emerald-700 dark:text-emerald-300 underline">' + esc(r.certificate_code) + '</a>'
+        : r.progress_percent === 100 && r.total_lessons > 0
+          ? '<span class="text-xs font-semibold text-amber-700 dark:text-amber-300">Eligible</span>'
+          : '<span class="text-xs text-slate-400">In progress</span>';
+
+      tr.innerHTML =
+        '<td class="px-3 py-2.5"><p class="font-semibold text-slate-900 dark:text-white">' + esc(r.student_name) + '</p><p class="text-[11px] text-slate-500">' + esc(r.student_email) + '</p></td>' +
+        '<td class="px-3 py-2.5 whitespace-nowrap font-mono text-xs">' + r.completed_lessons + ' / ' + r.total_lessons + '</td>' +
+        '<td class="px-3 py-2.5 min-w-[140px]"><div class="flex items-center gap-2"><div class="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden"><div class="h-full bg-teal-600" style="width:' + r.progress_percent + '%"></div></div><span class="text-xs font-bold tabular-nums">' + r.progress_percent + '%</span></div></td>' +
+        '<td class="px-3 py-2.5 whitespace-nowrap text-xs text-slate-600 dark:text-slate-300">' + (r.last_watched_at ? esc(fmtDateTime(r.last_watched_at)) : 'Never') + '</td>' +
+        '<td class="px-3 py-2.5 whitespace-nowrap text-xs ' + (r.access_expired ? 'text-red-600 font-semibold' : 'text-emerald-700 dark:text-emerald-300') + '">' + esc(r.access_status) + '</td>' +
+        '<td class="px-3 py-2.5 whitespace-nowrap">' + certHtml + '</td>';
+      tbody.appendChild(tr);
+    });
+  }
+
+  function exportProgressCsv() {
+    if (!activeProgressProg || !currentLearnerProgress.length) {
+      return showToast($('zsaProgressMsg'), 'No learner progress data to export.', 'error');
+    }
+    var cols = ['student_name', 'student_email', 'completed_lessons', 'total_lessons', 'progress_percent', 'last_watched_at', 'access_status', 'certificate_code'];
+    window.ZSA_ADMIN_SB.downloadCsv(
+      'ZSA-Progress-' + activeProgressProg.slug + '.csv',
+      cols,
+      currentLearnerProgress
     );
   }
 
@@ -1717,6 +2123,14 @@
       '<div><label class="block text-xs font-semibold mb-1">External Google Form URL (optional)</label><input id="zsaProgExternalForm" type="url" placeholder="https://forms.gle/..." class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
       '</div>' +
       '<div><label class="block text-xs font-semibold mb-1">Brief Summary / Short Description (shown on cards)</label><input id="zsaProgShortSummary" maxlength="260" placeholder="One concise line shown under the title" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div class="rounded-2xl border border-sky-200/80 dark:border-sky-500/25 bg-sky-50/60 dark:bg-sky-500/5 p-3.5 space-y-2.5">' +
+      '<p class="text-xs font-bold uppercase tracking-wider text-sky-800 dark:text-sky-300">Recorded Course / LMS Settings (YouTube Unlisted)</p>' +
+      '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+      '<div><label class="block text-xs font-semibold mb-1">Course Mode</label><select id="zsaProgCourseMode" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"><option value="live">Live</option><option value="recorded">Recorded (Self-Paced)</option><option value="hybrid">Hybrid (Live + Recorded)</option></select></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Access Duration (Days — blank = Lifetime)</label><input id="zsaProgAccessDays" type="number" min="1" step="1" placeholder="e.g. 60 (leave blank for Lifetime)" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
+      '</div>' +
+      '<label class="flex items-center gap-2 text-xs"><input id="zsaProgAutoCert" type="checkbox" checked> Auto-Unlock Certificate at 100% completion</label>' +
+      '</div>' +
       '<div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-dark-900/40 p-3.5 space-y-3">' +
       '<p class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Schedule &amp; Deadlines</p>' +
       '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
@@ -1787,6 +2201,56 @@
       '<div id="zsaPartnerModalMsg" class="hidden" role="status"></div>' +
       '<div class="flex justify-end"><button type="submit" class="px-5 py-2 rounded-full bg-primary text-white text-sm font-bold">Save Partner</button></div>' +
       '</form></div>' +
+
+      // Manage Modules / Lessons Modal (YouTube Unlisted Builder)
+      '<div id="zsaModulesModal" class="fixed inset-0 z-[155] hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4 overflow-y-auto">' +
+      '<div class="relative w-full max-w-4xl max-h-[92vh] flex flex-col my-auto rounded-3xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 p-5 sm:p-6 shadow-2xl space-y-4 overflow-y-auto">' +
+      '<button id="zsaModCloseBtn" type="button" aria-label="Close" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200"><i class="fas fa-times"></i></button>' +
+      '<div><h3 class="text-xl font-bold">Manage Modules / Lessons</h3><p id="zsaModProgTitle" class="text-sm font-semibold text-primary"></p></div>' +
+      '<div class="rounded-xl border border-amber-300/80 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200">' +
+      '<i class="fas fa-lightbulb mr-1.5"></i><strong>Tip:</strong> Upload recorded classes to YouTube as <strong>Unlisted</strong> (not Private) so only enrolled learners on ZSA can watch inside the site player with 90% anti-skip tracking.' +
+      '</div>' +
+      '<form id="zsaModForm" class="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-dark-900/50 p-4 space-y-3">' +
+      '<div class="flex items-center justify-between"><h4 id="zsaModFormTitle" class="text-sm font-bold">Add Lesson</h4><button id="zsaModCancelEditBtn" type="button" class="hidden text-xs font-semibold text-slate-500 hover:underline">Cancel Edit</button></div>' +
+      '<input id="zsaModId" type="hidden">' +
+      '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+      '<div><label class="block text-xs font-semibold mb-1">Lesson Title *</label><input id="zsaModTitle" required maxlength="180" placeholder="e.g. Module 1: NGS Workflow Overview" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">YouTube Unlisted URL *</label><input id="zsaModVideoUrl" required placeholder="https://youtu.be/... or youtube.com/watch?v=..." class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
+      '</div>' +
+      '<div id="zsaModYtPreview" class="hidden rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-dark-800 p-2.5 flex items-center gap-3"></div>' +
+      '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' +
+      '<div><label class="block text-xs font-semibold mb-1">Duration (minutes)</label><input id="zsaModDuration" type="number" min="0" step="0.5" placeholder="e.g. 25" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Resource Link (optional)</label><input id="zsaModResourceUrl" type="url" placeholder="https://drive.google.com/..." class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Unlock Date (optional drip)</label><input id="zsaModUnlockAt" type="datetime-local" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
+      '</div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Lesson Notes / Summary (optional)</label><textarea id="zsaModDesc" rows="2" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></textarea></div>' +
+      '<div class="flex flex-wrap items-center justify-between gap-3">' +
+      '<label class="flex items-center gap-2 text-xs font-semibold"><input id="zsaModPreview" type="checkbox"> Free Preview (visible before enrollment)</label>' +
+      '<button id="zsaModSaveBtn" type="submit" class="px-5 py-2 rounded-full bg-primary text-white text-xs font-bold">Save Lesson</button>' +
+      '</div>' +
+      '<div id="zsaModMsg" class="hidden" role="status"></div>' +
+      '</form>' +
+      '<div id="zsaModList" class="space-y-2"></div>' +
+      '</div></div>' +
+
+      // Learner Progress Modal
+      '<div id="zsaProgressModal" class="fixed inset-0 z-[155] hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4 overflow-y-auto">' +
+      '<div class="relative w-full max-w-5xl max-h-[90vh] flex flex-col my-auto rounded-3xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 p-5 sm:p-6 shadow-2xl space-y-4">' +
+      '<button id="zsaProgressCloseBtn" type="button" aria-label="Close" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200"><i class="fas fa-times"></i></button>' +
+      '<div><h3 class="text-xl font-bold">Learner Progress</h3><p id="zsaProgStatsTitle" class="text-sm font-semibold text-primary"></p></div>' +
+      '<div class="flex flex-wrap items-center justify-between gap-2">' +
+      '<div class="flex flex-wrap items-center gap-2">' +
+      '<input id="zsaProgressSearch" type="search" placeholder="Search name or email..." class="rounded-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10">' +
+      '<span id="zsaProgressSummary" class="text-xs font-semibold text-slate-500">0 learners</span>' +
+      '</div>' +
+      '<button id="zsaProgressExportBtn" type="button" class="px-3.5 py-1.5 rounded-full bg-teal-700 text-white text-xs font-bold"><i class="fas fa-file-csv mr-1"></i>Export Progress CSV</button>' +
+      '</div>' +
+      '<div id="zsaProgressMsg" class="hidden" role="status"></div>' +
+      '<div class="overflow-auto rounded-2xl border border-slate-200 dark:border-white/10 flex-1">' +
+      '<table class="w-full min-w-[780px] text-sm"><thead class="bg-slate-50 dark:bg-dark-900/60 text-slate-500 text-left text-xs uppercase"><tr>' +
+      '<th class="px-3 py-2">Learner</th><th class="px-3 py-2">Lessons</th><th class="px-3 py-2">Progress</th><th class="px-3 py-2">Last Watched</th><th class="px-3 py-2">Access</th><th class="px-3 py-2">Certificate</th>' +
+      '</tr></thead><tbody id="zsaProgressTableBody"></tbody></table></div>' +
+      '</div></div>' +
 
       // Program Attendees Modal (Combined Website + Google Form CSV)
       '<div id="zsaAttendeesModal" class="fixed inset-0 z-[155] hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4 overflow-y-auto">' +
@@ -1932,6 +2396,13 @@
       } finally { this.value = ''; }
     });
     $('zsaAttCloseBtn').addEventListener('click', function () { $('zsaAttendeesModal').classList.add('hidden'); $('zsaAttendeesModal').classList.remove('flex'); });
+    $('zsaModCloseBtn').addEventListener('click', function () { $('zsaModulesModal').classList.add('hidden'); $('zsaModulesModal').classList.remove('flex'); });
+    $('zsaModCancelEditBtn').addEventListener('click', resetModuleForm);
+    $('zsaModVideoUrl').addEventListener('input', updateYtPreview);
+    $('zsaModForm').addEventListener('submit', saveModuleForm);
+    $('zsaProgressCloseBtn').addEventListener('click', function () { $('zsaProgressModal').classList.add('hidden'); $('zsaProgressModal').classList.remove('flex'); });
+    $('zsaProgressSearch').addEventListener('input', renderLearnerProgress);
+    $('zsaProgressExportBtn').addEventListener('click', exportProgressCsv);
     $('zsaAttSearch').addEventListener('input', renderMergedAttendees);
     $('zsaAttSourceFilter').addEventListener('change', renderMergedAttendees);
     $('zsaAttImportFile').addEventListener('change', function () {
