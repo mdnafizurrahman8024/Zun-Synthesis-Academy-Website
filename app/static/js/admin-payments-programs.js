@@ -1288,7 +1288,12 @@
       '<div><label class="block text-xs font-semibold mb-1">Partner Type</label><input id="zsaPartnerType" placeholder="Academic / Research / Club" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Display Order</label><input id="zsaPartnerOrder" type="number" value="0" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
       '</div>' +
-      '<div><label class="block text-xs font-semibold mb-1">Logo URL (PNG/SVG/HTTPS)</label><input id="zsaPartnerLogo" type="url" placeholder="https://..." class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Logo URL (PNG/SVG/HTTPS or upload below)</label><input id="zsaPartnerLogo" type="url" placeholder="https://..." class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10">' +
+      '<div class="flex flex-wrap items-center gap-2 mt-2">' +
+      '<label for="zsaPartnerLogoFile" class="cursor-pointer px-3 py-1 rounded-full border border-slate-300 dark:border-white/15 text-[11px] font-semibold hover:border-primary"><i class="fas fa-upload mr-1"></i>Upload Logo (auto-WebP)</label>' +
+      '<input id="zsaPartnerLogoFile" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">' +
+      '<span id="zsaPartnerLogoStatus" class="text-[11px] text-slate-500"></span>' +
+      '</div></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Website URL (optional)</label><input id="zsaPartnerWebsite" type="url" placeholder="https://..." class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Short Description (optional)</label><textarea id="zsaPartnerDesc" rows="2" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea></div>' +
       '<label class="flex items-center gap-2 text-xs"><input id="zsaPartnerActive" type="checkbox" checked> Active (visible on homepage &amp; certificate picker)</label>' +
@@ -1340,6 +1345,28 @@
     $('zsaPartnerNewBtn').addEventListener('click', function () { openPartnerModal(null); });
     $('zsaPartnerForm').addEventListener('submit', savePartnerForm);
     $('zsaPartnerCloseBtn').addEventListener('click', function () { $('zsaPartnerModal').classList.add('hidden'); $('zsaPartnerModal').classList.remove('flex'); });
+    $('zsaPartnerLogoFile').addEventListener('change', async function () {
+      var file = this.files && this.files[0];
+      var st = $('zsaPartnerLogoStatus');
+      if (!file || !st) return;
+      try {
+        if (!window.ZSA || !window.ZSA.imageUpload) throw new Error('Image uploader unavailable.');
+        st.textContent = 'Compressing…';
+        var compressed = await window.ZSA.imageUpload.compressImage(file, 'partner');
+        st.textContent = compressed.summary + ' · Uploading…';
+        var ctx = await getSupabaseAndSession();
+        var slug = ($('zsaPartnerName').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32)) || 'partner';
+        var url = await window.ZSA.imageUpload.uploadToStorage(ctx.client, 'partners/' + slug + '-' + Date.now() + '.' + compressed.ext, compressed);
+        $('zsaPartnerLogo').value = url;
+        st.textContent = compressed.summary + ' · Uploaded!';
+        st.className = 'text-[11px] text-emerald-600 font-semibold';
+      } catch (err) {
+        st.textContent = err.message || 'Upload failed.';
+        st.className = 'text-[11px] text-red-500 font-semibold';
+      } finally {
+        this.value = '';
+      }
+    });
 
     $('zsaRevModRefreshBtn').addEventListener('click', loadReviews);
 

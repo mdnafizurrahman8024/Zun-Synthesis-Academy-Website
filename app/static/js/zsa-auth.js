@@ -319,13 +319,23 @@
     var mobileDashBtn = $('mobileStudentDashboardNav');
     var mobileCertBtn = $('mobileMyCertsNav');
     var mobileLogoutBtn = $('mobileLogoutNav');
+    var avatarUrl = (currentProfile && currentProfile.avatar_url) || '';
+
+    function applyAvatar(el) {
+      if (!el) return;
+      if (avatarUrl && /^https:\/\//i.test(avatarUrl)) {
+        el.innerHTML = '<img src="' + avatarUrl.replace(/"/g, '&quot;') + '" alt="" class="w-full h-full object-cover rounded-full">';
+      } else {
+        el.textContent = initials;
+      }
+    }
 
     if (joinBtn) joinBtn.classList.toggle('hidden', signedIn);
     if (dashBtn) {
       dashBtn.classList.toggle('hidden', !signedIn);
       dashBtn.classList.toggle('flex', signedIn);
     }
-    if (avatar) avatar.textContent = initials;
+    applyAvatar(avatar);
     if (navLabel) navLabel.textContent = firstName;
     if (menuEmail) menuEmail.textContent = email;
 
@@ -344,7 +354,7 @@
     var dashAvatar = $('dashboardAvatar');
     var dashWelcome = $('dashboardWelcome');
     var dashEmail = $('dashboardEmail');
-    if (dashAvatar) dashAvatar.textContent = initials;
+    applyAvatar(dashAvatar);
     if (dashWelcome) dashWelcome.textContent = signedIn ? 'Welcome back, ' + firstName : 'Learner Dashboard';
     if (dashEmail) dashEmail.textContent = email;
 
@@ -382,9 +392,22 @@
     var client = await getAuthClient();
     var config = global.ZSA_SUPABASE_CONFIG;
     var table = (config && config.certificatesTable) || 'certificates';
+    var uid = String(currentSession.user.id || '').trim();
     var email = String(currentSession.user.email || '').trim();
-    var phone = String((currentProfile && currentProfile.phone) || '').trim();
     var byCode = {};
+
+    // Strictly match ONLY the authenticated user's id OR verified JWT email
+    // (never editable profile phone, to prevent spoofing).
+    if (uid) {
+      var uidRes = await client
+        .from(table)
+        .select('verify_code, student_name, course_title, course_description, issue_date, program_tier, certificate_type, status')
+        .eq('user_id', uid)
+        .order('issue_date', { ascending: false });
+      if (!uidRes.error && Array.isArray(uidRes.data)) {
+        uidRes.data.forEach(function (row) { byCode[row.verify_code] = row; });
+      }
+    }
 
     if (email) {
       var emailRes = await client
@@ -396,27 +419,6 @@
       (emailRes.data || []).forEach(function (row) {
         byCode[row.verify_code] = row;
       });
-    }
-
-    var phoneDigits = digitsOnly(phone);
-    if (phoneDigits.length >= 6) {
-      var phoneRes = await client
-        .from(table)
-        .select('verify_code, student_name, student_phone, course_title, course_description, issue_date, program_tier, certificate_type, status')
-        .not('student_phone', 'is', null)
-        .ilike('student_phone', '%' + escapeLike(phoneDigits.slice(-4)) + '%')
-        .order('issue_date', { ascending: false })
-        .limit(50);
-      if (!phoneRes.error && phoneRes.data) {
-        phoneRes.data.forEach(function (row) {
-          var rd = digitsOnly(row.student_phone);
-          if (rd && (rd.indexOf(phoneDigits) !== -1 || phoneDigits.indexOf(rd) !== -1)) {
-            var copy = Object.assign({}, row);
-            delete copy.student_phone;
-            byCode[copy.verify_code] = copy;
-          }
-        });
-      }
     }
 
     return Object.keys(byCode)
@@ -461,6 +463,16 @@
       (profile.role || 'student') +
       '</span>' +
       '</div>' +
+      '<div class="mb-6 pb-5 border-b border-slate-200/80 dark:border-white/10 flex flex-wrap items-center gap-4">' +
+      '<div id="profileAvatarPreview" class="w-16 h-16 shrink-0 rounded-full bg-gradient-to-br from-primary to-secondary text-white font-bold text-lg flex items-center justify-center overflow-hidden border-2 border-white dark:border-slate-700 shadow-sm"></div>' +
+      '<div class="min-w-0 flex-1 space-y-1.5">' +
+      '<div class="flex flex-wrap items-center gap-2">' +
+      '<label for="profileAvatarInput" class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold hover:border-primary transition-colors"><i class="fas fa-camera text-primary"></i><span>Upload Profile Photo</span></label>' +
+      '<input id="profileAvatarInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">' +
+      '<span class="text-[11px] text-slate-500">JPEG, PNG or WebP &middot; Max 1 MB (auto-optimized to WebP)</span>' +
+      '</div>' +
+      '<p id="profileAvatarStatus" class="hidden text-xs font-medium" role="status"></p>' +
+      '</div></div>' +
       '<form id="zsaProfileForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">' +
       '<div>' +
       '<label for="profileFullName" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Full Name</label>' +
@@ -500,6 +512,56 @@
     $('profilePhone').value = profile.phone || '';
     $('profileInstitution').value = profile.institution || '';
     $('profileLaunchEmails').checked = profile.receive_launch_emails !== false;
+
+    var previewBox = $('profileAvatarPreview');
+    if (previewBox) {
+      if (profile.avatar_url && /^https:\/\//i.test(profile.avatar_url)) {
+        previewBox.innerHTML = '<img src="' + profile.avatar_url.replace(/"/g, '&quot;') + '" alt="Profile photo" class="w-full h-full object-cover">';
+      } else {
+        previewBox.textContent = initialsFrom(profile.full_name, profile.email);
+      }
+    }
+    var avatarInput = $('profileAvatarInput');
+    if (avatarInput) {
+      avatarInput.addEventListener('change', async function () {
+        var file = avatarInput.files && avatarInput.files[0];
+        var st = $('profileAvatarStatus');
+        if (!file || !st) return;
+        st.classList.remove('hidden');
+        try {
+          if (!global.ZSA || !global.ZSA.imageUpload) {
+            throw new Error('Image uploader is unavailable right now.');
+          }
+          st.textContent = 'Compressing image…';
+          st.className = 'text-xs font-medium text-slate-500';
+          var compressed = await global.ZSA.imageUpload.compressImage(file, 'avatar');
+          if (previewBox) {
+            previewBox.innerHTML = '<img src="' + compressed.previewUrl + '" alt="Preview" class="w-full h-full object-cover">';
+          }
+          st.textContent = compressed.summary + ' · Uploading…';
+          var client = await getAuthClient();
+          var path = 'avatars/' + currentSession.user.id + '/avatar.' + compressed.ext;
+          var publicUrl = await global.ZSA.imageUpload.uploadToStorage(client, path, compressed);
+          var bustUrl = publicUrl + '?v=' + Date.now();
+          var upRes = await client
+            .from('profiles')
+            .update({ avatar_url: bustUrl })
+            .eq('id', currentSession.user.id)
+            .select('id, full_name, email, phone, institution, role, avatar_url, receive_launch_emails, updated_at')
+            .single();
+          if (upRes.error) throw upRes.error;
+          currentProfile = upRes.data;
+          updateNavbar();
+          st.textContent = compressed.summary + ' · Photo updated!';
+          st.className = 'text-xs font-medium text-emerald-600 dark:text-emerald-400';
+        } catch (err) {
+          st.textContent = friendlyError(err);
+          st.className = 'text-xs font-medium text-red-600 dark:text-red-400';
+        } finally {
+          avatarInput.value = '';
+        }
+      });
+    }
 
     $('dashboardLogoutBtn').addEventListener('click', handleSignOut);
     $('zsaProfileForm').addEventListener('submit', async function (event) {

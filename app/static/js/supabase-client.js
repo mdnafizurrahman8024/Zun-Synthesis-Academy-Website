@@ -91,6 +91,17 @@
     if (!code) throw new Error("A certificate verification code is required.");
 
     var client = await getClient();
+    // Use SECURITY DEFINER RPC so anonymous QR scans stay privacy-masked.
+    try {
+      var rpcRes = await client.rpc("verify_certificates_public", { search_query: code });
+      if (!rpcRes.error && Array.isArray(rpcRes.data)) {
+        var exact = rpcRes.data.find(function (row) {
+          return String(row.verify_code || "").toLowerCase() === code.toLowerCase();
+        });
+        return exact || rpcRes.data[0] || null;
+      }
+    } catch (_) {}
+
     var result = await client
       .from(config.certificatesTable)
       .select(PUBLIC_COLUMNS)
