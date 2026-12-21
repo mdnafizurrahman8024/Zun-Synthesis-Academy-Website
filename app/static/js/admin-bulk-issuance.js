@@ -212,11 +212,15 @@
       var sName = (field('bulkSigName' + i)?.value || '').trim();
       var sRole = (field('bulkSigRole' + i)?.value || '').trim();
       var sUrl = (field('bulkSigUrl' + i)?.value || '').trim();
+      var sAff = (field('bulkSigName' + i)?.dataset?.affiliation || '').trim();
+      var sText = (field('bulkSigName' + i)?.dataset?.sigText || '').trim();
       if (sName || sRole) {
         signatories.push({
           name: sName || ('Signatory ' + i),
           role: sRole || (i === 1 ? 'Founder & Director' : 'Course Instructor'),
           title: sRole || (i === 1 ? 'Founder & Director' : 'Course Instructor'),
+          affiliation: sAff,
+          signature_text: sText,
           signature_svg_or_url: sUrl,
         });
       }
@@ -527,8 +531,9 @@
   }
 
   function init() {
+    var mount = field('zsaLiveAdminMount');
     var anchor = field('breakdownSection');
-    if (!anchor || field('bulkCertificateFile')) return;
+    if ((!mount && !anchor) || field('bulkCertificateFile')) return;
 
     var section = document.createElement('section');
     section.id = 'supabaseBulkIssuanceSection';
@@ -554,6 +559,7 @@
       // Batch Controls
       '<div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-dark-900/40 p-4 space-y-4">' +
       '<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Batch Controls</h3><button id="bulkApplyControlsBtn" type="button" class="px-3.5 py-1.5 rounded-full bg-slate-800 dark:bg-white text-white dark:text-dark-900 text-xs font-semibold">Apply Controls to Batch</button></div>' +
+      '<div id="bulkSavedSignersBar" class="flex flex-wrap items-center gap-1.5 text-xs"><span class="text-[11px] text-slate-500">Saved signatories: connect Supabase admin to load.</span></div>' +
       '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">' +
       '<div><label class="block text-xs font-semibold mb-1">Default Tier</label><select id="bulkDefaultTier" class="w-full rounded-lg px-3 py-2 bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"><option value="free">Free</option><option value="paid">Paid</option></select></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Certificate Type</label><select id="bulkDefaultType" class="w-full rounded-lg px-3 py-2 bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"><option value="participation">Participation</option><option value="completion">Completion</option><option value="excellence">Excellence</option><option value="appreciation">Appreciation</option></select></div>' +
@@ -587,7 +593,11 @@
       '<p id="bulkCertificateMessage" class="hidden text-sm" role="status"></p>' +
       '<div id="bulkCertificatePreviewWrap" class="hidden overflow-x-auto rounded-xl border border-slate-200 dark:border-white/10">' +
       '<table class="w-full min-w-[1060px] text-sm"><thead class="bg-slate-50 dark:bg-dark-900/60 text-slate-500 text-left text-xs uppercase"><tr><th class="px-3 py-2">Student</th><th class="px-3 py-2">Email / Phone</th><th class="px-3 py-2">Course</th><th class="px-3 py-2">Tier</th><th class="px-3 py-2">Type</th><th class="px-3 py-2">Signs</th><th class="px-3 py-2">Collab</th><th class="px-3 py-2">Verify Code</th><th class="px-3 py-2">Email Status</th><th class="px-3 py-2">Action</th></tr></thead><tbody id="bulkCertificatePreviewBody" class="divide-y divide-slate-200 dark:divide-white/10"></tbody></table></div>';
-    anchor.parentElement.insertBefore(section, anchor.nextSibling);
+    if (mount) {
+      mount.appendChild(section);
+    } else {
+      anchor.parentElement.insertBefore(section, anchor.nextSibling);
+    }
 
     // Master Certificate Preview Modal
     var modal = document.createElement('div');
@@ -809,11 +819,70 @@
     }
   }
 
+  async function loadSavedSignersPicker() {
+    var bar = field('bulkSavedSignersBar');
+    if (!bar) return;
+    try {
+      var client = await loadSupabaseClient();
+      var res = await client
+        .from('signatories')
+        .select('*')
+        .order('display_order', { ascending: true });
+      if (res.error) throw res.error;
+      var items = res.data || [];
+      bar.replaceChildren();
+      if (!items.length) {
+        bar.innerHTML = '<span class="text-[11px] text-slate-500">No saved signatories yet. Add them in the Signatories &amp; Instructors tab.</span>';
+        return;
+      }
+      var lbl = document.createElement('span');
+      lbl.className = 'text-[11px] font-semibold text-slate-500 mr-1';
+      lbl.textContent = 'Quick-add saved signatory:';
+      bar.appendChild(lbl);
+      items.forEach(function (s) {
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-slate-300 dark:border-white/15 bg-white dark:bg-dark-800 hover:border-primary text-[11px] font-semibold';
+        chip.textContent = '+ ' + s.full_name;
+        chip.addEventListener('click', function () {
+          var n = Number(field('bulkSigCount').value || 2);
+          for (var slot = 1; slot <= 3; slot++) {
+            var cur = field('bulkSigName' + slot);
+            if (cur && (slot > n || !cur.value.trim() || cur.value.indexOf('ZSA ') === 0 || cur.value === 'Program Convener')) {
+              if (slot > n) {
+                field('bulkSigCount').value = String(slot);
+                field('bulkSigWrap2').classList.toggle('hidden', slot < 2);
+                field('bulkSigWrap3').classList.toggle('hidden', slot < 3);
+              }
+              cur.value = s.full_name;
+              cur.dataset.affiliation = s.affiliation || '';
+              cur.dataset.sigText = s.signature_text || '';
+              field('bulkSigRole' + slot).value = s.designation || '';
+              field('bulkSigUrl' + slot).value = s.signature_url || '';
+              setMessage(field('bulkCertificateMessage'), 'Applied "' + s.full_name + '" to Signatory #' + slot + '.', 'success');
+              return;
+            }
+          }
+          setMessage(field('bulkCertificateMessage'), 'All 3 signatory slots are filled.', 'error');
+        });
+        bar.appendChild(chip);
+      });
+    } catch (_) {
+      bar.innerHTML = '<span class="text-[11px] text-slate-500">Could not load saved signatories.</span>';
+    }
+  }
+
   window.addEventListener('zsa-admin-sb-auth', function (ev) {
-    if (ev.detail && ev.detail.session) loadSavedPartnersPicker();
+    if (ev.detail && ev.detail.session) {
+      loadSavedPartnersPicker();
+      loadSavedSignersPicker();
+    }
   });
   window.addEventListener('zsa-partners-updated', function () {
     loadSavedPartnersPicker();
+  });
+  window.addEventListener('zsa-signatories-updated', function () {
+    loadSavedSignersPicker();
   });
 
   window.ZSA_ADMIN_SB = {

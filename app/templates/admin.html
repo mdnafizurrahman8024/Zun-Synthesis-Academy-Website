@@ -50,6 +50,12 @@
     </section>
 
     <div id="dashboard" class="hidden space-y-8">
+      <!-- Live Supabase Admin Hub mounts here first so it sits front and center -->
+      <div id="zsaLiveAdminMount" class="space-y-8"></div>
+
+      <details class="rounded-3xl border border-slate-200 dark:border-white/10 bg-white/60 dark:bg-dark-800/40 p-4 sm:p-5">
+        <summary class="cursor-pointer font-bold text-sm text-slate-600 dark:text-slate-300 px-2 py-1 select-none">Legacy Local Tools (Optional &mdash; SQLite only)</summary>
+        <div class="space-y-8 mt-5">
       <section class="grid grid-cols-2 xl:grid-cols-4 gap-4" aria-label="Live analytics">
         <article class="p-5 rounded-2xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"><p class="text-sm text-slate-500">Registered learners</p><p id="analyticsStudents" class="text-3xl font-bold text-primary">0</p></article>
         <article class="p-5 rounded-2xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"><p class="text-sm text-slate-500">Active courses</p><p id="analyticsCourses" class="text-3xl font-bold text-primary">0</p></article>
@@ -221,6 +227,8 @@
         <div class="mb-5"><h2 class="text-2xl font-bold">Financial aid applications</h2><p class="text-sm text-slate-500 mt-1">Review each request and approve or reject it with an optional note.</p></div>
         <div id="aidRequestList" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
       </section>
+        </div>
+      </details>
     </div>
   </main>
 

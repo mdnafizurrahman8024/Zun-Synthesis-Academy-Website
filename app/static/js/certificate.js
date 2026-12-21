@@ -518,16 +518,19 @@
         var name = roleFirst ? rTitle : rName;
         var svgKey = idx === 0 ? 'founder' : idx === 1 ? 'instructor' : 'extra';
         var sigRef = s && (s.signature_svg_or_url || s.signature_url || '');
+        var sigText = String((s && s.signature_text) || '').trim();
+        var affiliation = String((s && (s.affiliation || s.organization)) || '').trim();
         return {
           role:
             role || (idx === 0 ? 'Founder & Director' : 'Course Instructor'),
           name: name || 'Zun Synthesis Academy',
+          affiliation: affiliation,
           sigRef: String(sigRef || '').trim(),
+          sigText: sigText,
           svgKey: svgKey,
         };
       })
-      .filter(Boolean)
-      .slice(0, 3);
+      .filter(Boolean);
 
     var sigsWrap = q('.cert-sigs-wrap');
     var sigsGrid = q("[data-cert='signatures']");
@@ -538,12 +541,19 @@
           {
             role: 'Founder & Director',
             name: 'Zun Synthesis Academy',
+            affiliation: '',
             sigRef: '',
+            sigText: '',
             svgKey: 'founder',
           },
         ];
       }
       sigsGrid.setAttribute('data-sig-count', String(signers.length));
+      if (signers.length > 3) {
+        sigsGrid.style.gridTemplateColumns = 'repeat(' + signers.length + ', minmax(0, 1fr))';
+      } else {
+        sigsGrid.style.gridTemplateColumns = '';
+      }
       if (sigsWrap) {
         sigsWrap.classList.toggle('cert-sigs-wrap--single', signers.length === 1);
       }
@@ -563,6 +573,11 @@
           sigImg.alt = signer.name + ' signature';
           sigImg.style.objectFit = 'contain';
           block.appendChild(sigImg);
+        } else if (signer.sigText) {
+          var cursiveEl = document.createElement('span');
+          cursiveEl.className = 'cert-sign__cursive';
+          cursiveEl.textContent = signer.sigText;
+          block.appendChild(cursiveEl);
         } else {
           var svgWrap = document.createElement('span');
           svgWrap.setAttribute('aria-hidden', 'true');
@@ -579,6 +594,12 @@
         roleEl.className = 'cert-sign__role';
         roleEl.textContent = signer.role;
         block.append(line, nameEl, roleEl);
+        if (signer.affiliation) {
+          var affEl = document.createElement('span');
+          affEl.className = 'cert-sign__aff';
+          affEl.textContent = signer.affiliation;
+          block.appendChild(affEl);
+        }
         sigsGrid.appendChild(block);
       });
     }

@@ -6,9 +6,13 @@
   var allPayments = [];
   var allPrograms = [];
   var allPartners = [];
+  var allSignatories = [];
   var allReviews = [];
   var allLogs = [];
   var reviewFilter = 'all';
+  var activeAttendeeProg = null;
+  var mergedAttendees = [];
+  var attendeeSourceFilter = 'all';
   var currentSession = null;
   var reviewRow = null;
   var launchProgram = null;
@@ -119,7 +123,7 @@
 
   function switchTab(tab) {
     activeTab = tab;
-    ['payments', 'programs', 'partners', 'reviews', 'settings', 'logs'].forEach(function (name) {
+    ['payments', 'programs', 'signatories', 'partners', 'reviews', 'settings', 'logs'].forEach(function (name) {
       var panel = $('zsaTabPanel_' + name);
       var btn = $('zsaTabBtn_' + name);
       if (panel) panel.classList.toggle('hidden', name !== tab);
@@ -132,6 +136,7 @@
     if (currentSession) {
       if (tab === 'payments') loadPayments();
       if (tab === 'programs') loadPrograms();
+      if (tab === 'signatories') loadSignatories();
       if (tab === 'partners') loadPartners();
       if (tab === 'reviews') loadReviews();
       if (tab === 'settings') loadPaymentSettings();
@@ -443,6 +448,60 @@
     }
   }
 
+  var WEEK_DAYS = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+
+  function isoToDatetimeLocal(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+      'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  function datetimeLocalToIso(val) {
+    var s = String(val || '').trim();
+    if (!s) return null;
+    var d = new Date(s);
+    if (isNaN(d.getTime())) return null;
+    return d.toISOString();
+  }
+
+  function fmtDateRange(start, end) {
+    if (!start && !end) return '';
+    var fmt = function (v) {
+      var d = new Date(String(v).length <= 10 ? v + 'T00:00:00' : v);
+      if (isNaN(d.getTime())) return String(v);
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    };
+    if (start && end) return fmt(start) + ' – ' + fmt(end);
+    return start ? 'Starts ' + fmt(start) : 'Ends ' + fmt(end);
+  }
+
+  function deadlineStatusChip(iso, label) {
+    if (!iso) return '';
+    var diff = new Date(iso).getTime() - Date.now();
+    if (isNaN(diff)) return '';
+    if (diff <= 0) {
+      return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700">' + esc(label) + ': Closed</span>';
+    }
+    if (diff <= 72 * 3600 * 1000) {
+      return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">' + esc(label) + ': Ending Soon</span>';
+    }
+    return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">' + esc(label) + ': Active</span>';
+  }
+
+  function syncClassDayChipsFromInput() {
+    var raw = ($('zsaProgClassDays')?.value || '').toLowerCase();
+    document.querySelectorAll('[data-class-day]').forEach(function (btn) {
+      var day = btn.dataset.classDay;
+      var active = new RegExp('\\b' + day.toLowerCase() + '\\b').test(raw);
+      btn.className = active
+        ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-primary text-white border border-primary'
+        : 'px-2.5 py-1 rounded-full text-[11px] font-semibold border border-slate-300 dark:border-white/15 text-slate-600 dark:text-slate-300 hover:border-primary';
+    });
+  }
+
   function renderPrograms() {
     var wrap = $('zsaProgramsList');
     if (!wrap) return;
@@ -465,17 +524,35 @@
       var launchStatus = prog.launch_notified
         ? 'Sent on ' + esc(fmtDate(prog.launch_notified_at))
         : 'Not sent';
+      var dateRange = fmtDateRange(prog.start_date, prog.end_date);
+      var schedBadgeParts = [dateRange, prog.class_days || ''].filter(Boolean);
+      var schedBadge = schedBadgeParts.length
+        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200"><i class="far fa-calendar mr-1"></i>' + esc(schedBadgeParts.join(' · ')) + '</span>'
+        : '';
+      var dlChips = [
+        deadlineStatusChip(prog.enrollment_deadline, 'Enroll'),
+        deadlineStatusChip(prog.waiver_deadline, 'Waiver'),
+        deadlineStatusChip(prog.offer_deadline, 'Offer'),
+      ].filter(Boolean).join(' ');
 
       var info = document.createElement('div');
       info.className = 'min-w-0 space-y-1';
       info.innerHTML =
-        '<div class="flex flex-wrap items-center gap-2">' + statusChip + tierChip +
+        '<div class="flex flex-wrap items-center gap-2">' + statusChip + tierChip + schedBadge +
         '<span class="text-xs font-mono text-slate-500">' + esc(prog.program_code || '') + ' / ' + esc(prog.slug) + '</span></div>' +
         '<h4 class="font-bold text-base text-slate-900 dark:text-white">' + esc(prog.title) + '</h4>' +
-        '<p class="text-xs text-slate-500">Launch Email: <strong>' + launchStatus + '</strong>' + (prog.schedule_text ? ' · ' + esc(prog.schedule_text) : '') + '</p>';
+        (dlChips ? '<div class="flex flex-wrap gap-1.5 pt-0.5">' + dlChips + '</div>' : '') +
+        '<p class="text-xs text-slate-500">Launch Email: <strong>' + launchStatus + '</strong>' + (prog.class_time ? ' · ' + esc(prog.class_time) : (prog.schedule_text ? ' · ' + esc(prog.schedule_text) : '')) + '</p>';
 
       var btns = document.createElement('div');
       btns.className = 'flex flex-wrap gap-2 shrink-0';
+
+      var attBtn = document.createElement('button');
+      attBtn.type = 'button';
+      attBtn.className = 'px-3 py-1.5 rounded-full border border-teal-400 text-teal-700 dark:text-teal-300 text-xs font-semibold hover:bg-teal-50 dark:hover:bg-teal-500/10';
+      attBtn.textContent = 'Attendees & CSV';
+      attBtn.addEventListener('click', function () { openAttendeesModal(prog); });
+      btns.appendChild(attBtn);
 
       var editBtn = document.createElement('button');
       editBtn.type = 'button';
@@ -537,6 +614,32 @@
     $('zsaProgTier').value = prog ? prog.tier : 'free';
     $('zsaProgFee').value = prog ? prog.fee_bdt : 0;
     $('zsaProgSchedule').value = prog ? (prog.schedule_text || '') : '';
+    $('zsaProgCategory').value = prog ? (prog.category || 'course') : 'free_seminar';
+    $('zsaProgShortSummary').value = prog ? (prog.short_summary || '') : '';
+    $('zsaProgCoverUrl').value = prog ? (prog.cover_image_url || '') : '';
+    $('zsaProgExternalForm').value = prog ? (prog.external_form_url || '') : '';
+    var coverPrev = $('zsaProgCoverPreview');
+    if (coverPrev) {
+      if (prog && prog.cover_image_url) {
+        coverPrev.innerHTML = '<img src="' + esc(prog.cover_image_url) + '" alt="Cover preview" class="w-full h-28 object-cover rounded-xl">';
+        coverPrev.classList.remove('hidden');
+      } else {
+        coverPrev.innerHTML = '';
+        coverPrev.classList.add('hidden');
+      }
+    }
+    var coverSt = $('zsaProgCoverStatus');
+    if (coverSt) coverSt.textContent = '';
+    $('zsaProgStartDate').value = prog ? (prog.start_date || '') : '';
+    $('zsaProgEndDate').value = prog ? (prog.end_date || '') : '';
+    $('zsaProgClassDays').value = prog ? (prog.class_days || '') : '';
+    $('zsaProgClassTime').value = prog ? (prog.class_time || '') : '';
+    $('zsaProgEnrollDeadline').value = prog ? isoToDatetimeLocal(prog.enrollment_deadline) : '';
+    $('zsaProgWaiverDeadline').value = prog ? isoToDatetimeLocal(prog.waiver_deadline) : '';
+    $('zsaProgOfferDeadline').value = prog ? isoToDatetimeLocal(prog.offer_deadline) : '';
+    $('zsaProgOfferLabel').value = prog ? (prog.offer_label || '') : '';
+    $('zsaProgScheduleNotes').value = prog ? (prog.schedule_notes || '') : '';
+    syncClassDayChipsFromInput();
     $('zsaProgDesc').value = prog ? (prog.description || '') : '';
     $('zsaProgHighlights').value = prog ? (prog.highlights || '') : '';
     $('zsaProgCta').value = prog ? (prog.cta_url || '') : '';
@@ -559,6 +662,19 @@
       tier: $('zsaProgTier').value,
       fee_bdt: Number($('zsaProgFee').value || 0),
       schedule_text: $('zsaProgSchedule').value.trim(),
+      category: $('zsaProgCategory').value || 'course',
+      short_summary: $('zsaProgShortSummary').value.trim() || null,
+      cover_image_url: $('zsaProgCoverUrl').value.trim() || null,
+      external_form_url: $('zsaProgExternalForm').value.trim() || null,
+      start_date: $('zsaProgStartDate').value.trim() || null,
+      end_date: $('zsaProgEndDate').value.trim() || null,
+      class_days: $('zsaProgClassDays').value.trim() || null,
+      class_time: $('zsaProgClassTime').value.trim() || null,
+      enrollment_deadline: datetimeLocalToIso($('zsaProgEnrollDeadline').value),
+      waiver_deadline: datetimeLocalToIso($('zsaProgWaiverDeadline').value),
+      offer_deadline: datetimeLocalToIso($('zsaProgOfferDeadline').value),
+      offer_label: $('zsaProgOfferLabel').value.trim() || null,
+      schedule_notes: $('zsaProgScheduleNotes').value.trim() || null,
       description: $('zsaProgDesc').value.trim(),
       highlights: $('zsaProgHighlights').value.trim(),
       cta_url: $('zsaProgCta').value.trim(),
@@ -567,6 +683,9 @@
     };
     if (!payload.title || !payload.slug) {
       return showToast(msg, 'Title and slug are required.', 'error');
+    }
+    if (payload.start_date && payload.end_date && payload.end_date < payload.start_date) {
+      return showToast(msg, 'End date cannot be earlier than start date.', 'error');
     }
     try {
       var ctx = await getSupabaseAndSession();
@@ -750,6 +869,319 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Program Attendees Modal (Website + Google Form CSV Merge & Excel Export)
+  // ---------------------------------------------------------------------------
+  async function loadXlsxForAttendees() {
+    if (window.XLSX) return window.XLSX;
+    if (window.__zsaXlsxPromise) return window.__zsaXlsxPromise;
+    window.__zsaXlsxPromise = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+      s.async = true;
+      s.onload = function () { resolve(window.XLSX); };
+      s.onerror = function () { reject(new Error('Could not load CSV parser (SheetJS).')); };
+      document.head.appendChild(s);
+    });
+    return window.__zsaXlsxPromise;
+  }
+
+  async function openAttendeesModal(prog) {
+    activeAttendeeProg = prog;
+    attendeeSourceFilter = 'all';
+    $('zsaAttProgTitle').textContent = prog.title;
+    $('zsaAttMsg').classList.add('hidden');
+    $('zsaAttSearch').value = '';
+    $('zsaAttSourceFilter').value = 'all';
+    $('zsaAttendeesModal').classList.remove('hidden');
+    $('zsaAttendeesModal').classList.add('flex');
+    await loadMergedAttendees();
+  }
+
+  async function loadMergedAttendees() {
+    if (!activeAttendeeProg) return;
+    var msg = $('zsaAttMsg');
+    try {
+      var ctx = await getSupabaseAndSession();
+      var progSlug = activeAttendeeProg.slug;
+      var progId = activeAttendeeProg.id;
+      var payRes = await ctx.client
+        .from('payments')
+        .select('student_name, student_email, student_phone, institution, status, created_at')
+        .or('program_id.eq.' + progSlug + ',program_id.eq.' + progId);
+      var formRes = await ctx.client
+        .from('program_attendees')
+        .select('student_name, student_email, student_phone, institution, status, source, registered_at')
+        .or('program_id.eq.' + progSlug + ',program_id.eq.' + progId);
+      if (payRes.error) throw payRes.error;
+      if (formRes.error) throw formRes.error;
+
+      var byEmail = {};
+      (payRes.data || []).forEach(function (r) {
+        var key = String(r.student_email || '').trim().toLowerCase();
+        if (!key) return;
+        byEmail[key] = {
+          student_name: r.student_name || '',
+          student_email: key,
+          student_phone: r.student_phone || '',
+          institution: r.institution || '',
+          program_title: activeAttendeeProg.title,
+          source: 'Website',
+          status: r.status || 'approved',
+          registered_at: r.created_at || '',
+        };
+      });
+      (formRes.data || []).forEach(function (r) {
+        var key = String(r.student_email || '').trim().toLowerCase();
+        if (!key) return;
+        if (byEmail[key]) {
+          byEmail[key].source = 'Website + Google Form';
+          if (!byEmail[key].student_phone && r.student_phone) byEmail[key].student_phone = r.student_phone;
+          if (!byEmail[key].institution && r.institution) byEmail[key].institution = r.institution;
+        } else {
+          byEmail[key] = {
+            student_name: r.student_name || '',
+            student_email: key,
+            student_phone: r.student_phone || '',
+            institution: r.institution || '',
+            program_title: activeAttendeeProg.title,
+            source: 'Google Form',
+            status: r.status || 'registered',
+            registered_at: r.registered_at || '',
+          };
+        }
+      });
+
+      mergedAttendees = Object.keys(byEmail).map(function (k) { return byEmail[k]; });
+      renderMergedAttendees();
+    } catch (err) {
+      showToast(msg, err.message || 'Could not load attendees.', 'error');
+    }
+  }
+
+  function renderMergedAttendees() {
+    var tbody = $('zsaAttTableBody');
+    var countEl = $('zsaAttCount');
+    var q = ($('zsaAttSearch').value || '').trim().toLowerCase();
+    var src = $('zsaAttSourceFilter').value || 'all';
+
+    var list = mergedAttendees.filter(function (r) {
+      if (src === 'website' && r.source.indexOf('Website') === -1) return false;
+      if (src === 'google_form' && r.source.indexOf('Google Form') === -1) return false;
+      if (q) {
+        var hay = [r.student_name, r.student_email, r.student_phone, r.institution].join(' ').toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+    if (countEl) countEl.textContent = list.length + ' of ' + mergedAttendees.length + ' attendee(s)';
+    tbody.replaceChildren();
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="px-3 py-5 text-center text-slate-500 text-xs">No attendees yet.</td></tr>';
+      return;
+    }
+    list.forEach(function (r) {
+      var tr = document.createElement('tr');
+      tr.className = 'border-t border-slate-200 dark:border-white/10 text-xs';
+      tr.innerHTML =
+        '<td class="px-3 py-2 font-semibold">' + esc(r.student_name) + '</td>' +
+        '<td class="px-3 py-2">' + esc(r.student_email) + '</td>' +
+        '<td class="px-3 py-2">' + esc(r.student_phone || '—') + '</td>' +
+        '<td class="px-3 py-2">' + esc(r.institution || '—') + '</td>' +
+        '<td class="px-3 py-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ' +
+        (r.source === 'Website + Google Form' ? 'bg-indigo-100 text-indigo-800' : r.source === 'Website' ? 'bg-teal-100 text-teal-800' : 'bg-amber-100 text-amber-800') +
+        '">' + esc(r.source) + '</span></td>' +
+        '<td class="px-3 py-2 whitespace-nowrap">' + esc(r.status) + '</td>';
+      tbody.appendChild(tr);
+    });
+  }
+
+  function findCol(row, patterns) {
+    var keys = Object.keys(row);
+    for (var i = 0; i < patterns.length; i++) {
+      for (var j = 0; j < keys.length; j++) {
+        if (patterns[i].test(keys[j].trim())) return String(row[keys[j]] == null ? '' : row[keys[j]]).trim();
+      }
+    }
+    return '';
+  }
+
+  async function handleGoogleFormCsvImport(file) {
+    if (!file || !activeAttendeeProg) return;
+    var msg = $('zsaAttMsg');
+    try {
+      var xlsx = await loadXlsxForAttendees();
+      var wb = xlsx.read(await file.arrayBuffer(), { type: 'array' });
+      var sheet = wb.Sheets[wb.SheetNames[0]];
+      var rows = xlsx.utils.sheet_to_json(sheet, { defval: '', raw: false, blankrows: false });
+      if (!rows.length) throw new Error('The uploaded CSV has no rows.');
+
+      var dedup = {};
+      rows.forEach(function (r) {
+        var email = findCol(r, [/^email$/i, /e-?mail/i]).toLowerCase();
+        var name = findCol(r, [/^full\s*name$/i, /^name$/i, /student\s*name/i, /your\s*name/i]);
+        var phone = findCol(r, [/phone/i, /whatsapp/i, /mobile/i, /contact/i]);
+        var inst = findCol(r, [/institution/i, /university/i, /organization/i, /college/i, /affiliation/i]);
+        if (!email || email.indexOf('@') === -1) return;
+        dedup[email] = {
+          program_id: activeAttendeeProg.slug,
+          program_title: activeAttendeeProg.title,
+          student_name: name || email.split('@')[0],
+          student_email: email,
+          student_phone: phone,
+          institution: inst,
+          source: 'google_form',
+          status: 'registered',
+        };
+      });
+      var payload = Object.keys(dedup).map(function (k) { return dedup[k]; });
+      if (!payload.length) throw new Error('No valid email rows found in CSV.');
+
+      var ctx = await getSupabaseAndSession();
+      var res = await ctx.client.from('program_attendees').upsert(payload, { onConflict: 'program_id,student_email' });
+      if (res.error) {
+        // Fallback insert ignore for functional index conflict
+        var insRes = await ctx.client.from('program_attendees').insert(payload);
+        if (insRes.error && insRes.error.code !== '23505') throw insRes.error;
+      }
+      showToast(msg, 'Imported ' + payload.length + ' Google Form attendee(s) cleanly.', 'success');
+      await loadMergedAttendees();
+    } catch (err) {
+      showToast(msg, err.message || 'Could not import CSV.', 'error');
+    }
+  }
+
+  function exportCombinedAttendeesCsv() {
+    if (!activeAttendeeProg || !mergedAttendees.length) {
+      return showToast($('zsaAttMsg'), 'No attendees to export.', 'error');
+    }
+    var cols = ['student_name', 'student_email', 'student_phone', 'institution', 'program_title', 'source', 'status', 'registered_at'];
+    window.ZSA_ADMIN_SB.downloadCsv(
+      'ZSA-Attendees-' + activeAttendeeProg.slug + '.csv',
+      cols,
+      mergedAttendees
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Tab: Signatories & Instructors (Reusable Presets)
+  // ---------------------------------------------------------------------------
+  async function loadSignatories() {
+    var msg = $('zsaSigAdminMsg');
+    hideEl(msg);
+    try {
+      var ctx = await getSupabaseAndSession();
+      var res = await ctx.client.from('signatories').select('*').order('display_order', { ascending: true }).order('created_at', { ascending: true });
+      if (res.error) throw res.error;
+      allSignatories = res.data || [];
+      renderSignatories();
+      window.dispatchEvent(new CustomEvent('zsa-signatories-updated', { detail: allSignatories }));
+    } catch (err) {
+      showToast(msg, err.message || 'Could not load signatories.', 'error');
+    }
+  }
+
+  function renderSignatories() {
+    var wrap = $('zsaSignatoriesList');
+    if (!wrap) return;
+    wrap.replaceChildren();
+    if (!allSignatories.length) {
+      wrap.innerHTML = '<p class="text-sm text-slate-500 py-4 text-center">No signatories or instructors added yet.</p>';
+      return;
+    }
+    allSignatories.forEach(function (s) {
+      var card = document.createElement('article');
+      card.className = 'rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-dark-900/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4';
+      var sigPreview = s.signature_url
+        ? '<img src="' + esc(s.signature_url) + '" alt="Signature" class="h-10 max-w-[140px] object-contain bg-white rounded border border-slate-200 px-2 py-0.5">'
+        : '<span class="font-serif italic font-bold text-lg text-navy dark:text-sky-200">' + esc(s.signature_text || s.full_name) + '</span>';
+      var avatar = s.photo_url
+        ? '<img src="' + esc(s.photo_url) + '" alt="' + esc(s.full_name) + '" class="w-11 h-11 rounded-full object-cover border border-slate-200 shrink-0">'
+        : '';
+      card.innerHTML =
+        '<div class="flex items-center gap-3 min-w-0">' + avatar +
+        '<div class="min-w-0 space-y-0.5">' +
+        '<div class="flex flex-wrap items-center gap-1.5">' +
+        '<strong class="text-sm text-slate-900 dark:text-white">' + esc(s.full_name) + '</strong>' +
+        (s.is_instructor ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">Instructor</span>' : '') +
+        (s.is_default ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Default</span>' : '') +
+        '</div>' +
+        '<p class="text-xs text-slate-600 dark:text-slate-300">' + esc(s.designation || '—') + (s.affiliation ? ' · ' + esc(s.affiliation) : '') + '</p>' +
+        '<div class="pt-1">' + sigPreview + '</div></div></div>';
+
+      var btns = document.createElement('div');
+      btns.className = 'flex flex-wrap gap-2 shrink-0';
+      var editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'px-3 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold';
+      editBtn.textContent = 'Edit';
+      editBtn.addEventListener('click', function () { openSignatoryModal(s); });
+      var delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'px-3 py-1.5 rounded-full bg-red-50 dark:bg-red-500/10 text-red-600 text-xs font-semibold';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', async function () {
+        if (!confirm('Delete "' + s.full_name + '"?')) return;
+        var ctx = await getSupabaseAndSession();
+        var res = await ctx.client.from('signatories').delete().eq('id', s.id);
+        if (res.error) return showToast($('zsaSigAdminMsg'), res.error.message, 'error');
+        loadSignatories();
+      });
+      btns.append(editBtn, delBtn);
+      card.appendChild(btns);
+      wrap.appendChild(card);
+    });
+  }
+
+  function openSignatoryModal(s) {
+    hideEl($('zsaSigModalMsg'));
+    $('zsaSigModalTitle').textContent = s ? 'Edit Signatory / Instructor' : 'Add Signatory / Instructor';
+    $('zsaSigId').value = s ? s.id : '';
+    $('zsaSigFullName').value = s ? s.full_name : '';
+    $('zsaSigDesignation').value = s ? (s.designation || '') : '';
+    $('zsaSigAffiliation').value = s ? (s.affiliation || '') : '';
+    $('zsaSigUrl').value = s ? (s.signature_url || '') : '';
+    $('zsaSigText').value = s ? (s.signature_text || '') : '';
+    $('zsaSigPhotoUrl').value = s ? (s.photo_url || '') : '';
+    $('zsaSigOrder').value = s ? (s.display_order || 0) : 0;
+    $('zsaSigIsInstructor').checked = s ? Boolean(s.is_instructor) : false;
+    $('zsaSigIsDefault').checked = s ? Boolean(s.is_default) : false;
+    $('zsaSigModal').classList.remove('hidden');
+    $('zsaSigModal').classList.add('flex');
+  }
+
+  async function saveSignatoryForm(e) {
+    e.preventDefault();
+    var msg = $('zsaSigModalMsg');
+    hideEl(msg);
+    var id = $('zsaSigId').value.trim();
+    var payload = {
+      full_name: $('zsaSigFullName').value.trim(),
+      designation: $('zsaSigDesignation').value.trim(),
+      affiliation: $('zsaSigAffiliation').value.trim(),
+      signature_url: $('zsaSigUrl').value.trim(),
+      signature_text: $('zsaSigText').value.trim(),
+      photo_url: $('zsaSigPhotoUrl').value.trim(),
+      display_order: Number($('zsaSigOrder').value || 0),
+      is_instructor: $('zsaSigIsInstructor').checked,
+      is_default: $('zsaSigIsDefault').checked,
+    };
+    if (!payload.full_name) return showToast(msg, 'Full name is required.', 'error');
+    try {
+      var ctx = await getSupabaseAndSession();
+      var res = id
+        ? await ctx.client.from('signatories').update(payload).eq('id', id)
+        : await ctx.client.from('signatories').insert(payload);
+      if (res.error) throw res.error;
+      $('zsaSigModal').classList.add('hidden');
+      $('zsaSigModal').classList.remove('flex');
+      showToast($('zsaSigAdminMsg'), 'Saved: ' + payload.full_name, 'success');
+      loadSignatories();
+    } catch (err) {
+      showToast(msg, err.message || 'Could not save signatory.', 'error');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Tab: Partners & Collaborations
   // ---------------------------------------------------------------------------
   async function loadPartners() {
@@ -802,6 +1234,13 @@
 
       var btns = document.createElement('div');
       btns.className = 'flex flex-wrap gap-2 shrink-0';
+
+      var attBtn = document.createElement('button');
+      attBtn.type = 'button';
+      attBtn.className = 'px-3 py-1.5 rounded-full border border-teal-400 text-teal-700 dark:text-teal-300 text-xs font-semibold hover:bg-teal-50 dark:hover:bg-teal-500/10';
+      attBtn.textContent = 'Attendees & CSV';
+      attBtn.addEventListener('click', function () { openAttendeesModal(prog); });
+      btns.appendChild(attBtn);
 
       var editBtn = document.createElement('button');
       editBtn.type = 'button';
@@ -1094,8 +1533,9 @@
   }
 
   function buildHub() {
+    var mount = $('zsaLiveAdminMount');
     var anchor = $('supabaseBulkIssuanceSection') || $('breakdownSection');
-    if (!anchor || $('zsaSupabaseAdminHub')) return;
+    if ((!mount && !anchor) || $('zsaSupabaseAdminHub')) return;
 
     var hub = document.createElement('section');
     hub.id = 'zsaSupabaseAdminHub';
@@ -1107,6 +1547,7 @@
       '<div class="flex flex-wrap gap-2" role="tablist">' +
       '<button id="zsaTabBtn_payments" type="button">Payments &amp; Waivers</button>' +
       '<button id="zsaTabBtn_programs" type="button">Programs &amp; Launch</button>' +
+      '<button id="zsaTabBtn_signatories" type="button">Signatories &amp; Instructors</button>' +
       '<button id="zsaTabBtn_partners" type="button">Partners</button>' +
       '<button id="zsaTabBtn_reviews" type="button">Reviews</button>' +
       '<button id="zsaTabBtn_settings" type="button">Payment Settings</button>' +
@@ -1147,6 +1588,18 @@
       '</div></div>' +
       '<div id="zsaProgAdminMsg" class="hidden" role="status"></div>' +
       '<div id="zsaProgramsList" class="space-y-3"></div>' +
+      '</div>' +
+
+      // Tab: Signatories & Instructors
+      '<div id="zsaTabPanel_signatories" class="hidden space-y-4">' +
+      '<div class="flex flex-wrap items-center justify-between gap-3">' +
+      '<p class="text-sm text-slate-500">Reusable signatories and instructors for certificate batches and program pages.</p>' +
+      '<div class="flex gap-2">' +
+      '<button id="zsaSigRefreshBtn" type="button" class="px-3.5 py-2 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold">Refresh</button>' +
+      '<button id="zsaSigNewBtn" type="button" class="px-4 py-2 rounded-full bg-primary text-white text-xs font-bold"><i class="fas fa-plus mr-1"></i>Add Signatory / Instructor</button>' +
+      '</div></div>' +
+      '<div id="zsaSigAdminMsg" class="hidden" role="status"></div>' +
+      '<div id="zsaSignatoriesList" class="space-y-3"></div>' +
       '</div>' +
 
       // Tab: Partners & Collaborations
@@ -1215,7 +1668,11 @@
       '</div>' +
       '</div>';
 
-    anchor.parentElement.insertBefore(hub, anchor.nextSibling);
+    if (mount) {
+      mount.insertBefore(hub, mount.firstChild);
+    } else {
+      anchor.parentElement.insertBefore(hub, anchor.nextSibling);
+    }
 
     // Modals: Payment/Waiver Review, Program Create/Edit, Launch Broadcast
     var modalsWrap = document.createElement('div');
@@ -1238,17 +1695,47 @@
 
       // Program modal
       '<div id="zsaProgramModal" class="fixed inset-0 z-[155] hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4 overflow-y-auto">' +
-      '<form id="zsaProgramForm" class="relative w-full max-w-xl my-auto rounded-3xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 p-6 shadow-2xl space-y-3">' +
+      '<form id="zsaProgramForm" class="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto my-auto rounded-3xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 p-6 shadow-2xl space-y-3">' +
       '<button id="zsaProgCloseBtn" type="button" aria-label="Close" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200"><i class="fas fa-times"></i></button>' +
       '<h3 id="zsaProgModalTitle" class="text-xl font-bold">Program</h3><input id="zsaProgId" type="hidden">' +
+      '<div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-dark-900/40 p-3.5 space-y-2">' +
+      '<p class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Cover Image (optional, auto-WebP)</p>' +
+      '<div id="zsaProgCoverPreview" class="hidden"></div>' +
+      '<div class="flex flex-wrap items-center gap-2">' +
+      '<input id="zsaProgCoverUrl" type="url" placeholder="https://... or upload image" class="flex-1 min-w-[200px] rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10">' +
+      '<label for="zsaProgCoverFile" class="cursor-pointer px-3.5 py-2 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold hover:border-primary"><i class="fas fa-upload mr-1"></i>Upload Cover</label>' +
+      '<input id="zsaProgCoverFile" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">' +
+      '</div><p id="zsaProgCoverStatus" class="text-[11px] text-slate-500"></p></div>' +
       '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
       '<div><label class="block text-xs font-semibold mb-1">Title *</label><input id="zsaProgTitle" required class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Slug *</label><input id="zsaProgSlug" required pattern="[a-z0-9-]+" placeholder="next-gen-sequencing" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Category</label><select id="zsaProgCategory" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"><option value="free_seminar">Free Seminar</option><option value="paid_course">Paid Course</option><option value="workshop">Workshop</option><option value="course">Course</option></select></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Program Code (ref prefix)</label><input id="zsaProgCode" maxlength="8" placeholder="NGS" class="w-full rounded-xl px-3 py-2 text-sm uppercase bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Tier</label><select id="zsaProgTier" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"><option value="free">Free</option><option value="paid">Paid</option></select></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Fee (BDT)</label><input id="zsaProgFee" type="number" min="0" step="0.01" value="0" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Schedule / Duration</label><input id="zsaProgSchedule" placeholder="Starts 15 Jan 2027 · 4 weeks" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">External Google Form URL (optional)</label><input id="zsaProgExternalForm" type="url" placeholder="https://forms.gle/..." class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
       '</div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Brief Summary / Short Description (shown on cards)</label><input id="zsaProgShortSummary" maxlength="260" placeholder="One concise line shown under the title" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-dark-900/40 p-3.5 space-y-3">' +
+      '<p class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Schedule &amp; Deadlines</p>' +
+      '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+      '<div><label class="block text-xs font-semibold mb-1">Start Date</label><input id="zsaProgStartDate" type="date" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">End Date</label><input id="zsaProgEndDate" type="date" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
+      '</div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Class Days (quick-select or edit)</label>' +
+      '<div class="flex flex-wrap gap-1.5 mb-2">' +
+      WEEK_DAYS.map(function (d) { return '<button type="button" data-class-day="' + d + '" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border border-slate-300 dark:border-white/15">' + d + '</button>'; }).join('') +
+      '</div>' +
+      '<input id="zsaProgClassDays" placeholder="e.g. Sun, Tue, Thu or Fri &amp; Sat" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
+      '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+      '<div><label class="block text-xs font-semibold mb-1">Class Time &amp; Timezone</label><input id="zsaProgClassTime" placeholder="8:00 PM – 9:30 PM BST" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Schedule / Platform Notes</label><input id="zsaProgScheduleNotes" placeholder="Live on Zoom + Recorded Access" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Enrollment Deadline</label><input id="zsaProgEnrollDeadline" type="datetime-local" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Waiver / Scholarship Deadline</label><input id="zsaProgWaiverDeadline" type="datetime-local" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Discount / Offer Deadline</label><input id="zsaProgOfferDeadline" type="datetime-local" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Offer Label</label><input id="zsaProgOfferLabel" placeholder="e.g. Early Bird 40% Off" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
+      '</div></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Description</label><textarea id="zsaProgDesc" rows="2" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Highlights (one bullet per line)</label><textarea id="zsaProgHighlights" rows="2" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Details / CTA URL (optional)</label><input id="zsaProgCta" type="url" placeholder="https://..." class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
@@ -1299,11 +1786,53 @@
       '<label class="flex items-center gap-2 text-xs"><input id="zsaPartnerActive" type="checkbox" checked> Active (visible on homepage &amp; certificate picker)</label>' +
       '<div id="zsaPartnerModalMsg" class="hidden" role="status"></div>' +
       '<div class="flex justify-end"><button type="submit" class="px-5 py-2 rounded-full bg-primary text-white text-sm font-bold">Save Partner</button></div>' +
+      '</form></div>' +
+
+      // Program Attendees Modal (Combined Website + Google Form CSV)
+      '<div id="zsaAttendeesModal" class="fixed inset-0 z-[155] hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4 overflow-y-auto">' +
+      '<div class="relative w-full max-w-4xl max-h-[90vh] flex flex-col my-auto rounded-3xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 p-6 shadow-2xl space-y-4">' +
+      '<button id="zsaAttCloseBtn" type="button" aria-label="Close" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200"><i class="fas fa-times"></i></button>' +
+      '<div><h3 class="text-xl font-bold">Program Attendees &amp; CSV</h3><p id="zsaAttProgTitle" class="text-sm text-primary font-semibold"></p></div>' +
+      '<div class="flex flex-wrap items-center justify-between gap-2">' +
+      '<div class="flex flex-wrap items-center gap-2">' +
+      '<input id="zsaAttSearch" type="search" placeholder="Search name, email, phone..." class="rounded-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10">' +
+      '<select id="zsaAttSourceFilter" class="rounded-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"><option value="all">All Sources</option><option value="website">Website</option><option value="google_form">Google Form</option></select>' +
+      '<span id="zsaAttCount" class="text-xs font-semibold text-slate-500">0 attendee(s)</span>' +
+      '</div>' +
+      '<div class="flex flex-wrap gap-2">' +
+      '<label for="zsaAttImportFile" class="cursor-pointer px-3.5 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold hover:border-primary"><i class="fas fa-upload mr-1"></i>Import Google Form CSV</label>' +
+      '<input id="zsaAttImportFile" type="file" accept=".csv,.xlsx,.xls" class="hidden">' +
+      '<button id="zsaAttExportBtn" type="button" class="px-3.5 py-1.5 rounded-full bg-teal-700 text-white text-xs font-bold"><i class="fas fa-file-csv mr-1"></i>Export Combined CSV</button>' +
+      '</div></div>' +
+      '<div id="zsaAttMsg" class="hidden" role="status"></div>' +
+      '<div class="overflow-auto rounded-2xl border border-slate-200 dark:border-white/10 flex-1">' +
+      '<table class="w-full min-w-[680px] text-sm"><thead class="bg-slate-50 dark:bg-dark-900/60 text-slate-500 text-left text-xs uppercase"><tr>' +
+      '<th class="px-3 py-2">Name</th><th class="px-3 py-2">Email</th><th class="px-3 py-2">Phone</th><th class="px-3 py-2">Institution</th><th class="px-3 py-2">Source</th><th class="px-3 py-2">Status</th>' +
+      '</tr></thead><tbody id="zsaAttTableBody"></tbody></table></div></div></div>' +
+
+      // Signatory / Instructor Modal
+      '<div id="zsaSigModal" class="fixed inset-0 z-[155] hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4 overflow-y-auto">' +
+      '<form id="zsaSigForm" class="relative w-full max-w-lg max-h-[90vh] overflow-y-auto my-auto rounded-3xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 p-6 shadow-2xl space-y-3">' +
+      '<button id="zsaSigCloseBtn" type="button" aria-label="Close" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200"><i class="fas fa-times"></i></button>' +
+      '<h3 id="zsaSigModalTitle" class="text-xl font-bold">Signatory / Instructor</h3><input id="zsaSigId" type="hidden">' +
+      '<div><label class="block text-xs font-semibold mb-1">Full Name &amp; Credentials *</label><input id="zsaSigFullName" required placeholder="e.g. Dr. Ahmed Faisal, Ph.D." class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+      '<div><label class="block text-xs font-semibold mb-1">Designation / Title</label><input id="zsaSigDesignation" placeholder="Executive Director" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Display Order</label><input id="zsaSigOrder" type="number" value="0" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '</div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Organization / Affiliation (optional)</label><input id="zsaSigAffiliation" placeholder="University of Rajshahi" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Signature Image URL (or upload transparent PNG)</label><input id="zsaSigUrl" type="url" placeholder="https://..." class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10">' +
+      '<div class="flex flex-wrap items-center gap-2 mt-1.5"><label for="zsaSigImgFile" class="cursor-pointer px-3 py-1 rounded-full border border-slate-300 dark:border-white/15 text-[11px] font-semibold"><i class="fas fa-upload mr-1"></i>Upload Signature</label><input id="zsaSigImgFile" type="file" accept="image/png,image/webp,image/jpeg" class="hidden"><span id="zsaSigImgStatus" class="text-[11px] text-slate-500"></span></div></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">OR Typed Cursive Signature Text</label><input id="zsaSigText" placeholder="e.g. Dr. Ahmed Faisal" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Instructor Profile Photo URL (optional)</label><input id="zsaSigPhotoUrl" type="url" placeholder="https://..." class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div class="flex flex-wrap gap-4 text-xs"><label class="flex items-center gap-2"><input id="zsaSigIsInstructor" type="checkbox"> Is Instructor</label><label class="flex items-center gap-2"><input id="zsaSigIsDefault" type="checkbox"> Default Signer</label></div>' +
+      '<div id="zsaSigModalMsg" class="hidden" role="status"></div>' +
+      '<div class="flex justify-end"><button type="submit" class="px-5 py-2 rounded-full bg-primary text-white text-sm font-bold">Save</button></div>' +
       '</form></div>';
     document.body.appendChild(modalsWrap);
 
     // Wire tabs & filters
-    ['payments', 'programs', 'partners', 'reviews', 'settings', 'logs'].forEach(function (name) {
+    ['payments', 'programs', 'signatories', 'partners', 'reviews', 'settings', 'logs'].forEach(function (name) {
       $('zsaTabBtn_' + name).addEventListener('click', function () { switchTab(name); });
     });
     document.querySelectorAll('[data-rev-filter]').forEach(function (btn) {
@@ -1340,8 +1869,76 @@
     $('zsaProgRefreshBtn').addEventListener('click', loadPrograms);
     $('zsaProgNewBtn').addEventListener('click', function () { openProgramModal(null); });
     $('zsaProgramForm').addEventListener('submit', saveProgramForm);
+    $('zsaProgClassDays').addEventListener('input', syncClassDayChipsFromInput);
+    document.querySelectorAll('[data-class-day]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var day = btn.dataset.classDay;
+        var current = ($('zsaProgClassDays').value || '').split(/[,\s&]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+        var idx = current.findIndex(function (s) { return s.toLowerCase() === day.toLowerCase(); });
+        if (idx === -1) current.push(day);
+        else current.splice(idx, 1);
+        current.sort(function (a, b) {
+          var ia = WEEK_DAYS.findIndex(function (w) { return w.toLowerCase() === a.toLowerCase(); });
+          var ib = WEEK_DAYS.findIndex(function (w) { return w.toLowerCase() === b.toLowerCase(); });
+          return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        });
+        $('zsaProgClassDays').value = current.join(', ');
+        syncClassDayChipsFromInput();
+      });
+    });
 
     $('zsaPartnerRefreshBtn').addEventListener('click', loadPartners);
+    $('zsaSigRefreshBtn').addEventListener('click', loadSignatories);
+    $('zsaSigNewBtn').addEventListener('click', function () { openSignatoryModal(null); });
+    $('zsaSigCloseBtn').addEventListener('click', function () { $('zsaSigModal').classList.add('hidden'); $('zsaSigModal').classList.remove('flex'); });
+    $('zsaSigForm').addEventListener('submit', saveSignatoryForm);
+    $('zsaSigImgFile').addEventListener('change', async function () {
+      var file = this.files && this.files[0];
+      var st = $('zsaSigImgStatus');
+      if (!file || !st) return;
+      try {
+        var compressed = await window.ZSA.imageUpload.compressImage(file, 'partner');
+        var ctx = await getSupabaseAndSession();
+        var slug = ($('zsaSigFullName').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 28)) || 'sig';
+        var url = await window.ZSA.imageUpload.uploadToStorage(ctx.client, 'partners/sig-' + slug + '-' + Date.now() + '.' + compressed.ext, compressed);
+        $('zsaSigUrl').value = url;
+        st.textContent = compressed.summary + ' · Uploaded!';
+        st.className = 'text-[11px] text-emerald-600 font-semibold';
+      } catch (err) {
+        st.textContent = err.message || 'Upload failed.';
+        st.className = 'text-[11px] text-red-500 font-semibold';
+      } finally { this.value = ''; }
+    });
+    $('zsaProgCoverFile').addEventListener('change', async function () {
+      var file = this.files && this.files[0];
+      var st = $('zsaProgCoverStatus');
+      if (!file || !st) return;
+      try {
+        var compressed = await window.ZSA.imageUpload.compressImage(file, 'banner');
+        var ctx = await getSupabaseAndSession();
+        var slug = ($('zsaProgSlug').value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 32)) || 'program';
+        var url = await window.ZSA.imageUpload.uploadToStorage(ctx.client, 'programs/' + slug + '-' + Date.now() + '.' + compressed.ext, compressed);
+        $('zsaProgCoverUrl').value = url;
+        var prev = $('zsaProgCoverPreview');
+        if (prev) {
+          prev.innerHTML = '<img src="' + esc(url) + '" alt="Cover preview" class="w-full h-28 object-cover rounded-xl">';
+          prev.classList.remove('hidden');
+        }
+        st.textContent = compressed.summary + ' · Uploaded!';
+        st.className = 'text-[11px] text-emerald-600 font-semibold';
+      } catch (err) {
+        st.textContent = err.message || 'Upload failed.';
+        st.className = 'text-[11px] text-red-500 font-semibold';
+      } finally { this.value = ''; }
+    });
+    $('zsaAttCloseBtn').addEventListener('click', function () { $('zsaAttendeesModal').classList.add('hidden'); $('zsaAttendeesModal').classList.remove('flex'); });
+    $('zsaAttSearch').addEventListener('input', renderMergedAttendees);
+    $('zsaAttSourceFilter').addEventListener('change', renderMergedAttendees);
+    $('zsaAttImportFile').addEventListener('change', function () {
+      if (this.files && this.files[0]) handleGoogleFormCsvImport(this.files[0]);
+      this.value = '';
+    });
+    $('zsaAttExportBtn').addEventListener('click', exportCombinedAttendeesCsv);
     $('zsaPartnerNewBtn').addEventListener('click', function () { openPartnerModal(null); });
     $('zsaPartnerForm').addEventListener('submit', savePartnerForm);
     $('zsaPartnerCloseBtn').addEventListener('click', function () { $('zsaPartnerModal').classList.add('hidden'); $('zsaPartnerModal').classList.remove('flex'); });

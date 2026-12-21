@@ -745,6 +745,29 @@ html.dark body.cert-page {
   white-space: nowrap;
 }
 
+.cert-sign__aff {
+  display: block;
+  margin-top: 1px;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 9.5px;
+  color: #6b7280;
+  white-space: nowrap;
+}
+
+.cert-sign__cursive {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 36px;
+  font-family: 'Cormorant Garamond', 'Brush Script MT', Georgia, cursive;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 1;
+  color: #0b2545;
+  padding-bottom: 3px;
+}
+
 /* Official circular SVG ZSA Seal (optional; hidden when show_seal is false) */
 .cert-seal {
   width: 78px;

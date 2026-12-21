@@ -6,6 +6,115 @@
   var activeProgram = null;
   var currentRefCode = '';
   var activeCheckoutTab = 'pay'; // 'pay' | 'waiver'
+  var countdownTimer = null;
+  var modalCountdownTimer = null;
+
+  function formatDateRange(start, end) {
+    if (!start && !end) return '';
+    var fmt = function (v) {
+      var d = new Date(String(v).length <= 10 ? v + 'T00:00:00' : v);
+      if (isNaN(d.getTime())) return String(v);
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    };
+    if (start && end) return fmt(start) + ' – ' + fmt(end);
+    return start ? 'Starts ' + fmt(start) : 'Ends ' + fmt(end);
+  }
+
+  function isExpired(iso) {
+    if (!iso) return false;
+    var t = new Date(iso).getTime();
+    return !isNaN(t) && t <= Date.now();
+  }
+
+  function formatCountdownParts(targetIso) {
+    var diff = new Date(targetIso).getTime() - Date.now();
+    if (isNaN(diff) || diff <= 0) return null;
+    var sec = Math.floor(diff / 1000);
+    var days = Math.floor(sec / 86400);
+    sec %= 86400;
+    var hrs = Math.floor(sec / 3600);
+    sec %= 3600;
+    var mins = Math.floor(sec / 60);
+    sec %= 60;
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    return { d: pad(days), h: pad(hrs), m: pad(mins), s: pad(sec) };
+  }
+
+  function buildScheduleSummaryHtml(prog, compact) {
+    var dateRange = formatDateRange(prog.start_date, prog.end_date);
+    var dtLine = [prog.class_days, prog.class_time].filter(Boolean).join(' · ');
+    var notes = String(prog.schedule_notes || '').trim();
+    if (!dateRange && !dtLine && !notes && !prog.schedule_text) return '';
+    var lines = [];
+    if (dateRange) {
+      lines.push('<div class="flex items-center gap-1.5"><i class="far fa-calendar text-primary shrink-0" aria-hidden="true"></i><span>' + escapeHtml(dateRange) + '</span></div>');
+    } else if (prog.schedule_text) {
+      lines.push('<div class="flex items-center gap-1.5"><i class="far fa-calendar text-primary shrink-0" aria-hidden="true"></i><span>' + escapeHtml(prog.schedule_text) + '</span></div>');
+    }
+    if (dtLine) {
+      lines.push('<div class="flex items-center gap-1.5"><i class="far fa-clock text-primary shrink-0" aria-hidden="true"></i><span>' + escapeHtml(dtLine) + '</span></div>');
+    }
+    if (notes) {
+      lines.push('<div class="flex items-center gap-1.5 text-slate-500 dark:text-slate-400"><i class="fas fa-video text-primary/80 shrink-0" aria-hidden="true"></i><span>' + escapeHtml(notes) + '</span></div>');
+    }
+    return '<div class="' + (compact ? 'mt-3 text-[11.5px] space-y-1 text-slate-600 dark:text-slate-300' : 'rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-slate-800/50 p-3.5 text-xs space-y-1.5 text-slate-700 dark:text-slate-200') + '">' + lines.join('') + '</div>';
+  }
+
+  function buildCountdownBlockHtml(prog, compact) {
+    var items = [];
+    if (prog.enrollment_deadline) {
+      items.push({ kind: 'enroll', label: 'Enrollment Closes In:', closedText: 'Enrollment Closed', iso: prog.enrollment_deadline, cls: 'text-teal-700 dark:text-teal-300' });
+    }
+    if (prog.waiver_deadline) {
+      items.push({ kind: 'waiver', label: 'Waiver / Scholarship Closes In:', closedText: 'Waiver Closed', iso: prog.waiver_deadline, cls: 'text-sky-700 dark:text-sky-300' });
+    }
+    if (prog.offer_deadline) {
+      items.push({ kind: 'offer', label: (prog.offer_label ? prog.offer_label + ' — Ends In:' : 'Offer Ends In:'), closedText: '', iso: prog.offer_deadline, cls: 'text-amber-700 dark:text-amber-300' });
+    }
+    if (!items.length) return '';
+    return '<div class="' + (compact ? 'mt-2.5 space-y-1.5' : 'space-y-2') + '">' + items.map(function (it) {
+      return '<div data-countdown-row data-countdown-kind="' + it.kind + '" data-countdown-target="' + escapeHtml(it.iso) + '" data-countdown-closed="' + escapeHtml(it.closedText) + '" class="rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/60 px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">' +
+        '<span class="font-semibold ' + it.cls + '">' + escapeHtml(it.label) + '</span>' +
+        '<span data-countdown-clock class="font-mono font-bold text-slate-900 dark:text-white tracking-wide"></span>' +
+        '</div>';
+    }).join('') + '</div>';
+  }
+
+  function updateCountdownNodes(root) {
+    (root || document).querySelectorAll('[data-countdown-row]').forEach(function (row) {
+      var target = row.dataset.countdownTarget;
+      var kind = row.dataset.countdownKind;
+      var closedText = row.dataset.countdownClosed || '';
+      var clock = row.querySelector('[data-countdown-clock]');
+      var parts = formatCountdownParts(target);
+      if (!parts) {
+        if (kind === 'offer') {
+          row.classList.add('hidden');
+          return;
+        }
+        row.classList.remove('hidden');
+        if (clock) {
+          clock.textContent = closedText || 'Closed';
+          clock.className = 'text-[11px] font-bold text-red-600 dark:text-red-400';
+        }
+        return;
+      }
+      if (clock) {
+        clock.className = 'inline-flex items-center gap-1 font-mono font-bold text-[11px] text-slate-900 dark:text-white';
+        clock.innerHTML =
+          '<span class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10">' + parts.d + 'd</span>:' +
+          '<span class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10">' + parts.h + 'h</span>:' +
+          '<span class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10">' + parts.m + 'm</span>:' +
+          '<span class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10">' + parts.s + 's</span>';
+      }
+    });
+  }
+
+  function startCardCountdowns() {
+    if (countdownTimer) clearInterval(countdownTimer);
+    updateCountdownNodes(document);
+    countdownTimer = setInterval(function () { updateCountdownNodes(document); }, 1000);
+  }
 
   var DEFAULT_CHARGE_NOTICE =
     'Please add any applicable Send Money / transfer charge on top of the program fee so the full program fee is received. Payments missing the transfer charge or sent with an incomplete amount may be delayed or rejected during verification.';
@@ -140,16 +249,19 @@
 
       // Body (scrollable)
       '<div class="px-5 sm:px-7 py-5 overflow-y-auto space-y-5">' +
+      '<div id="zsaCheckoutCoverBox" class="hidden rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10"></div>' +
+      '<div id="zsaCheckoutScheduleBox" class="space-y-2 empty:hidden"></div>' +
       '<div id="zsaCheckoutMsg" class="hidden text-sm rounded-xl px-4 py-3" role="status" aria-live="polite"></div>' +
 
       // Free program quick panel
       '<div id="zsaFreePanel" class="hidden space-y-4">' +
-      '<p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">This is a free ZSA program. Click below to enroll instantly and add it to your Dashboard under <strong>My Enrollments</strong>.</p>' +
+      '<p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">This is a free ZSA program. Register directly on our website to track it inside <strong>My Enrollments</strong>.</p>' +
       '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
       '<div><label for="zsaFreeName" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Full Name</label><input id="zsaFreeName" type="text" required class="w-full rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"></div>' +
       '<div><label for="zsaFreePhone" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Phone (optional)</label><input id="zsaFreePhone" type="tel" class="w-full rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white" placeholder="+880 1XXX-XXXXXX"></div>' +
       '</div>' +
-      '<button id="zsaFreeSubmitBtn" type="button" class="w-full py-3 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-bold text-sm hover:opacity-95 transition-opacity disabled:opacity-60">Confirm Free Enrollment</button>' +
+      '<button id="zsaFreeSubmitBtn" type="button" class="w-full py-3 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-bold text-sm hover:opacity-95 transition-opacity disabled:opacity-60">Register Directly on Website</button>' +
+      '<a id="zsaFreeGoogleFormBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden w-full py-2.5 rounded-xl border border-slate-300 dark:border-white/15 text-slate-800 dark:text-slate-100 font-semibold text-sm text-center hover:border-primary transition-colors"><i class="fas fa-arrow-up-right-from-square mr-2 text-xs"></i>Register via Google Form</a>' +
       '</div>' +
 
       // Paid program 2-tab wrapper
@@ -345,6 +457,10 @@
   }
 
   function closeModal() {
+    if (modalCountdownTimer) {
+      clearInterval(modalCountdownTimer);
+      modalCountdownTimer = null;
+    }
     var modal = $('zsaCheckoutModal');
     if (modal) {
       modal.classList.add('hidden');
@@ -369,6 +485,9 @@
     var profile = (global.ZSA.auth.getProfile && global.ZSA.auth.getProfile()) || {};
     activeProgram = program;
     var isFree = String(program.tier || 'free').toLowerCase() === 'free';
+    var enrollClosed = isExpired(program.enrollment_deadline);
+    var waiverClosed = isExpired(program.waiver_deadline);
+    var offerActive = Boolean(program.offer_deadline && !isExpired(program.offer_deadline) && program.offer_label);
     ensureModal();
     showMessage('');
 
@@ -376,10 +495,62 @@
     $('zsaCheckoutTierKicker').textContent = isFree ? 'Free Program Enrollment' : 'Paid Program Checkout';
     $('zsaCheckoutFeeLine').textContent = isFree
       ? 'Free · Instant enrollment'
-      : 'Program Fee: ' + formatBdt(program.fee_bdt) + (program.schedule_text ? ' · ' + program.schedule_text : '');
+      : 'Program Fee: ' + formatBdt(program.fee_bdt) + (offerActive ? ' · ' + program.offer_label : '');
+
+    var coverBox = $('zsaCheckoutCoverBox');
+    if (coverBox) {
+      if (program.cover_image_url && /^https?:\/\//i.test(program.cover_image_url)) {
+        coverBox.innerHTML = '<img src="' + escapeHtml(program.cover_image_url) + '" alt="' + escapeHtml(program.title || 'Program cover') + '" class="w-full h-44 sm:h-52 object-cover">';
+        coverBox.classList.remove('hidden');
+      } else {
+        coverBox.innerHTML = '';
+        coverBox.classList.add('hidden');
+      }
+    }
+
+    var freeGoogleBtn = $('zsaFreeGoogleFormBtn');
+    if (freeGoogleBtn) {
+      var extUrl = String(program.external_form_url || '').trim();
+      if (isFree && /^https?:\/\//i.test(extUrl)) {
+        freeGoogleBtn.href = extUrl;
+        freeGoogleBtn.classList.remove('hidden');
+      } else {
+        freeGoogleBtn.classList.add('hidden');
+      }
+    }
+
+    var schedBox = $('zsaCheckoutScheduleBox');
+    if (schedBox) {
+      schedBox.innerHTML = buildScheduleSummaryHtml(program, false) + buildCountdownBlockHtml(program, false);
+      updateCountdownNodes(schedBox);
+      if (modalCountdownTimer) clearInterval(modalCountdownTimer);
+      if (schedBox.querySelector('[data-countdown-row]')) {
+        modalCountdownTimer = setInterval(function () { updateCountdownNodes(schedBox); }, 1000);
+      }
+    }
 
     $('zsaFreePanel').classList.toggle('hidden', !isFree);
     $('zsaPaidPanel').classList.toggle('hidden', isFree);
+
+    var freeBtn = $('zsaFreeSubmitBtn');
+    if (freeBtn) {
+      freeBtn.disabled = enrollClosed;
+      freeBtn.textContent = enrollClosed ? 'Enrollment Closed' : 'Confirm Free Enrollment';
+    }
+    var payBtn = $('zsaPaySubmitBtn');
+    if (payBtn) {
+      payBtn.disabled = enrollClosed;
+      payBtn.textContent = enrollClosed ? 'Enrollment Closed' : 'Submit Payment for Verification';
+    }
+    var waiverBtn = $('zsaWaiverSubmitBtn');
+    if (waiverBtn) {
+      waiverBtn.disabled = waiverClosed;
+      waiverBtn.textContent = waiverClosed ? 'Waiver Closed' : 'Submit Waiver Application';
+    }
+    var waiverTabBtn = document.querySelector('[data-checkout-tab="waiver"]');
+    if (waiverTabBtn) {
+      waiverTabBtn.textContent = waiverClosed ? 'Waiver Closed' : 'Apply for Waiver';
+    }
 
     if (isFree) {
       $('zsaFreeName').value = profile.full_name || (session.user.user_metadata && session.user.user_metadata.full_name) || '';
@@ -598,28 +769,66 @@
         fee_bdt: 0,
       };
       var isFree = String(prog.tier || 'free').toLowerCase() === 'free';
+      var enrollClosed = isExpired(prog.enrollment_deadline);
+      var offerActive = Boolean(prog.offer_deadline && !isExpired(prog.offer_deadline) && prog.offer_label);
+
+      if (prog.cover_image_url && /^https?:\/\//i.test(prog.cover_image_url)) {
+        var coverImg = document.createElement('img');
+        coverImg.src = prog.cover_image_url;
+        coverImg.alt = prog.title || 'Program cover';
+        coverImg.loading = 'lazy';
+        coverImg.className = 'w-full h-40 object-cover rounded-2xl mb-4 border border-slate-200/70 dark:border-white/10';
+        card.insertBefore(coverImg, card.firstChild);
+      }
+
+      if (prog.short_summary) {
+        var sumEl = document.createElement('p');
+        sumEl.className = 'mt-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed';
+        sumEl.textContent = prog.short_summary;
+        titleEl.insertAdjacentElement('afterend', sumEl);
+      }
+
+      var schedHtml = buildScheduleSummaryHtml(prog, true) + buildCountdownBlockHtml(prog, true);
+      if (schedHtml) {
+        var extraWrap = document.createElement('div');
+        extraWrap.innerHTML = schedHtml;
+        card.appendChild(extraWrap);
+      }
+
       var bar = document.createElement('div');
       bar.dataset.zsaEnrollBar = '1';
       bar.className = 'mt-5 pt-4 border-t border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-2';
 
+      var badgeWrap = document.createElement('div');
+      badgeWrap.className = 'flex flex-wrap items-center gap-1.5';
       var badge = document.createElement('span');
       badge.className = isFree
         ? 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-800 dark:text-teal-300 text-[11px] font-bold uppercase tracking-wide'
         : 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[11px] font-bold uppercase tracking-wide';
       badge.textContent = isFree ? 'Free' : 'Paid · ' + formatBdt(prog.fee_bdt);
+      badgeWrap.appendChild(badge);
+      if (offerActive) {
+        var offerBadge = document.createElement('span');
+        offerBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[10px] font-bold uppercase';
+        offerBadge.textContent = prog.offer_label;
+        badgeWrap.appendChild(offerBadge);
+      }
 
       var btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'px-4 py-1.5 rounded-full bg-gradient-to-r from-primary to-secondary text-white text-xs font-semibold hover:opacity-95 transition-opacity';
-      btn.textContent = isFree ? 'Enroll Free' : 'Enroll / Pay';
+      btn.className = enrollClosed
+        ? 'px-4 py-1.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold'
+        : 'px-4 py-1.5 rounded-full bg-gradient-to-r from-primary to-secondary text-white text-xs font-semibold hover:opacity-95 transition-opacity';
+      btn.textContent = enrollClosed ? 'Enrollment Closed' : (isFree ? 'Enroll Free' : 'Enroll / Pay');
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
         openForProgram(prog, 'pay');
       });
 
-      bar.append(badge, btn);
+      bar.append(badgeWrap, btn);
       card.appendChild(bar);
     });
+    startCardCountdowns();
   }
 
   async function init() {
