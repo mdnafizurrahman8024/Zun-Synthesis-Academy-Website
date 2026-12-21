@@ -607,8 +607,8 @@
       '<input id="profileInstitution" name="institution" type="text" maxlength="160" placeholder="e.g. University of Rajshahi" class="w-full rounded-xl px-4 py-2.5 bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/40">' +
       '</div>' +
       '<div class="md:col-span-2">' +
-      '<div class="flex items-center justify-between mb-1"><label for="profileBio" class="block text-sm font-medium text-slate-700 dark:text-slate-300">Short Bio / Research Interests</label><span id="profileBioCounter" class="text-[11px] text-slate-500">0 / 180</span></div>' +
-      '<textarea id="profileBio" rows="2" maxlength="180" placeholder="e.g. One Health, Bioinformatics &amp; Computational Biology" class="w-full rounded-xl px-4 py-2.5 bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/40"></textarea>' +
+      '<div class="flex items-center justify-between mb-1"><label for="profileBio" class="block text-sm font-medium text-slate-700 dark:text-slate-300">Short Bio / Research Interests</label><span id="profileBioCounter" class="text-[11px] text-slate-500">0 / 500</span></div>' +
+      '<textarea id="profileBio" rows="3" maxlength="500" placeholder="e.g. One Health, Bioinformatics &amp; Computational Biology" class="w-full rounded-xl px-4 py-2.5 bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/40"></textarea>' +
       '</div>' +
 
       // Selective Public Community & Academic Links section
@@ -668,9 +668,9 @@
     $('profileEmail').value = (currentSession && currentSession.user && currentSession.user.email) || profile.email || '';
     $('profileInstitution').value = profile.institution || '';
     $('profileBio').value = profile.bio || '';
-    $('profileBioCounter').textContent = ($('profileBio').value.length) + ' / 180';
+    $('profileBioCounter').textContent = ($('profileBio').value.length) + ' / 500';
     $('profileBio').addEventListener('input', function () {
-      $('profileBioCounter').textContent = this.value.length + ' / 180';
+      $('profileBioCounter').textContent = this.value.length + ' / 500';
     });
     $('profilePublishCommunity').checked = Boolean(profile.is_public_community);
     $('profilePublicEmail').value = profile.public_email || '';
@@ -768,7 +768,7 @@
       var updates = {
         full_name: $('profileFullName').value.trim(),
         institution: $('profileInstitution').value.trim(),
-        bio: $('profileBio').value.trim().slice(0, 180),
+        bio: $('profileBio').value.trim().slice(0, 500),
         is_public_community: $('profilePublishCommunity').checked,
         public_email: $('profilePublicEmail').value.trim(),
         show_email_publicly: $('profileShowEmail').checked,

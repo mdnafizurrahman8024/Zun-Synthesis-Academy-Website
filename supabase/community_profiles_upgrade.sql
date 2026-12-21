@@ -23,6 +23,21 @@ create index if not exists idx_profiles_public_community
   on public.profiles (updated_at desc)
   where is_public_community = true;
 
+-- Grant column-level UPDATE so learners can save opt-in community fields
+-- while role, email, id, and unsubscribe_token stay protected.
+grant update (
+  bio,
+  show_email_publicly,
+  public_email,
+  researchgate_url,
+  scholar_url,
+  linkedin_url,
+  github_url,
+  portfolio_url,
+  custom_links,
+  is_public_community
+) on table public.profiles to authenticated;
+
 -- 2) Strictly masked public RPC for ZSA Community directory
 --    NEVER returns phone, role, user_id, or private email.
 create or replace function public.get_public_community_profiles()
@@ -50,7 +65,7 @@ as $$
     p.full_name,
     p.institution,
     p.avatar_url,
-    left(coalesce(p.bio, ''), 240) as bio,
+    left(coalesce(p.bio, ''), 500) as bio,
     case when p.show_email_publicly then coalesce(nullif(btrim(p.public_email), ''), p.email, '') else '' end as public_email,
     p.show_email_publicly,
     p.researchgate_url,
