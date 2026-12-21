@@ -896,7 +896,7 @@
   </section>
 
   <!-- Learner feedback & star ratings (synced with Supabase public.course_reviews) -->
-  <section id="testimonials" data-section-key="testimonials" class="relative z-10 py-16 sm:py-20 md:py-24" aria-labelledby="testimonialsTitle">
+  <section id="reviews" data-section-key="testimonials" class="relative z-10 py-16 sm:py-20 md:py-24" aria-labelledby="testimonialsTitle">
     <div class="max-w-7xl mx-auto px-5 sm:px-6">
       <div class="flex flex-wrap items-end justify-between gap-4 mb-9 sm:mb-12">
         <div class="max-w-2xl">
@@ -1177,9 +1177,20 @@
     </div>
   </section>
 
-  <footer id="siteFooter" class="relative z-10 py-8 bg-white dark:bg-dark-900 border-t border-slate-200 dark:border-slate-800">
+  <footer id="siteFooter" class="relative z-10 py-10 bg-white dark:bg-dark-900 border-t border-slate-200 dark:border-slate-800">
     <div class="max-w-7xl mx-auto px-6">
-      <div class="text-center mt-20 pt-8 border-t border-slate-200 dark:border-slate-800 text-slate-500 text-sm">
+      <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-slate-600 dark:text-slate-400 mb-6">
+        <a href="#home" class="hover:text-primary transition-colors">Home</a>
+        <a href="#services" class="hover:text-primary transition-colors">Programs</a>
+        <a href="#news" class="hover:text-primary transition-colors">News</a>
+        <a href="/verify.html" class="hover:text-primary transition-colors">Verify</a>
+        <a href="/statistics" class="hover:text-primary transition-colors">Statistics</a>
+        <a href="#about" class="hover:text-primary transition-colors">About Us</a>
+        <a href="#partners" class="hover:text-primary transition-colors">Partners</a>
+        <a href="#reviews" class="hover:text-primary transition-colors">Reviews</a>
+        <a href="#contact" class="hover:text-primary transition-colors">Contact</a>
+      </div>
+      <div class="text-center pt-6 border-t border-slate-200 dark:border-slate-800 text-slate-500 text-sm">
         <p>&copy; 2026 Zun Synthesis Academy. All rights reserved.</p>
         <p class="mt-1">Developed for Md. Nafizur Rahman</p>
         <button type="button" onclick="togglePrivacyModal()" class="mt-3 text-primary hover:underline">Privacy &amp; Security Policy</button>
@@ -1274,15 +1285,32 @@
       }
     });
 
-    // Single source of truth for desktop navbar and mobile hamburger drawer.
+    // Single source of truth for desktop navbar (with About dropdown) and mobile hamburger drawer.
+    const ABOUT_DROPDOWN_ITEMS = [
+      { label: 'About Us', href: '#about', section: 'about' },
+      { label: 'Partners & Collaborations', href: '#partners', section: 'partners' },
+      { label: 'Student Feedback & Reviews', href: '#reviews', section: 'testimonials' }
+    ].filter(item => !item.section || SECTION_CONFIG[item.section] !== false);
+
     const NAV_ITEMS = [
       { label: 'Home', href: '#home', section: 'home' },
       { label: 'Programs', href: '#services', section: 'services' },
       { label: 'News', href: '#news', section: 'news' },
-      { label: 'Activities', href: '#activities', section: 'activities' },
+      { label: 'Verify', href: '/verify.html', section: 'verify' },
+      { label: 'Statistics', href: '/statistics' },
+      { label: 'About', href: '#about', dropdown: ABOUT_DROPDOWN_ITEMS },
+      { label: 'Contact', href: '#contact', section: 'contact' }
+    ].filter(item => !item.section || SECTION_CONFIG[item.section] !== false);
+
+    const MOBILE_NAV_ITEMS = [
+      { label: 'Home', href: '#home', section: 'home' },
+      { label: 'Programs', href: '#services', section: 'services' },
+      { label: 'News', href: '#news', section: 'news' },
       { label: 'Verify', href: '/verify.html', section: 'verify' },
       { label: 'Statistics', href: '/statistics' },
       { label: 'About Us', href: '#about', section: 'about' },
+      { label: 'Partners', href: '#partners', section: 'partners' },
+      { label: 'Reviews', href: '#reviews', section: 'testimonials' },
       { label: 'Contact', href: '#contact', section: 'contact' }
     ].filter(item => !item.section || SECTION_CONFIG[item.section] !== false);
 
@@ -1292,6 +1320,7 @@
     const mobileNavDrawer = document.getElementById('mobileNavDrawer');
     const mobileJoinNavButton = document.getElementById('mobileJoinNavButton');
     const mobileStudentDashboardNav = document.getElementById('mobileStudentDashboardNav');
+    let aboutDropdownOpen = false;
 
     function setMobileMenuOpen(isOpen) {
       if (!mobileMenuToggle || !mobileNavDrawer) return;
@@ -1299,12 +1328,30 @@
       mobileNavDrawer.hidden = !isOpen;
     }
 
+    function setAboutDropdownOpen(isOpen) {
+      const btn = document.getElementById('aboutDropdownBtn');
+      const menu = document.getElementById('aboutDropdownMenu');
+      const chevron = document.getElementById('aboutDropdownChevron');
+      if (!btn || !menu) return;
+      aboutDropdownOpen = Boolean(isOpen);
+      btn.setAttribute('aria-expanded', String(aboutDropdownOpen));
+      menu.classList.toggle('hidden', !aboutDropdownOpen);
+      if (chevron) chevron.style.transform = aboutDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+
     function setActiveNavHref(activeHref) {
+      const aboutGroup = ['#about', '#partners', '#reviews'];
       document.querySelectorAll('[data-nav-href]').forEach(link => {
-        const isActive = link.dataset.navHref === activeHref;
+        const href = link.dataset.navHref;
+        const isGroupTrigger = link.dataset.navGroup === 'about';
+        const isActive = isGroupTrigger ? aboutGroup.includes(activeHref) : href === activeHref;
         link.classList.toggle('nav-link-active', isActive);
+        link.classList.toggle('text-teal-600', isActive && link.dataset.navContext === 'desktop');
+        link.classList.toggle('dark:text-teal-400', isActive && link.dataset.navContext === 'desktop');
+        link.classList.toggle('border-teal-600', isActive && link.dataset.navContext === 'desktop');
+        link.classList.toggle('dark:border-teal-400', isActive && link.dataset.navContext === 'desktop');
         link.classList.toggle('bg-primary/10', isActive && link.dataset.navContext === 'mobile');
-        if (isActive) {
+        if (isActive && !isGroupTrigger) {
           link.setAttribute('aria-current', activeHref.startsWith('#') ? 'location' : 'page');
         } else {
           link.removeAttribute('aria-current');
@@ -1314,6 +1361,7 @@
 
     function handleNavClick(event, item) {
       setActiveNavHref(item.href);
+      setAboutDropdownOpen(false);
       if (item.href.startsWith('#')) {
         const target = document.querySelector(item.href);
         if (target) {
@@ -1331,19 +1379,68 @@
       if (desktopNavLinks) {
         desktopNavLinks.innerHTML = '';
         NAV_ITEMS.forEach(item => {
+          if (item.dropdown) {
+            const wrap = document.createElement('div');
+            wrap.className = 'relative';
+            wrap.id = 'aboutDropdownWrap';
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.id = 'aboutDropdownBtn';
+            btn.dataset.navHref = '#about';
+            btn.dataset.navGroup = 'about';
+            btn.dataset.navContext = 'desktop';
+            btn.setAttribute('aria-haspopup', 'true');
+            btn.setAttribute('aria-expanded', 'false');
+            btn.className = 'inline-flex items-center gap-1 py-1 border-b-2 border-transparent text-slate-700 dark:text-slate-200 hover:text-teal-600 dark:hover:text-teal-400 transition-colors whitespace-nowrap';
+            btn.innerHTML = '<span>About</span><i id="aboutDropdownChevron" class="fas fa-chevron-down text-[10px] transition-transform duration-150" aria-hidden="true"></i>';
+
+            const menu = document.createElement('div');
+            menu.id = 'aboutDropdownMenu';
+            menu.setAttribute('role', 'menu');
+            menu.className = 'hidden absolute left-0 top-full mt-2 w-60 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-xl p-1.5 z-50';
+
+            item.dropdown.forEach(sub => {
+              const subLink = document.createElement('a');
+              subLink.href = sub.href;
+              subLink.setAttribute('role', 'menuitem');
+              subLink.textContent = sub.label;
+              subLink.className = 'block px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-teal-600 dark:hover:text-teal-400 transition-colors whitespace-nowrap';
+              subLink.addEventListener('click', event => handleNavClick(event, sub));
+              menu.appendChild(subLink);
+            });
+
+            btn.addEventListener('click', event => {
+              event.stopPropagation();
+              setAboutDropdownOpen(!aboutDropdownOpen);
+            });
+            btn.addEventListener('keydown', event => {
+              if (event.key === 'Escape') {
+                setAboutDropdownOpen(false);
+                btn.focus();
+              }
+            });
+            wrap.addEventListener('mouseenter', () => setAboutDropdownOpen(true));
+            wrap.addEventListener('mouseleave', () => setAboutDropdownOpen(false));
+
+            wrap.append(btn, menu);
+            desktopNavLinks.appendChild(wrap);
+            return;
+          }
+
           const link = document.createElement('a');
           link.href = item.href;
           link.dataset.navHref = item.href;
           link.dataset.navContext = 'desktop';
           link.textContent = item.label;
-          link.className = 'text-slate-700 dark:text-slate-200 hover:text-primary dark:hover:text-sky-400 transition-colors whitespace-nowrap';
+          link.className = 'py-1 border-b-2 border-transparent text-slate-700 dark:text-slate-200 hover:text-teal-600 dark:hover:text-teal-400 transition-colors whitespace-nowrap';
           link.addEventListener('click', event => handleNavClick(event, item));
           desktopNavLinks.appendChild(link);
         });
       }
       if (mobileNavLinks) {
         mobileNavLinks.innerHTML = '';
-        NAV_ITEMS.forEach(item => {
+        MOBILE_NAV_ITEMS.forEach(item => {
           const link = document.createElement('a');
           link.href = item.href;
           link.dataset.navHref = item.href;
@@ -1358,6 +1455,36 @@
     }
 
     renderNavigation();
+
+    document.addEventListener('click', event => {
+      const wrap = document.getElementById('aboutDropdownWrap');
+      if (aboutDropdownOpen && wrap && !wrap.contains(event.target)) {
+        setAboutDropdownOpen(false);
+      }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && aboutDropdownOpen) {
+        setAboutDropdownOpen(false);
+        const btn = document.getElementById('aboutDropdownBtn');
+        if (btn) btn.focus();
+      }
+    });
+
+    // Dynamic active top-nav highlight on scroll
+    (function setupScrollSpy() {
+      const ids = ['home', 'services', 'news', 'reviews', 'partners', 'contact', 'about'];
+      window.addEventListener('scroll', () => {
+        const y = window.scrollY + 140;
+        let current = '#home';
+        for (const id of ids) {
+          const el = document.getElementById(id);
+          if (el && el.offsetTop <= y) {
+            current = '#' + id;
+          }
+        }
+        setActiveNavHref(current);
+      }, { passive: true });
+    })();
 
     if (mobileMenuToggle && mobileNavDrawer) {
       mobileMenuToggle.addEventListener('click', () => {
