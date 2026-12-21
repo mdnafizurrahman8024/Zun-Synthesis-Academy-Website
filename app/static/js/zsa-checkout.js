@@ -1012,124 +1012,20 @@
     return card;
   }
 
-  var activeCatModalLabel = '';
-  var activeCatModalTab = 'current';
-  var catModalTimer = null;
+  function openCategoryModalBySlug(slug) {
+    window.location.href = '/category.html?slug=' + encodeURIComponent(slug || '');
+  }
+
+  function openCategoryModal(catLabel) {
+    var matchedSlug = '';
+    Object.keys(CORE_TRACK_SLUGS).forEach(function (k) {
+      if (CORE_TRACK_SLUGS[k] === catLabel) matchedSlug = k;
+    });
+    window.location.href = '/category.html?slug=' + encodeURIComponent(matchedSlug || String(catLabel || '').toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+  }
 
   function closeCategoryModal() {
-    if (catModalTimer) {
-      clearInterval(catModalTimer);
-      catModalTimer = null;
-    }
-    var m = $('zsaCategoryModal');
-    if (m) {
-      m.classList.add('hidden');
-      m.classList.remove('flex');
-      document.body.classList.remove('overflow-hidden');
-    }
-  }
-
-  function ensureCategoryModal() {
-    if ($('zsaCategoryModal')) return $('zsaCategoryModal');
-    var modal = document.createElement('div');
-    modal.id = 'zsaCategoryModal';
-    modal.setAttribute('role', 'dialog');
-    modal.setAttribute('aria-modal', 'true');
-    modal.setAttribute('aria-labelledby', 'zsaCatModalTitle');
-    modal.className = 'fixed inset-0 z-[135] hidden items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto';
-    modal.innerHTML =
-      '<div class="relative w-full max-w-4xl my-auto rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">' +
-      '<div class="flex items-start justify-between gap-4 px-5 sm:px-7 pt-5 pb-4 border-b border-slate-200/80 dark:border-white/10 shrink-0">' +
-      '<div class="min-w-0">' +
-      '<p class="text-[11px] font-bold tracking-[0.16em] uppercase text-primary mb-1">Program Category</p>' +
-      '<h3 id="zsaCatModalTitle" class="text-xl sm:text-2xl font-heading font-bold text-slate-900 dark:text-white leading-snug">Programs</h3>' +
-      '<p id="zsaCatModalSub" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5"></p>' +
-      '</div>' +
-      '<button id="zsaCatModalClose" type="button" aria-label="Close category modal" class="w-9 h-9 shrink-0 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-200 hover:text-red-500 transition-colors"><i class="fas fa-times"></i></button>' +
-      '</div>' +
-      '<div class="px-5 sm:px-7 pt-4 shrink-0 flex flex-wrap gap-2" role="tablist" aria-label="Category program status">' +
-      '<button type="button" data-cat-modal-tab="current" class="px-4 py-1.5 rounded-full text-xs font-bold bg-primary text-white border border-primary">Current (0)</button>' +
-      '<button type="button" data-cat-modal-tab="coming_soon" class="px-4 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-white/15">Coming Soon (0)</button>' +
-      '<button type="button" data-cat-modal-tab="previous" class="px-4 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-white/15">Previous (0)</button>' +
-      '</div>' +
-      '<div id="zsaCatModalGrid" class="p-5 sm:p-7 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5"></div>' +
-      '</div>';
-    document.body.appendChild(modal);
-
-    $('zsaCatModalClose').addEventListener('click', closeCategoryModal);
-    modal.addEventListener('click', function (e) { if (e.target === modal) closeCategoryModal(); });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeCategoryModal();
-    });
-    modal.querySelectorAll('[data-cat-modal-tab]').forEach(function (tab) {
-      tab.addEventListener('click', function () {
-        activeCatModalTab = tab.dataset.catModalTab;
-        renderCategoryModalContent();
-      });
-    });
-    return modal;
-  }
-
-  function renderCategoryModalContent() {
-    var modal = ensureCategoryModal();
-    var grid = $('zsaCatModalGrid');
-    var catList = getRealPrograms(activeCatModalLabel);
-    var counts = { current: 0, coming_soon: 0, previous: 0 };
-    catList.forEach(function (p) {
-      var lc = getProgramLifecycle(p);
-      counts[lc] = (counts[lc] || 0) + 1;
-    });
-
-    var labels = { current: 'Current', coming_soon: 'Coming Soon', previous: 'Previous' };
-    modal.querySelectorAll('[data-cat-modal-tab]').forEach(function (tab) {
-      var k = tab.dataset.catModalTab;
-      tab.textContent = labels[k] + ' (' + (counts[k] || 0) + ')';
-      tab.className = k === activeCatModalTab
-        ? 'px-4 py-1.5 rounded-full text-xs font-bold bg-primary text-white border border-primary'
-        : 'px-4 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-300 hover:border-primary';
-    });
-
-    var filtered = catList.filter(function (p) { return getProgramLifecycle(p) === activeCatModalTab; });
-    grid.innerHTML = '';
-    if (!filtered.length) {
-      grid.innerHTML =
-        '<div class="col-span-full rounded-3xl border border-dashed border-slate-300 dark:border-white/15 bg-slate-50/70 dark:bg-slate-800/45 p-8 text-center">' +
-        '<p class="font-semibold text-slate-700 dark:text-slate-200">No ' + escapeHtml(labels[activeCatModalTab].toLowerCase()) + ' programs in ' + escapeHtml(activeCatModalLabel) + ' yet.</p>' +
-        '<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Switch tabs above or check back soon for upcoming cohorts.</p>' +
-        '</div>';
-      return;
-    }
-    filtered.forEach(function (prog) {
-      grid.appendChild(buildProgramCard(prog, { inModal: true }));
-    });
-    updateCountdownNodes(grid);
-    if (catModalTimer) clearInterval(catModalTimer);
-    if (grid.querySelector('[data-countdown-row]')) {
-      catModalTimer = setInterval(function () { updateCountdownNodes(grid); }, 1000);
-    }
-  }
-
-  function openCategoryModal(catLabel, initialTab) {
-    activeCatModalLabel = catLabel || 'Programs';
-    var catList = getRealPrograms(activeCatModalLabel);
-    var hasCurrent = catList.some(function (p) { return getProgramLifecycle(p) === 'current'; });
-    var hasSoon = catList.some(function (p) { return getProgramLifecycle(p) === 'coming_soon'; });
-    activeCatModalTab = initialTab || (hasCurrent ? 'current' : hasSoon ? 'coming_soon' : 'current');
-
-    var modal = ensureCategoryModal();
-    $('zsaCatModalTitle').textContent = activeCatModalLabel;
-    $('zsaCatModalSub').textContent = catList.length === 0
-      ? 'No published programs in this category yet.'
-      : catList.length + ' published program' + (catList.length === 1 ? '' : 's') + ' available to explore.';
-    renderCategoryModalContent();
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    document.body.classList.add('overflow-hidden');
-  }
-
-  function openCategoryModalBySlug(slug) {
-    var cat = CORE_TRACK_SLUGS[slug] || '';
-    openCategoryModal(cat || 'Programs');
+    // Category view is now a dedicated full-screen page (/category.html).
   }
 
   function renderActiveProgramsShowcase(categoryFilter, lifecycleFilter) {
@@ -1264,6 +1160,15 @@
   async function init() {
     await Promise.all([loadPrograms(), loadPaymentSettings()]);
     enhanceProgramCards();
+    try {
+      var enrollSlug = new URLSearchParams(window.location.search || '').get('enroll');
+      if (enrollSlug) {
+        var targetProg = findProgramBySlug(enrollSlug);
+        if (targetProg) {
+          setTimeout(function () { openForProgram(targetProg, 'pay'); }, 180);
+        }
+      }
+    } catch (_) {}
   }
 
   global.ZSA = global.ZSA || {};

@@ -19,6 +19,8 @@
     { "source": "/terms.html", "destination": "/api/index.py" },
     { "source": "/community", "destination": "/api/index.py" },
     { "source": "/community.html", "destination": "/api/index.py" },
+    { "source": "/category", "destination": "/api/index.py" },
+    { "source": "/category.html", "destination": "/api/index.py" },
     { "source": "/", "destination": "/api/index.py" },
     { "source": "/(.*)", "destination": "/api/index.py" }
   ]

@@ -50,3 +50,13 @@ async def community_page() -> FileResponse:
 @router.get("/community.html", include_in_schema=False)
 async def community_html() -> FileResponse:
     return FileResponse(settings.static_dir / "community.html")
+
+
+@router.get("/category", include_in_schema=False)
+async def category_page() -> FileResponse:
+    return FileResponse(settings.static_dir / "category.html")
+
+
+@router.get("/category.html", include_in_schema=False)
+async def category_html() -> FileResponse:
+    return FileResponse(settings.static_dir / "category.html")
