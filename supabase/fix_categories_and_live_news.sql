@@ -197,3 +197,42 @@ as $$
     (select valid_cnt from certs),
     (select waiver_cnt from pays) + (select legacy_waiver_cnt from certs);
 $$;
+
+-- 5) Per-program aggregate breakdown for /statistics (zero personal data)
+create or replace function public.get_academy_program_breakdown()
+returns table (
+  program              text,
+  enrollments          bigint,
+  certificates_issued  bigint
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    p.title as program,
+    coalesce((
+      select count(*)::bigint
+      from public.payments pay
+      where pay.status = 'approved'
+        and (pay.program_id = p.slug or pay.program_id = p.id::text)
+    ), 0) as enrollments,
+    coalesce((
+      select count(*)::bigint
+      from public.certificates c
+      where coalesce(c.status, 'valid') = 'valid'
+        and lower(trim(c.course_title)) = lower(trim(p.title))
+    ), 0) as certificates_issued
+  from public.programs p
+  where p.is_active = true
+    and p.slug not in (
+      'biological-sciences', 'bioinformatics-data', 'programming-tech',
+      'ai-research-vibe-coding', 'ielts-preparation', 'scholarship-guidance',
+      'training-workshops', 'free-seminar', 'custom-training'
+    )
+  order by p.created_at desc;
+$$;
+
+revoke all on function public.get_academy_program_breakdown() from public;
+grant execute on function public.get_academy_program_breakdown() to anon, authenticated;

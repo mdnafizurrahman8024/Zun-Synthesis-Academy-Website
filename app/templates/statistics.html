@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="robots" content="noindex"><title>Statistics | Zun Synthesis Academy</title>
+<script src="/js/supabase-config.js"></script>
 <style>
 :root{--navy:#0B2545;--teal:#0E7470;--gold:#C98A1C;--bg:#FCFBF6;--panel:#fff;--panel-2:#F4F1E8;--text:#16202E;--muted:#5A6675;--line:#E2DCCB;--shadow:0 18px 45px rgba(11,37,69,.08)}
 html.dark{--bg:#0A1220;--panel:#111C2E;--panel-2:#16243A;--text:#EAF1FA;--muted:#9FB0C5;--line:#243650;--shadow:0 18px 45px rgba(0,0,0,.4)}
@@ -104,10 +105,10 @@ footer{margin-top:28px;color:var(--muted);font-size:13px}
   applyTheme();
 
   function renderPrograms(data) {
-    document.getElementById('programs').textContent = data.total_programs;
-    document.getElementById('enrollments').textContent = data.total_enrollments;
-    document.getElementById('certificates').textContent = data.total_certificates_issued;
-    document.getElementById('scholarships').textContent = data.total_scholarship_recipients;
+    document.getElementById('programs').textContent = data.total_programs ?? 0;
+    document.getElementById('enrollments').textContent = data.total_enrollments ?? 0;
+    document.getElementById('certificates').textContent = data.total_certificates_issued ?? data.certificates_issued ?? 0;
+    document.getElementById('scholarships').textContent = data.total_scholarship_recipients ?? data.waiver_recipients ?? 0;
     const body = document.getElementById('programRows');
     body.replaceChildren();
     const rows = data.programs || [];
@@ -121,8 +122,8 @@ footer{margin-top:28px;color:var(--muted);font-size:13px}
     for (const row of rows) {
       const tr = document.createElement('tr');
       const name = document.createElement('td'); name.textContent = row.program;
-      const enrollments = document.createElement('td'); enrollments.className = 'num'; enrollments.textContent = row.enrollments;
-      const certs = document.createElement('td'); certs.className = 'num'; certs.textContent = row.certificates_issued;
+      const enrollments = document.createElement('td'); enrollments.className = 'num'; enrollments.textContent = row.enrollments ?? 0;
+      const certs = document.createElement('td'); certs.className = 'num'; certs.textContent = row.certificates_issued ?? 0;
       tr.append(name, enrollments, certs); body.appendChild(tr);
     }
   }
@@ -134,7 +135,38 @@ footer{margin-top:28px;color:var(--muted);font-size:13px}
     td.textContent = 'Statistics could not be loaded.';
     tr.appendChild(td); body.appendChild(tr);
   }
-  fetch('/api/statistics').then(r => { if (!r.ok) throw new Error('bad status'); return r.json(); }).then(renderPrograms).catch(renderError);
+  async function loadFromSupabase() {
+    const cfg = window.ZSA_SUPABASE_CONFIG;
+    if (!cfg || !cfg.url || !cfg.publishableKey) {
+      throw new Error('Supabase config unavailable');
+    }
+    const headers = {
+      apikey: cfg.publishableKey,
+      Authorization: 'Bearer ' + cfg.publishableKey,
+      'Content-Type': 'application/json'
+    };
+    const [statsRes, progRes] = await Promise.all([
+      fetch(cfg.url + '/rest/v1/rpc/get_academy_stats', { method: 'POST', headers, body: '{}' }),
+      fetch(cfg.url + '/rest/v1/rpc/get_academy_program_breakdown', { method: 'POST', headers, body: '{}' })
+    ]);
+    if (!statsRes.ok || !progRes.ok) throw new Error('Supabase RPC failed');
+    const statsData = await statsRes.json();
+    const progData = await progRes.json();
+    const stats = Array.isArray(statsData) ? (statsData[0] || {}) : (statsData || {});
+    renderPrograms({
+      total_programs: stats.total_programs ?? 0,
+      total_enrollments: stats.total_enrollments ?? 0,
+      total_certificates_issued: stats.certificates_issued ?? 0,
+      total_scholarship_recipients: stats.waiver_recipients ?? 0,
+      programs: Array.isArray(progData) ? progData : []
+    });
+  }
+  loadFromSupabase().catch(() =>
+    fetch('/api/statistics')
+      .then(r => { if (!r.ok) throw new Error('bad status'); return r.json(); })
+      .then(renderPrograms)
+      .catch(renderError)
+  );
 })();
 </script>
 </body></html>
