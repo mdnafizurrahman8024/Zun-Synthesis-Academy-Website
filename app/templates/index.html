@@ -1815,23 +1815,10 @@
     }
 
     async function loadDynamicContent() {
-      try {
-        const programResponse = await fetch('/api/content?kind=program');
-        if (programResponse.ok) {
-          const programs = await programResponse.json();
-          if (Array.isArray(programs)) {
-            const programOrder = ['biological-sciences', 'bioinformatics-data', 'programming-tech', 'ai-research-vibe-coding', 'ielts-preparation', 'scholarship-guidance', 'training-workshops', 'custom-training'];
-            programs.sort((a, b) => {
-              const aOrder = programOrder.indexOf(a.slug);
-              const bOrder = programOrder.indexOf(b.slug);
-              return (aOrder < 0 ? programOrder.length : aOrder) - (bOrder < 0 ? programOrder.length : bOrder);
-            });
-            document.getElementById('programGrid').replaceChildren(...programs.map(renderProgram));
-          }
-        }
-      } catch (_) {
-        // Keep the hand-authored markup as the offline fallback.
-      }
+      // Core Offerings cards are rendered statically in #programGrid (including Free Seminar)
+      // and enhanced with live counts from Supabase by zsa-checkout.js.
+      // Do not overwrite #programGrid from the legacy SQLite /api/content endpoint.
+      return;
     }
 
     loadDynamicContent();
