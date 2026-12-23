@@ -1681,6 +1681,7 @@
         if (!res.ok) {
           latestUpdates = [];
           renderLatestUpdate();
+          renderNewsSectionCards([]);
           return;
         }
         const rows = await res.json();
@@ -1694,9 +1695,11 @@
           : [];
         activeUpdateIndex = 0;
         renderLatestUpdate();
+        renderNewsSectionCards(latestUpdates);
       } catch (_) {
         latestUpdates = [];
         renderLatestUpdate();
+        renderNewsSectionCards([]);
       }
     }
 
@@ -1852,41 +1855,49 @@
 
     loadDynamicContent();
 
-    async function loadNewsUpdates() {
-      try {
-        const response = await fetch('/api/content?kind=news');
-        if (!response.ok) return;
-        const updates = await response.json();
-        if (!Array.isArray(updates) || !updates.length) return;
-        const ticker = document.getElementById('newsTicker');
-        ticker.replaceChildren(...updates.map(update => {
-          const data = update.payload || {};
-          const card = document.createElement('article');
-          card.className = 'min-w-[280px] sm:min-w-[340px] snap-start bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border border-primary/20 p-6 rounded-2xl shadow-lg';
-          const category = document.createElement('p');
-          category.className = 'text-xs font-bold tracking-widest uppercase text-primary mb-3';
-          category.textContent = data.category || 'Update';
-          const heading = document.createElement('h3');
-          heading.className = 'text-lg font-bold text-slate-800 dark:text-white mb-2';
-          heading.textContent = data.title || update.slug;
-          const description = document.createElement('p');
-          description.className = 'text-sm text-slate-600 dark:text-slate-400';
-          description.textContent = data.description || '';
-          card.append(category, heading, description);
-          if (typeof data.link_url === 'string' && safeExternalUrl(data.link_url)) {
-            const link = document.createElement('a');
-            link.href = safeExternalUrl(data.link_url);
-            link.className = 'inline-block mt-4 text-primary font-semibold hover:underline';
-            link.textContent = data.link_text || 'Learn more';
-            link.rel = 'noopener noreferrer';
-            link.target = '_blank';
-            card.appendChild(link);
-          }
-          return card;
-        }));
-      } catch (_) {
-        // Keep the announcement cards in the HTML as the offline fallback.
+    function renderNewsSectionCards(items) {
+      const ticker = document.getElementById('newsTicker');
+      if (!ticker) return;
+      ticker.replaceChildren();
+      if (!Array.isArray(items) || !items.length) {
+        const empty = document.createElement('p');
+        empty.className = 'text-sm text-slate-500 dark:text-slate-400';
+        empty.textContent = 'No announcements published yet. Check back soon for upcoming seminars and programs.';
+        ticker.appendChild(empty);
+        return;
       }
+      items.forEach(item => {
+        const card = document.createElement('article');
+        card.className = 'min-w-[280px] sm:min-w-[340px] max-w-[380px] snap-start bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border border-teal-200/80 dark:border-teal-400/25 p-6 rounded-2xl shadow-lg flex flex-col justify-between gap-3';
+        const top = document.createElement('div');
+        const badge = document.createElement('p');
+        badge.className = 'text-xs font-bold tracking-widest uppercase text-teal-700 dark:text-teal-300 mb-2';
+        badge.textContent = item.badge || 'Update';
+        const h3 = document.createElement('h3');
+        h3.className = 'text-lg font-bold text-slate-800 dark:text-white leading-snug';
+        h3.textContent = item.title || '';
+        top.append(badge, h3);
+        const foot = document.createElement('div');
+        foot.className = 'flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-white/10 text-xs';
+        const dateEl = document.createElement('span');
+        dateEl.className = 'text-slate-500 dark:text-slate-400';
+        dateEl.textContent = item.date || '';
+        foot.appendChild(dateEl);
+        if (item.link) {
+          const a = document.createElement('a');
+          a.href = item.link;
+          a.className = 'font-bold text-primary hover:underline';
+          a.textContent = 'View Details →';
+          foot.appendChild(a);
+        }
+        card.append(top, foot);
+        ticker.appendChild(card);
+      });
+    }
+
+    async function loadNewsUpdates() {
+      // News cards are strictly synced from Supabase public.announcements via loadLiveAnnouncements().
+      return;
     }
 
     loadNewsUpdates();

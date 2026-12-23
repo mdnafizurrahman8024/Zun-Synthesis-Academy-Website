@@ -649,9 +649,10 @@
             }
             if (p.schedule_notes) document.getElementById('metaPlatformVal').textContent = p.schedule_notes;
             if (p.cover_image_url) document.getElementById('seminarCoverImg').src = p.cover_image_url;
-            if (p.google_form_url) {
+            var formUrl = p.external_form_url || p.google_form_url;
+            if (formUrl) {
               var gf = document.getElementById('regGoogleFormBtn');
-              gf.href = p.google_form_url;
+              gf.href = formUrl;
               gf.classList.remove('hidden');
             }
           })
