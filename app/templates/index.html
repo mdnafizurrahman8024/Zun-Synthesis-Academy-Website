@@ -1758,103 +1758,6 @@
     }
     applyTheme(); // Restore saved preference and initialize theme visuals.
 
-    // The page remains usable as a static site if the API is unavailable.
-    // When the API is online, database content replaces the matching sections.
-    const accentStyles = {
-      blue: ['border-slate-200 dark:border-white/10', 'bg-blue-100 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400'],
-      emerald: ['border-slate-200 dark:border-white/10', 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'],
-      purple: ['border-slate-200 dark:border-white/10', 'bg-purple-100 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400'],
-      red: ['border-slate-200 dark:border-white/10', 'bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400'],
-      yellow: ['border-slate-200 dark:border-white/10', 'bg-yellow-100 dark:bg-yellow-500/20 text-yellow-600 dark:text-yellow-400'],
-      indigo: ['border-indigo-300 dark:border-indigo-400/30', 'bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400'],
-      cyan: ['border-cyan-300 dark:border-cyan-400/20', 'bg-cyan-100 dark:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400'],
-      primary: ['border-primary/30', 'bg-primary/10 text-primary']
-    };
-
-    function safeExternalUrl(value) {
-      if (typeof value !== 'string' || !value.trim()) return null;
-      try {
-        const url = new URL(value, window.location.origin);
-        return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
-      } catch (_) { return null; }
-    }
-
-    function appendContentLinks(parent, payload) {
-      const links = Array.isArray(payload.external_links) ? payload.external_links : [];
-      if (payload.video_url) links.unshift({ label: 'Watch video', url: payload.video_url });
-      links.forEach(link => {
-        const href = safeExternalUrl(link.url);
-        if (!href) return;
-        const anchor = document.createElement('a');
-        anchor.href = href;
-        anchor.target = '_blank';
-        anchor.rel = 'noopener noreferrer';
-        anchor.textContent = link.label || 'Learn more';
-        anchor.className = 'text-primary font-semibold hover:underline';
-        parent.appendChild(anchor);
-      });
-    }
-
-    function renderProgram(item) {
-      const data = item.payload || {};
-      const palette = accentStyles[data.accent] || accentStyles.blue;
-      const featured = item.slug === 'custom-training';
-      const card = document.createElement('article');
-      card.className = `bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border ${palette[0]} p-8 rounded-2xl hover:-translate-y-2 transition-transform duration-300 group shadow-lg cursor-pointer${featured ? ' flex flex-col justify-center items-center text-center' : ''}`;
-      card.dataset.programSlug = item.slug;
-      card.dataset.programTitle = data.title || item.slug;
-      card.dataset.programDescription = data.description || '';
-      card.setAttribute('role', 'button');
-      card.tabIndex = 0;
-
-      if (data.image_url && !featured) {
-        const imageUrl = safeExternalUrl(data.image_url);
-        if (imageUrl) {
-          const image = document.createElement('img');
-          image.src = imageUrl;
-          image.alt = data.image_alt || data.title || '';
-          image.loading = 'lazy';
-          image.className = 'w-full h-40 object-cover rounded-xl mb-6';
-          card.appendChild(image);
-        }
-      }
-      if (!featured) {
-        const iconWrap = document.createElement('div');
-        iconWrap.className = `w-14 h-14 ${palette[1]} rounded-xl flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition-transform`;
-        const icon = document.createElement('i');
-        const allowedIcons = ['fa-code', 'fa-dna', 'fa-microscope', 'fa-language', 'fa-graduation-cap', 'fa-brain', 'fa-robot', 'fa-laptop-code', 'fa-book', 'fa-atom', 'fa-chalkboard-teacher'];
-        icon.className = `fas ${allowedIcons.includes(data.icon) ? data.icon : 'fa-book'}`;
-        iconWrap.appendChild(icon);
-        card.appendChild(iconWrap);
-      }
-      const heading = document.createElement('h3');
-      heading.className = 'text-xl font-bold text-slate-800 dark:text-white mb-3';
-      heading.textContent = data.title || item.slug;
-      card.appendChild(heading);
-      const description = document.createElement('p');
-      description.className = `text-slate-600 dark:text-slate-400 text-sm${featured ? ' mb-4' : ''}`;
-      description.textContent = data.description || '';
-      card.appendChild(description);
-      if (featured) {
-        const contact = document.createElement('a');
-        contact.href = safeExternalUrl(data.cta_url) || '#contact';
-        contact.className = 'text-primary font-semibold hover:underline mt-4';
-        contact.textContent = data.cta_text || 'Contact Us →';
-        card.appendChild(contact);
-      }
-      appendContentLinks(card, data);
-      return card;
-    }
-
-    async function loadDynamicContent() {
-      // Core Offerings cards are rendered statically in #programGrid (including Free Seminar)
-      // and enhanced with live counts from Supabase by zsa-checkout.js.
-      // Do not overwrite #programGrid from the legacy SQLite /api/content endpoint.
-      return;
-    }
-
-    loadDynamicContent();
-
     function renderNewsSectionCards(items) {
       const ticker = document.getElementById('newsTicker');
       if (!ticker) return;
@@ -1894,13 +1797,6 @@
         ticker.appendChild(card);
       });
     }
-
-    async function loadNewsUpdates() {
-      // News cards are strictly synced from Supabase public.announcements via loadLiveAnnouncements().
-      return;
-    }
-
-    loadNewsUpdates();
 
     async function refreshLiveStats() {
       try {
