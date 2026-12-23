@@ -65,3 +65,9 @@ async def category_page() -> FileResponse:
 @router.get("/category.html", include_in_schema=False)
 async def category_html() -> FileResponse:
     return FileResponse(settings.static_dir / "category.html")
+
+
+@router.get("/seminars/layer-farming-excellence", include_in_schema=False)
+@router.get("/layer-farming-excellence.html", include_in_schema=False)
+async def layer_farming_seminar_page() -> FileResponse:
+    return FileResponse(settings.static_dir / "layer-farming-excellence.html")
