@@ -558,9 +558,9 @@
     <div class="max-w-5xl mx-auto rounded-3xl border border-teal-200/70 dark:border-teal-300/20 bg-white/75 dark:bg-slate-800/65 backdrop-blur-xl p-6 sm:p-8 md:p-10 shadow-xl shadow-slate-900/5">
       <div class="grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
         <div class="min-w-0">
-          <p class="text-xs font-bold tracking-[0.18em] uppercase text-teal-700 dark:text-teal-300 mb-2">Certificate verification</p>
-          <h2 id="verifyCertificateTitle" class="text-2xl sm:text-3xl font-heading font-bold text-slate-900 dark:text-white">Verify a Certificate</h2>
-          <p class="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-300">Search by Certificate ID, full name, email address, or phone number to verify authenticity instantly.</p>
+          <p class="text-xs font-bold tracking-[0.18em] uppercase text-teal-700 dark:text-teal-300 mb-2">Official Certificate Verification &amp; Download</p>
+          <h2 id="verifyCertificateTitle" class="text-2xl sm:text-3xl font-heading font-bold text-slate-900 dark:text-white">Find &amp; Download Your Certificate</h2>
+          <p class="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-300">Enter your registered name, email address, phone number, or Certificate ID to retrieve your official certificate.</p>
         </div>
         <form id="quickCertificateVerifyForm" class="flex w-full min-w-0 flex-col sm:flex-row gap-3 md:w-auto" action="/verify.html" method="get">
           <label class="sr-only" for="quickCertificateId">Certificate ID, Name, Email, or Phone</label>
@@ -1171,7 +1171,7 @@
     <div class="max-w-7xl mx-auto px-6">
       <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-slate-600 dark:text-slate-400 mb-6">
         <a href="#home" class="hover:text-primary transition-colors">Home</a>
-        <a href="/verify.html" class="hover:text-primary transition-colors">Verify</a>
+        <a href="/verify.html" class="hover:text-primary transition-colors">Certificates</a>
         <a href="/statistics" class="hover:text-primary transition-colors">Statistics</a>
         <a href="#news" class="hover:text-primary transition-colors">News</a>
         <a href="#services" class="hover:text-primary transition-colors">Programs</a>
@@ -1290,7 +1290,7 @@
 
     const NAV_ITEMS = [
       { label: 'Home', href: '#home', section: 'home' },
-      { label: 'Verify', href: '#verify-certificate', section: 'verify' },
+      { label: 'Certificates', href: '/verify.html', section: 'verify' },
       { label: 'Statistics', href: '/statistics' },
       { label: 'News', href: '#news', section: 'news' },
       { label: 'Programs', href: '#services', section: 'services' },
@@ -1596,7 +1596,7 @@
     (function setupScrollSpy() {
       const tracked = [
         { id: 'home', href: '#home' },
-        { id: 'verify-certificate', href: '#verify-certificate' },
+        { id: 'verify-certificate', href: '/verify.html' },
         { id: 'impact', href: '/statistics' },
         { id: 'news', href: '#news' },
         { id: 'services', href: '#services' },

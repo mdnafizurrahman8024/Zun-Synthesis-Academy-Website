@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="robots" content="noindex">
-  <title>Certificate verification | Zun Synthesis Academy</title>
+  <title>Find &amp; Download Your Certificate | Zun Synthesis Academy</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -18,7 +18,7 @@
 
 <body class="cert-page">
   <div class="cert-shell">
-    <!-- Top utility bar (logo + academy name + tools) -->
+    <!-- Top bar -->
     <header class="cert-top">
       <a class="cert-brand" href="/">
         <img class="cert-brand__mark" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="
@@ -26,7 +26,7 @@
         <script>document.currentScript.previousElementSibling.src = window.ZSA_LOGO_DATA_URI || document.currentScript.previousElementSibling.src;</script>
         <span class="cert-brand__text">
           <span class="cert-brand__name">Zun Synthesis Academy</span>
-          <span class="cert-brand__sub">Certificate Verification</span>
+          <span class="cert-brand__sub">Certificates Portal</span>
         </span>
       </a>
       <nav class="cert-tools" aria-label="Display controls">
@@ -41,186 +41,315 @@
       </nav>
     </header>
 
-    <!-- Lookup panel (shown when no ?id= is present) -->
-    <section id="vcLookup" class="vc-panel" hidden>
-      <p class="vc-eyebrow">Credential lookup</p>
-      <h1>Verify a certificate</h1>
-      <p class="vc-lead">Search by Certificate ID, full name, email address, or phone number to confirm that a
-        certificate was issued by Zun Synthesis Academy.</p>
-      <form id="vcForm" class="vc-form" autocomplete="off">
-        <label for="vcCode" class="sr-only" style="position:absolute;left:-9999px">Certificate ID, Name, Email, or
-          Phone</label>
-        <input id="vcCode" name="id" type="text" placeholder="Enter Certificate ID, Name, Email, or Phone"
-          spellcheck="false" required>
-        <button class="cert-btn cert-btn--primary" type="submit">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m21 21-4.3-4.3" />
-          </svg>
-          Verify certificate
-        </button>
-      </form>
-      <p class="vc-hint">Try the demo record: <code>ZSA-2026-NGS001</code></p>
-    </section>
-
-    <!-- Multiple matches state -->
-    <section id="vcMatches" class="vc-panel" hidden aria-live="polite">
-      <p class="vc-eyebrow">Multiple records found</p>
-      <h2>Select a certificate</h2>
-      <p id="vcMatchesSummary" class="vc-lead">Choose a record below to view and verify the full certificate.</p>
-      <div id="vcMatchesList" class="vc-matches-list"></div>
-      <div style="margin-top:16px">
-        <a class="cert-btn" href="/verify.html">New search</a>
-      </div>
-    </section>
-
-    <!-- Loading state -->
-    <section id="vcLoading" class="vc-state" hidden aria-live="polite">
-      <div class="vc-loading-card">
-        <span class="vc-spinner" aria-hidden="true"></span>
-        <strong>Verifying certificate…</strong>
-        <span id="vcLoadingCode">Looking up the credential record.</span>
-      </div>
-    </section>
-
-    <!-- Invalid / not-found / error state -->
-    <section id="vcError" class="vc-state" hidden role="alert">
-      <div class="vc-error-card">
-        <span class="vc-error-card__icon" aria-hidden="true">
+    <main class="cp-portal">
+      <!-- Top Search Section -->
+      <section class="cp-hero" aria-labelledby="cpHeading">
+        <span class="cp-badge">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
-            stroke-linejoin="round">
-            <path d="M18 6 6 18M6 6l12 12" />
+            stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+            <path d="m9 11 3 3L22 4" />
           </svg>
+          Official Certificate Verification &amp; Download
         </span>
-        <div>
-          <h2 id="vcErrorTitle">Certificate not found</h2>
-          <p id="vcErrorMessage">No certificate matches your search. Try a Certificate ID, full name, email, or phone
-            number.</p>
-          <code id="vcErrorCode"></code>
-          <div style="margin-top:14px">
-            <a class="cert-btn" href="/verify.html">Try another search</a>
+        <h1 id="cpHeading">Find &amp; Download Your Certificate</h1>
+        <p class="cp-hero__sub">Enter your registered name, email address, phone number, or Certificate ID below to
+          retrieve your official certificate.</p>
+
+        <form id="vcForm" class="cp-search-form" autocomplete="off">
+          <div class="cp-search-box">
+            <svg class="cp-search-box__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <label for="vcCode" style="position:absolute;left:-9999px">Certificate ID, Name, Email, or Phone</label>
+            <input id="vcCode" name="id" type="text"
+              placeholder="Search by name, email, phone, or Certificate ID…" spellcheck="false">
+            <button id="vcClearBtn" class="cp-clear-btn" type="button" aria-label="Clear search" hidden>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <button class="cert-btn cert-btn--primary" type="submit">Search</button>
+        </form>
+      </section>
+
+      <!-- Empty state (default when nothing searched) -->
+      <section id="vcEmpty" class="cp-empty" aria-live="polite">
+        <svg class="cp-empty__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <h2>No Certificate Selected</h2>
+        <p>Use the search box above to find your certificate.</p>
+      </section>
+
+      <!-- Results list (shown when multiple matches exist) -->
+      <section id="vcMatches" class="vc-panel" hidden aria-live="polite">
+        <p class="vc-eyebrow">Matching records</p>
+        <h2 style="margin:4px 0 6px">Select a certificate</h2>
+        <p id="vcMatchesSummary" class="vc-lead">Choose a record below to view details or download your certificate.</p>
+        <div id="vcMatchesList" class="vc-matches-list"></div>
+      </section>
+
+      <!-- Loading state -->
+      <section id="vcLoading" class="vc-state" hidden aria-live="polite">
+        <div class="vc-loading-card">
+          <span class="vc-spinner" aria-hidden="true"></span>
+          <strong>Verifying certificate…</strong>
+          <span id="vcLoadingCode">Looking up the credential record.</span>
+        </div>
+      </section>
+
+      <!-- Invalid / not-found / error state -->
+      <section id="vcError" class="vc-state" hidden role="alert">
+        <div class="vc-error-card">
+          <span class="vc-error-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </span>
+          <div>
+            <h2 id="vcErrorTitle">Certificate not found</h2>
+            <p id="vcErrorMessage">No certificate matches your search. Try a Certificate ID, full name, email, or phone
+              number.</p>
+            <code id="vcErrorCode"></code>
+            <div style="margin-top:14px">
+              <button id="vcRetryClear" class="cert-btn" type="button">Clear &amp; search again</button>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- Verified certificate -->
-    <section id="vcResult" class="vc-state" hidden>
-      <span class="cert-status cert-status--ok">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
-          stroke-linejoin="round" aria-hidden="true">
-          <path d="M20 6 9 17l-5-5" />
-        </svg>
-        <span>This certificate was issued and verified by Zun Synthesis Academy</span>
-      </span>
+      <!-- Mode 1: Summary Card (Default when a certificate is selected) -->
+      <section id="vcSummary" class="vc-state" hidden aria-live="polite">
+        <article class="cp-summary-card">
+          <div class="cp-summary-head">
+            <span class="cp-verified-pill">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+              Verified Recipient
+            </span>
+            <button id="btnBackToMatches" class="cert-btn" type="button" hidden>← Back to Results</button>
+          </div>
 
-      <div class="cert-stage">
-        <!-- The printable certificate sheet (always light "paper") -->
-        <div class="cert-fit">
-          <div id="certSheet" class="cert-sheet" role="img"
-            aria-label="Certificate of Completion issued by Zun Synthesis Academy">
-            <div class="cert-sheet__shadow"></div>
-            <div class="cert-paper">
-              <div class="cert-frame-layer" data-cert-frame aria-hidden="true"></div>
+          <dl class="cp-summary-grid">
+            <div class="cp-field cp-field--full">
+              <dt>Full Name</dt>
+              <dd id="sumName">&mdash;</dd>
+            </div>
+            <div class="cp-field cp-field--full">
+              <dt>Course / Program Name</dt>
+              <dd id="sumCourse">&mdash;</dd>
+            </div>
+            <div class="cp-field">
+              <dt>Email Address</dt>
+              <dd id="sumEmail">&mdash;</dd>
+            </div>
+            <div class="cp-field">
+              <dt>Issue Date</dt>
+              <dd id="sumDate">&mdash;</dd>
+            </div>
+            <div class="cp-field cp-field--full">
+              <dt>Certificate ID (C.ID)</dt>
+              <dd id="sumCid" class="cp-cid">&mdash;</dd>
+            </div>
+          </dl>
 
-              <div class="cert-body">
-                <!-- 3-column Header -->
-                <div class="cert-head">
-                  <div class="cert-collab" data-cert="collab" hidden>
-                    <span class="cert-collab__label">In Collaboration With</span>
-                    <div class="cert-collab__logos" data-cert="collab-logos"></div>
+          <div class="cp-summary-actions">
+            <button id="btnSeeCert" class="cert-btn cert-btn--primary cp-btn-lg" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              See Verified Certificate
+            </button>
+            <button id="btnSummaryCopy" class="cert-btn cp-btn-lg" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              Copy Verification Link
+            </button>
+            <a id="btnSummaryLinkedIn" class="cp-share-btn" href="#" target="_blank" rel="noopener noreferrer"
+              style="padding:11px 16px">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 0-4.124 2.062 2.062 0 0 1 0 4.124zM6.915 20.452H3.555V9h3.36v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+              </svg>
+              Add to LinkedIn
+            </a>
+          </div>
+          <span id="vcSummarySource" class="vc-source" style="margin-top:16px"></span>
+        </article>
+      </section>
+
+      <!-- Mode 2: Full Certificate Preview Mode -->
+      <section id="vcResult" class="vc-state" hidden>
+        <div class="cp-preview-bar">
+          <button id="btnBackToDetails" class="cert-btn" type="button">← Back to Details</button>
+          <span class="cp-verified-pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+            Verified by Zun Synthesis Academy
+          </span>
+        </div>
+
+        <div class="cert-stage">
+          <!-- The printable certificate sheet (always light "paper") -->
+          <div class="cert-fit">
+            <div id="certSheet" class="cert-sheet" role="img"
+              aria-label="Certificate of Completion issued by Zun Synthesis Academy">
+              <div class="cert-sheet__shadow"></div>
+              <div class="cert-paper">
+                <div class="cert-frame-layer" data-cert-frame aria-hidden="true"></div>
+
+                <div class="cert-body">
+                  <!-- 3-column Header -->
+                  <div class="cert-head">
+                    <div class="cert-collab" data-cert="collab" hidden>
+                      <span class="cert-collab__label">In Collaboration With</span>
+                      <div class="cert-collab__logos" data-cert="collab-logos"></div>
+                    </div>
+
+                    <div class="cert-head__center">
+                      <img class="cert-head__logo" src="/zsa-cert-logo.png"
+                        alt="Zun Synthesis Academy" data-logo decoding="async" loading="eager" fetchpriority="high">
+                      <span class="cert-head__name">Zun Synthesis Academy</span>
+                      <span class="cert-head__tagline">Academy of Life Sciences, Research &amp; Training</span>
+                    </div>
+
+                    <div class="cert-head__meta">
+                      <span class="cert-head__meta-item">Credential ID:<span class="cert-head__meta-value"
+                          data-cert="id">&mdash;</span></span>
+                      <span class="cert-head__meta-item">Issue Date:<span
+                          class="cert-head__meta-value cert-head__meta-value--sans" data-cert="date">&mdash;</span></span>
+                    </div>
                   </div>
 
-                  <div class="cert-head__center">
-                    <img class="cert-head__logo" src="/zsa-cert-logo.png"
-                      alt="Zun Synthesis Academy" data-logo decoding="async" loading="eager" fetchpriority="high">
-                    <span class="cert-head__name">Zun Synthesis Academy</span>
-                    <span class="cert-head__tagline">Academy of Life Sciences, Research &amp; Training</span>
+                  <!-- Main body -->
+                  <div class="cert-main">
+                    <h1 class="cert-title" data-cert="heading">Certificate of Completion</h1>
+                    <div class="cert-title__rule" aria-hidden="true"></div>
+
+                    <p class="cert-presented">This is proudly presented to</p>
+                    <p class="cert-recipient" data-cert="recipient">&mdash;</p>
+
+                    <p class="cert-completed" data-cert="phrase">for successfully completing the specialized professional program in</p>
+                    <p class="cert-course" data-cert="course">&mdash;</p>
+                    <p class="cert-desc" data-cert="description" hidden></p>
                   </div>
 
-                  <div class="cert-head__meta">
-                    <span class="cert-head__meta-item">Credential ID:<span class="cert-head__meta-value"
-                        data-cert="id">&mdash;</span></span>
-                    <span class="cert-head__meta-item">Issue Date:<span
-                        class="cert-head__meta-value cert-head__meta-value--sans" data-cert="date">&mdash;</span></span>
-                  </div>
-                </div>
+                  <!-- Footer: Direct Signatures (1-3) + optional Seal + QR (right) -->
+                  <div class="cert-foot">
+                    <div class="cert-sigs-wrap">
+                      <div class="cert-sigs-grid" data-cert="signatures"></div>
+                    </div>
 
-                <!-- Main body -->
-                <div class="cert-main">
-                  <h1 class="cert-title" data-cert="heading">Certificate of Completion</h1>
-                  <div class="cert-title__rule" aria-hidden="true"></div>
+                    <div class="cert-seal" data-cert="seal" hidden></div>
 
-                  <p class="cert-presented">This is proudly presented to</p>
-                  <p class="cert-recipient" data-cert="recipient">&mdash;</p>
+                    <div class="cert-qr" data-cert="qr-wrap">
+                      <span class="cert-qr__label">Scan to Verify</span>
+                      <span class="cert-qr__frame">
+                        <canvas class="cert-qr__canvas" data-cert="qr" width="232" height="232"
+                          aria-label="QR code to verify this certificate"></canvas>
+                      </span>
+                    </div>
 
-                  <p class="cert-completed" data-cert="phrase">for successfully completing the specialized professional program in</p>
-                  <p class="cert-course" data-cert="course">&mdash;</p>
-                  <p class="cert-desc" data-cert="description" hidden></p>
-                </div>
-
-                <!-- Footer: Direct Signatures (1-3) + optional Seal + QR (right) -->
-                <div class="cert-foot">
-                  <div class="cert-sigs-wrap">
-                    <div class="cert-sigs-grid" data-cert="signatures"></div>
-                  </div>
-
-                  <div class="cert-seal" data-cert="seal" hidden></div>
-
-                  <div class="cert-qr" data-cert="qr-wrap">
-                    <span class="cert-qr__label">Scan to Verify</span>
-                    <span class="cert-qr__frame">
-                      <canvas class="cert-qr__canvas" data-cert="qr" width="232" height="232"
-                        aria-label="QR code to verify this certificate"></canvas>
-                    </span>
-                  </div>
-
-                  <div class="cert-free-date" data-cert="free-date" hidden>
-                    <span class="cert-free-date__value" data-cert="free-date-value">&mdash;</span>
-                    <span class="cert-free-date__line"></span>
-                    <span class="cert-free-date__label">Issue Date</span>
-                    <span class="cert-free-date__sub">Zun Synthesis Academy</span>
+                    <div class="cert-free-date" data-cert="free-date" hidden>
+                      <span class="cert-free-date__value" data-cert="free-date-value">&mdash;</span>
+                      <span class="cert-free-date__line"></span>
+                      <span class="cert-free-date__label">Issue Date</span>
+                      <span class="cert-free-date__sub">Zun Synthesis Academy</span>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
           </div>
+
+          <!-- Export Toolbar -->
+          <div class="cert-actions cert-tools" style="justify-content:center">
+            <button id="btnPdf" class="cert-btn cert-btn--primary" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
+              </svg>
+              Download PDF
+            </button>
+            <button id="btnPng" class="cert-btn cert-btn--gold" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="3" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <path d="m21 15-5-5L5 21" />
+              </svg>
+              Download PNG
+            </button>
+            <button id="btnPrint" class="cert-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                <rect x="6" y="14" width="12" height="8" />
+              </svg>
+              Print
+            </button>
+          </div>
+
+          <!-- Share Toolbar -->
+          <div class="cp-share-bar" aria-label="Share verified certificate">
+            <span class="cp-share-label">Share:</span>
+            <a id="shareLinkedIn" class="cp-share-btn" href="#" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 0-4.124 2.062 2.062 0 0 1 0 4.124zM6.915 20.452H3.555V9h3.36v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+              </svg>
+              LinkedIn
+            </a>
+            <a id="shareFacebook" class="cp-share-btn" href="#" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.235 2.686.235v2.97h-1.514c-1.491 0-1.956.93-1.956 1.886v2.269h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z" />
+              </svg>
+              Facebook
+            </a>
+            <a id="shareWhatsApp" class="cp-share-btn" href="#" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347zM12.002 2C6.486 2 2 6.486 2 12c0 1.767.463 3.49 1.341 5.008L2 22l5.121-1.318A9.957 9.957 0 0 0 12.002 22C17.516 22 22 17.514 22 12S17.516 2 12.002 2z" />
+              </svg>
+              WhatsApp
+            </a>
+            <a id="shareX" class="cp-share-btn" href="#" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+              </svg>
+              X
+            </a>
+            <button id="btnCopyLink" class="cp-share-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              Copy Verification Link
+            </button>
+          </div>
+          <span id="vcSource" class="vc-source"></span>
         </div>
 
-        <!-- Export actions -->
-        <div class="cert-actions cert-tools" style="justify-content:center">
-          <button id="btnPdf" class="cert-btn cert-btn--primary" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-              stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
-            </svg>
-            Download PDF
-          </button>
-          <button id="btnPng" class="cert-btn cert-btn--gold" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-              stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="3" />
-              <circle cx="8.5" cy="8.5" r="1.5" />
-              <path d="m21 15-5-5L5 21" />
-            </svg>
-            Download PNG
-          </button>
-          <button id="btnPrint" class="cert-btn" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-              stroke-linejoin="round" aria-hidden="true">
-              <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-              <rect x="6" y="14" width="12" height="8" />
-            </svg>
-            Print
-          </button>
-        </div>
-        <span id="vcSource" class="vc-source"></span>
-      </div>
+        <p class="vc-note">Only public certificate metadata is shown here. Downloads are generated in your browser —
+          nothing is uploaded.</p>
+      </section>
+    </main>
 
-      <p class="vc-note">Only public certificate metadata is shown here. Downloads are generated in your browser —
-        nothing is uploaded.</p>
-    </section>
     <footer style="margin-top:28px;padding:18px 0 6px;border-top:1px solid rgba(148,163,184,.28);text-align:center;font-size:13px;opacity:.85">
       <a href="/" style="color:inherit;text-decoration:none;margin:0 8px">Home</a>
       <a href="/statistics" style="color:inherit;text-decoration:none;margin:0 8px">Statistics</a>
@@ -236,12 +365,10 @@
     (function () {
       "use strict";
 
-      /* Local fallback so the demo record can be tested even before the
-         Supabase GRANT/RLS policy from supabase/certificates_schema.sql is applied. */
       var LOCAL_DEMO = {
         verify_code: "ZSA-2026-NGS001",
         student_name: "Md Nafizur Rahman",
-        student_email: "demo.student@zsacademy.example",
+        masked_email: "d***@zsacademy.example",
         course_title: "Next Generation Sequencing",
         issue_date: "2026-12-18",
         certificate_type: "course",
@@ -253,7 +380,7 @@
       };
 
       var els = {
-        lookup: document.getElementById("vcLookup"),
+        empty: document.getElementById("vcEmpty"),
         matches: document.getElementById("vcMatches"),
         matchesSummary: document.getElementById("vcMatchesSummary"),
         matchesList: document.getElementById("vcMatchesList"),
@@ -263,23 +390,49 @@
         errorTitle: document.getElementById("vcErrorTitle"),
         errorMessage: document.getElementById("vcErrorMessage"),
         errorCode: document.getElementById("vcErrorCode"),
+        summary: document.getElementById("vcSummary"),
+        sumName: document.getElementById("sumName"),
+        sumCourse: document.getElementById("sumCourse"),
+        sumEmail: document.getElementById("sumEmail"),
+        sumDate: document.getElementById("sumDate"),
+        sumCid: document.getElementById("sumCid"),
+        summarySource: document.getElementById("vcSummarySource"),
+        btnBackToMatches: document.getElementById("btnBackToMatches"),
+        btnSeeCert: document.getElementById("btnSeeCert"),
+        btnSummaryCopy: document.getElementById("btnSummaryCopy"),
+        btnSummaryLinkedIn: document.getElementById("btnSummaryLinkedIn"),
+        btnBackToDetails: document.getElementById("btnBackToDetails"),
         result: document.getElementById("vcResult"),
         source: document.getElementById("vcSource"),
         form: document.getElementById("vcForm"),
         input: document.getElementById("vcCode"),
+        clearBtn: document.getElementById("vcClearBtn"),
+        retryClear: document.getElementById("vcRetryClear"),
         sheet: document.getElementById("certSheet"),
         btnPdf: document.getElementById("btnPdf"),
         btnPng: document.getElementById("btnPng"),
         btnPrint: document.getElementById("btnPrint"),
+        btnCopyLink: document.getElementById("btnCopyLink"),
+        shareLinkedIn: document.getElementById("shareLinkedIn"),
+        shareFacebook: document.getElementById("shareFacebook"),
+        shareWhatsApp: document.getElementById("shareWhatsApp"),
+        shareX: document.getElementById("shareX"),
       };
 
       var currentRow = null;
+      var currentSource = "";
+      var lastMatches = [];
       var fitObserver = null;
+      var debounceTimer = null;
 
       function show(section) {
-        [els.lookup, els.matches, els.loading, els.error, els.result].forEach(function (el) {
+        [els.empty, els.matches, els.loading, els.error, els.summary, els.result].forEach(function (el) {
           if (el) el.hidden = el !== section;
         });
+      }
+
+      function updateClearButton() {
+        if (els.clearBtn) els.clearBtn.hidden = !(els.input.value || "").length;
       }
 
       function getQueryFromUrl() {
@@ -294,8 +447,49 @@
       function absoluteVerifyLink(code) {
         var base = window.location.origin && window.location.origin !== "null"
           ? window.location.origin + "/verify.html"
-          : "/verify.html";
-        return base + "?id=" + encodeURIComponent(code);
+          : "https://www.zunsynthesisacademy.me/verify.html";
+        return code ? base + "?id=" + encodeURIComponent(code) : base;
+      }
+
+      function updateShareLinks(row) {
+        var url = absoluteVerifyLink(row.verify_code || "");
+        var title = row.course_title || "Zun Synthesis Academy Program";
+        var shareText = "I earned a verified certificate for " + title + " from Zun Synthesis Academy! Verify it here: ";
+        var linkedInUrl = "https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(url);
+        if (els.shareLinkedIn) els.shareLinkedIn.href = linkedInUrl;
+        if (els.btnSummaryLinkedIn) els.btnSummaryLinkedIn.href = linkedInUrl;
+        if (els.shareFacebook) els.shareFacebook.href = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url);
+        if (els.shareWhatsApp) els.shareWhatsApp.href = "https://wa.me/?text=" + encodeURIComponent(shareText + url);
+        if (els.shareX) els.shareX.href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareText) + "&url=" + encodeURIComponent(url);
+      }
+
+      function copyVerificationLink() {
+        if (!currentRow) return;
+        var link = absoluteVerifyLink(currentRow.verify_code || "");
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(link)
+            .then(function () { window.ZSA_CERT.toast("Link copied!"); })
+            .catch(function () { fallbackCopy(link); });
+        } else {
+          fallbackCopy(link);
+        }
+      }
+
+      function fallbackCopy(text) {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          window.ZSA_CERT.toast("Link copied!");
+        } catch (_) {
+          window.ZSA_CERT.toast("Could not copy link.");
+        }
       }
 
       function fetchCertificates(query) {
@@ -314,7 +508,8 @@
       }
 
       function renderMatches(rows, query) {
-        els.matchesSummary.textContent = rows.length + " matching certificates found for \"" + query + "\". Select one to view and verify.";
+        lastMatches = rows;
+        els.matchesSummary.textContent = rows.length + " matching certificates found for \"" + query + "\". Select one to view details.";
         els.matchesList.replaceChildren();
         rows.forEach(function (row) {
           var button = document.createElement("button");
@@ -358,17 +553,47 @@
             url.searchParams.delete("q");
             url.searchParams.set("id", row.verify_code);
             window.history.pushState({}, "", url);
-            render(row, "Verified via Supabase");
+            openSummary(row, "Verified via Supabase", true);
           });
           els.matchesList.appendChild(button);
         });
         show(els.matches);
       }
 
+      function openSummary(row, sourceLabel, fromMatches) {
+        currentRow = row;
+        currentSource = sourceLabel || "Verified via Supabase";
+        if ((row.status || "valid").toLowerCase() !== "valid") {
+          showError("Certificate revoked", "This certificate is no longer valid.", row.verify_code || "");
+          return;
+        }
+        els.sumName.textContent = row.student_name || "—";
+        els.sumCourse.textContent = row.course_title || "—";
+        els.sumEmail.textContent = row.masked_email || row.student_email || "Protected";
+        els.sumDate.textContent = window.ZSA_CERT.formatDate(row.issue_date) || row.issue_date || "—";
+        els.sumCid.textContent = row.verify_code || "—";
+        els.summarySource.textContent = currentSource;
+        if (els.btnBackToMatches) els.btnBackToMatches.hidden = !(fromMatches && lastMatches.length > 1);
+        updateShareLinks(row);
+        show(els.summary);
+      }
+
+      function openPreview() {
+        if (!currentRow) return;
+        window.ZSA_CERT.renderSheet(document, currentRow, {
+          verifyBaseUrl: absoluteVerifyLink(currentRow.verify_code).replace(/\?.*$/, ""),
+        });
+        els.source.textContent = currentSource;
+        show(els.result);
+        if (!fitObserver) fitObserver = window.ZSA_CERT.observeFit(els.sheet);
+        else fitObserver();
+      }
+
       function verify(query) {
         var trimmed = String(query || "").trim();
         if (!trimmed) {
-          show(els.lookup);
+          lastMatches = [];
+          show(els.empty);
           return;
         }
         els.loadingCode.textContent = "Searching for " + trimmed + "…";
@@ -377,7 +602,8 @@
         fetchCertificates(trimmed)
           .then(function (rows) {
             if (rows.length === 1) {
-              render(rows[0], "Verified via Supabase");
+              lastMatches = rows;
+              openSummary(rows[0], "Verified via Supabase", false);
               return;
             }
             if (rows.length > 1) {
@@ -385,14 +611,16 @@
               return;
             }
             if (trimmed.toUpperCase() === LOCAL_DEMO.verify_code) {
-              render(LOCAL_DEMO, "Local demo fallback (Supabase record unavailable)");
+              lastMatches = [LOCAL_DEMO];
+              openSummary(LOCAL_DEMO, "Local demo fallback (Supabase record unavailable)", false);
               return;
             }
             notFound(trimmed);
           })
           .catch(function (err) {
             if (trimmed.toUpperCase() === LOCAL_DEMO.verify_code) {
-              render(LOCAL_DEMO, "Local demo fallback (Supabase: " + (err.message || "unavailable") + ")");
+              lastMatches = [LOCAL_DEMO];
+              openSummary(LOCAL_DEMO, "Local demo fallback (Supabase: " + (err.message || "unavailable") + ")", false);
               return;
             }
             showError("Verification unavailable", "We could not reach the certificate registry. Please try again.", trimmed);
@@ -411,24 +639,20 @@
         show(els.error);
       }
 
-      function render(row, sourceLabel) {
-        currentRow = row;
-        if ((row.status || "valid").toLowerCase() !== "valid") {
-          showError("Certificate revoked", "This certificate is no longer valid.", row.verify_code || "");
-          return;
-        }
-        window.ZSA_CERT.renderSheet(document, row, {
-          verifyBaseUrl: absoluteVerifyLink(row.verify_code).replace(/\?.*$/, ""),
-        });
-        els.source.textContent = sourceLabel;
-        show(els.result);
-        if (!fitObserver) fitObserver = window.ZSA_CERT.observeFit(els.sheet);
-      }
-
-      function setBusy(button, busy, label) {
-        if (!button) return;
-        button.disabled = busy;
-        if (label) button.dataset.label = label;
+      function clearSearch() {
+        clearTimeout(debounceTimer);
+        els.input.value = "";
+        currentRow = null;
+        lastMatches = [];
+        updateClearButton();
+        var url = new URL(window.location.href);
+        url.searchParams.delete("id");
+        url.searchParams.delete("q");
+        url.searchParams.delete("code");
+        url.searchParams.delete("verify_code");
+        window.history.replaceState({}, "", url.pathname);
+        show(els.empty);
+        els.input.focus();
       }
 
       function handleExport(kind, button) {
@@ -455,13 +679,19 @@
       window.ZSA_CERT.initTheme(document.getElementById("themeToggle"));
       window.ZSA_CERT.applyInlineLogo();
 
+      els.btnSeeCert.addEventListener("click", openPreview);
+      els.btnBackToDetails.addEventListener("click", function () { show(els.summary); });
+      if (els.btnBackToMatches) {
+        els.btnBackToMatches.addEventListener("click", function () {
+          if (lastMatches.length > 1) show(els.matches);
+        });
+      }
+      els.btnSummaryCopy.addEventListener("click", copyVerificationLink);
+      els.btnCopyLink.addEventListener("click", copyVerificationLink);
+
       els.btnPdf.addEventListener("click", function () { handleExport("pdf", els.btnPdf); });
       els.btnPng.addEventListener("click", function () { handleExport("png", els.btnPng); });
 
-      /* The print stylesheet only keeps the certificate sheet visible (a
-         scaled-down sheet is reset to full width by CSS). The class is set
-         here for the Print button and on beforeprint for Ctrl+P / browser
-         menu, and removed again on afterprint / after the dialog closes. */
       function enterPrintSheet() {
         var showSheet = !!(els.result && !els.result.hidden);
         document.body.classList.toggle("print-sheet", showSheet);
@@ -484,10 +714,31 @@
         }
       });
 
+      els.clearBtn.addEventListener("click", clearSearch);
+      els.retryClear.addEventListener("click", clearSearch);
+
+      els.input.addEventListener("input", function () {
+        updateClearButton();
+        clearTimeout(debounceTimer);
+        var val = (els.input.value || "").trim();
+        if (!val) {
+          show(els.empty);
+          return;
+        }
+        if (val.length < 2) return;
+        debounceTimer = setTimeout(function () {
+          verify(val);
+        }, 320);
+      });
+
       els.form.addEventListener("submit", function (event) {
         event.preventDefault();
+        clearTimeout(debounceTimer);
         var query = (els.input.value || "").trim();
-        if (!query) return;
+        if (!query) {
+          show(els.empty);
+          return;
+        }
         var url = new URL(window.location.href);
         url.searchParams.delete("q");
         url.searchParams.set("id", query);
@@ -497,20 +748,22 @@
 
       window.addEventListener("popstate", function () {
         var query = getQueryFromUrl();
+        els.input.value = query;
+        updateClearButton();
         if (query) {
-          els.input.value = query;
           verify(query);
         } else {
-          show(els.lookup);
+          show(els.empty);
         }
       });
 
       var initial = getQueryFromUrl();
+      els.input.value = initial;
+      updateClearButton();
       if (initial) {
-        els.input.value = initial;
         verify(initial);
       } else {
-        show(els.lookup);
+        show(els.empty);
       }
     })();
   </script>

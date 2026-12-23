@@ -710,9 +710,12 @@
       try {
         if (!window.ZSA_ADMIN_SB) throw new Error('Admin authentication module is still loading. Please retry.');
         const sbClient = await window.ZSA_ADMIN_SB.loadClient();
+        const origin = (window.location.origin && window.location.origin !== 'null')
+          ? window.location.origin.replace(/\/+$/, '')
+          : 'https://www.zunsynthesisacademy.me';
         const res = await sbClient.auth.signInWithOAuth({
           provider: 'google',
-          options: { redirectTo: window.location.origin + '/admin' },
+          options: { redirectTo: origin + '/admin' },
         });
         if (res.error) throw res.error;
       } catch (err) {
@@ -738,6 +741,13 @@
       document.getElementById('bulkSupabaseLoginButton')?.classList.add('hidden');
       document.getElementById('bulkSupabaseLogoutButton')?.classList.remove('hidden');
       window.dispatchEvent(new CustomEvent('zsa-admin-sb-auth', { detail: { session, user: session.user } }));
+      try {
+        const cleanUrl = new URL(window.location.href);
+        let changed = false;
+        if (/(?:access_token|refresh_token)=/i.test(cleanUrl.hash || '')) { cleanUrl.hash = ''; changed = true; }
+        if (cleanUrl.searchParams.has('code')) { cleanUrl.searchParams.delete('code'); changed = true; }
+        if (changed) window.history.replaceState(null, document.title, cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+      } catch (_) {}
       showDashboard(true);
       return true;
     }

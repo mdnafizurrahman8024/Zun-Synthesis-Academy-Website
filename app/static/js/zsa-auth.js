@@ -82,6 +82,33 @@
     return loadingPromise;
   }
 
+  function getAuthRedirectUrl(path) {
+    var fallback = 'https://www.zunsynthesisacademy.me';
+    var origin = (global.location && global.location.origin && global.location.origin !== 'null')
+      ? global.location.origin
+      : fallback;
+    return origin.replace(/\/+$/, '') + (path || '/');
+  }
+
+  function clearAuthParamsFromUrl() {
+    try {
+      var url = new URL(global.location.href);
+      var changed = false;
+      var hashRaw = (url.hash || '').replace(/^#/, '');
+      if (hashRaw && /(?:^|&)(?:access_token|refresh_token|expires_in|expires_at|token_type|provider_token|provider_refresh_token|error_description)=/i.test(hashRaw)) {
+        url.hash = '';
+        changed = true;
+      }
+      if (url.searchParams.has('code')) {
+        url.searchParams.delete('code');
+        changed = true;
+      }
+      if (changed && global.history && typeof global.history.replaceState === 'function') {
+        global.history.replaceState(null, document.title, url.pathname + url.search + url.hash);
+      }
+    } catch (_) {}
+  }
+
   async function getAuthClient() {
     if (authClient) return authClient;
     var config = global.ZSA_SUPABASE_CONFIG;
@@ -1248,7 +1275,7 @@
           var res = await client.auth.signInWithOAuth({
             provider: 'google',
             options: {
-              redirectTo: window.location.origin + '/',
+              redirectTo: getAuthRedirectUrl('/'),
             },
           });
           if (res.error) throw res.error;
@@ -1350,7 +1377,7 @@
             pendingVerifyEmail = email;
             recoveryVerified = false;
             var resetRes = await client.auth.resetPasswordForEmail(email, {
-              redirectTo: window.location.origin + '/#home',
+              redirectTo: getAuthRedirectUrl('/#home'),
             });
             if (resetRes.error && /rate limit|too many requests|for security purposes/i.test(resetRes.error.message || '')) {
               throw resetRes.error;
@@ -1469,7 +1496,7 @@
           var client = await getAuthClient();
           if (otpFlow === 'recovery') {
             var recRes = await client.auth.resetPasswordForEmail(pendingVerifyEmail, {
-              redirectTo: window.location.origin + '/#home',
+              redirectTo: getAuthRedirectUrl('/#home'),
             });
             if (recRes.error && /rate limit|too many requests|for security purposes/i.test(recRes.error.message || '')) {
               throw recRes.error;
@@ -1525,10 +1552,13 @@
     updateNavbar();
     try {
       var client = await getAuthClient();
+      var hadAuthCallback = /(?:access_token|refresh_token|error_description)=/i.test(window.location.hash || '')
+        || /[?&]code=/.test(window.location.search || '');
       var sessionRes = await client.auth.getSession();
       currentSession = sessionRes.data && sessionRes.data.session;
       if (currentSession && currentSession.user) {
         await fetchProfile().catch(function () {});
+        if (hadAuthCallback) clearAuthParamsFromUrl();
       }
       updateNavbar();
 
@@ -1548,11 +1578,13 @@
         currentSession = session;
         if (event === 'PASSWORD_RECOVERY' && session) {
           recoveryVerified = true;
+          clearAuthParamsFromUrl();
           openJoinModal('reset-password');
           setAuthMessage('Recovery link verified. Please set your new password.', false);
           return;
         }
         if (session && session.user) {
+          if (event === 'SIGNED_IN') clearAuthParamsFromUrl();
           fetchProfile().then(updateNavbar).catch(updateNavbar);
         } else {
           currentProfile = null;
