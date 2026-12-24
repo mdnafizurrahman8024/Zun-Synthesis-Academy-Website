@@ -219,11 +219,14 @@
         </div>
       </div>
 
-      <!-- Right Controls: Theme Toggle + Join / Profile -->
+      <!-- Right Controls: Theme Toggle + Language Switch + Join / Profile -->
       <div id="navControlsWrap" class="flex items-center gap-1 sm:gap-2 shrink-0">
         <button id="themeToggle" type="button" class="p-1.5 sm:p-2 rounded-full hover:bg-slate-200 dark:hover:bg-white/10 transition-colors shrink-0" aria-label="Theme: light. Click to change theme.">
           <i class="fas fa-sun text-base sm:text-lg text-amber-500" id="themeIcon"></i>
         </button>
+        <button id="langToggle" type="button" data-zsa-lang-toggle="1"
+          class="px-2 sm:px-2.5 py-1 rounded-full border border-slate-200 dark:border-white/15 bg-white/80 dark:bg-slate-800/80 text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-teal-500 transition-colors whitespace-nowrap shrink-0"
+          aria-label="Switch language">বাংলা</button>
 
         <button id="joinNavButton" type="button" onclick="toggleJoinModal()"
           class="px-2.5 sm:px-4 lg:px-5 py-1.5 sm:py-2 bg-gradient-to-r from-primary to-secondary text-white rounded-full text-[11px] sm:text-sm font-semibold hover:shadow-lg hover:shadow-primary/30 transition-all hover:-translate-y-0.5 whitespace-nowrap shrink-0">
@@ -530,7 +533,8 @@
         EDUCATION &bull; RESEARCH &bull; SKILLS
       </div>
 
-      <h1 class="text-5xl md:text-7xl font-heading font-bold text-slate-900 dark:text-white mb-6 leading-tight">
+      <h1 class="text-5xl md:text-7xl font-heading font-bold text-slate-900 dark:text-white mb-6 leading-tight"
+        data-zsa-html-bn="ভবিষ্যতের জন্য &lt;span class=&quot;gradient-text&quot;&gt;জীববিজ্ঞান&lt;/span&gt; ও &lt;br /&gt;&lt;span class=&quot;gradient-text&quot;&gt;প্রযুক্তির&lt;/span&gt; সেতুবন্ধন">
         Bridging <span class="gradient-text">Biology</span> & <br />
         <span class="gradient-text">Technology</span> for the Future
       </h1>
@@ -704,7 +708,8 @@
       <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-8">
         <div>
           <p class="text-sm text-primary font-bold tracking-widest uppercase mb-2">From the Academy</p>
-          <h2 class="text-3xl md:text-4xl font-heading font-bold text-slate-900 dark:text-white">Latest Updates <span class="gradient-text">&amp; News</span></h2>
+          <h2 class="text-3xl md:text-4xl font-heading font-bold text-slate-900 dark:text-white"
+            data-zsa-html-bn="সর্বশেষ আপডেট &lt;span class=&quot;gradient-text&quot;&gt;ও সংবাদ&lt;/span&gt;">Latest Updates <span class="gradient-text">&amp; News</span></h2>
         </div>
         <p class="text-sm text-slate-500 dark:text-slate-400 flex items-center gap-2"><i class="fas fa-arrows-left-right text-primary"></i> Scroll to explore</p>
       </div>
@@ -732,7 +737,8 @@
   <section id="services" class="py-24 relative z-10">
     <div class="max-w-7xl mx-auto px-6">
       <div class="text-center mb-16">
-        <h2 class="text-3xl md:text-5xl font-heading font-bold text-slate-900 dark:text-white mb-4">Our Core <span
+        <h2 class="text-3xl md:text-5xl font-heading font-bold text-slate-900 dark:text-white mb-4"
+          data-zsa-html-bn="আমাদের মূল &lt;span class=&quot;gradient-text&quot;&gt;কার্যক্রম&lt;/span&gt;">Our Core <span
             class="gradient-text">Offerings</span></h2>
         <p class="text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">Master the tools of tomorrow with our
           specialized workshops and training programs.</p>
@@ -896,7 +902,7 @@
       <div class="space-y-3" data-faq-accordion>
         <article class="overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-800/75 backdrop-blur-xl shadow-sm">
           <h3><button id="faqQuestion1" type="button" class="flex w-full items-center justify-between gap-4 p-5 text-left font-semibold text-slate-900 dark:text-white sm:p-6" aria-expanded="false" aria-controls="faqAnswer1"><span>How do I verify a ZSA certificate?</span><i class="fas fa-plus shrink-0 text-primary transition-transform duration-200" aria-hidden="true"></i></button></h3>
-          <div id="faqAnswer1" role="region" aria-labelledby="faqQuestion1" hidden class="faq-answer border-t border-slate-200 dark:border-white/10 px-5 py-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:px-6">Open the <a href="/verify.html" class="font-semibold text-primary underline underline-offset-2">certificate verification page</a>, enter the certificate ID, and submit it to view its verification details.</div>
+          <div id="faqAnswer1" role="region" aria-labelledby="faqQuestion1" hidden class="faq-answer border-t border-slate-200 dark:border-white/10 px-5 py-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:px-6" data-zsa-html-bn="&lt;a href=&quot;/verify.html&quot; class=&quot;font-semibold text-primary underline underline-offset-2&quot;&gt;সার্টিফিকেট যাচাই পেজ&lt;/a&gt; খুলে আপনার সার্টিফিকেট আইডি, নাম, ইমেইল বা ফোন নম্বর লিখে সাবমিট করলেই তাৎক্ষণিক তথ্য দেখতে পারবেন।">Open the <a href="/verify.html" class="font-semibold text-primary underline underline-offset-2">certificate verification page</a>, enter the certificate ID, and submit it to view its verification details.</div>
         </article>
         <article class="overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-800/75 backdrop-blur-xl shadow-sm">
           <h3><button id="faqQuestion2" type="button" class="flex w-full items-center justify-between gap-4 p-5 text-left font-semibold text-slate-900 dark:text-white sm:p-6" aria-expanded="false" aria-controls="faqAnswer2"><span>How can I download my certificate as PDF or PNG?</span><i class="fas fa-plus shrink-0 text-primary transition-transform duration-200" aria-hidden="true"></i></button></h3>
@@ -912,7 +918,7 @@
         </article>
         <article class="overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-800/75 backdrop-blur-xl shadow-sm">
           <h3><button id="faqQuestion5" type="button" class="flex w-full items-center justify-between gap-4 p-5 text-left font-semibold text-slate-900 dark:text-white sm:p-6" aria-expanded="false" aria-controls="faqAnswer5"><span>How can organizations collaborate with ZSA?</span><i class="fas fa-plus shrink-0 text-primary transition-transform duration-200" aria-hidden="true"></i></button></h3>
-          <div id="faqAnswer5" role="region" aria-labelledby="faqQuestion5" hidden class="faq-answer border-t border-slate-200 dark:border-white/10 px-5 py-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:px-6">Organizations, student clubs, and research groups can share a collaboration idea through our <a href="#contact" class="font-semibold text-primary underline underline-offset-2">contact section</a>.</div>
+          <div id="faqAnswer5" role="region" aria-labelledby="faqQuestion5" hidden class="faq-answer border-t border-slate-200 dark:border-white/10 px-5 py-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:px-6" data-zsa-html-bn="যেকোনো সংস্থা, শিক্ষার্থী ক্লাব বা গবেষণা দল আমাদের &lt;a href=&quot;#contact&quot; class=&quot;font-semibold text-primary underline underline-offset-2&quot;&gt;যোগাযোগ সেকশনের&lt;/a&gt; মাধ্যমে যৌথ উদ্যোগের প্রস্তাব পাঠাতে পারেন।">Organizations, student clubs, and research groups can share a collaboration idea through our <a href="#contact" class="font-semibold text-primary underline underline-offset-2">contact section</a>.</div>
         </article>
       </div>
     </div>
@@ -939,7 +945,8 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-12 lg:gap-16 items-center">
         <!-- Let's Connect Intro -->
         <div>
-          <h2 class="text-3xl md:text-5xl font-heading font-bold text-slate-900 dark:text-white mb-5">Let's <span
+          <h2 class="text-3xl md:text-5xl font-heading font-bold text-slate-900 dark:text-white mb-5"
+            data-zsa-html-bn="আমাদের সাথে &lt;span class=&quot;gradient-text&quot;&gt;যুক্ত হোন&lt;/span&gt;">Let's <span
               class="gradient-text">Connect</span></h2>
           <p class="text-slate-600 dark:text-slate-400 leading-relaxed mb-6">
             Have a question about our programs, workshops, certificates, or research collaborations? Send us a message directly using the form and our team will reply to your email.
@@ -2308,6 +2315,7 @@
   <script src="/js/zsa-auth.js"></script>
   <script src="/js/zsa-checkout.js"></script>
   <script src="/js/zsa-reviews.js"></script>
+  <script src="/js/zsa-i18n.js"></script>
 </body>
 
 </html>
