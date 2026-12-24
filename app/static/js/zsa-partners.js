@@ -23,11 +23,11 @@
     return new Intl.DateTimeFormat(bn ? 'bn-BD' : 'en-GB', opts).format(day);
   }
 
-  /** "Since March 2026", "March 2026 to June 2026", or nothing when no start date is set. */
+  /** "Since 10 March 2026" while it goes on, "March 2026 to June 2026", or nothing when no start date is set. */
   function period(row, bn) {
     var from = showDate(row.started_on, bn), to = showDate(row.ended_on, bn);
     if (from && to) return from === to ? from : from + (bn ? ' থেকে ' : ' to ') + to;
-    if (from) return bn ? from + ' থেকে চলছে' : 'Since ' + from;
+    if (from) return bn ? showDate(row.started_on, bn, true) + ' থেকে চলছে' : 'Since ' + showDate(row.started_on, bn, true);
     return to ? (bn ? to + ' পর্যন্ত' : 'Until ' + to) : '';
   }
 
@@ -74,6 +74,24 @@
   }
 
   // ---- Home page ----------------------------------------------------------
+  var SHOWN = 2, showAll = false; // next to the large PraniMedix card
+  function drawMore(others, bn) {
+    var more = document.getElementById('partnersMore'), grid = document.getElementById('partnersGrid');
+    if (!more) return;
+    more.hidden = others.length <= SHOWN;
+    more.setAttribute('aria-expanded', String(showAll));
+    var left = others.length - SHOWN;
+    more.textContent = showAll ? (bn ? 'কম দেখুন' : 'Show fewer')
+      : (bn ? 'আরও ' + new Intl.NumberFormat('bn-BD').format(left) + 'টি পার্টনার দেখুন' : 'Show ' + left + ' more ' + (left === 1 ? 'partner' : 'partners'));
+    Array.prototype.forEach.call(grid.children, function (card, i) { card.hidden = !showAll && i >= SHOWN; });
+    more.onclick = function () {
+      showAll = !showAll;
+      drawMore(others, bn);
+      var next = showAll && grid.children[SHOWN] && grid.children[SHOWN].querySelector('a');
+      if (next) next.focus({ preventScroll: true });
+    };
+  }
+
   function drawCards(rows) {
     var grid = document.getElementById('partnersGrid');
     if (!grid) return;
@@ -95,12 +113,13 @@
       if (meta) text.append(make('p', 'pt-meta', meta));
       if (brief) text.append(make('p', 'pt-brief', brief));
       var links = make('p', 'pt-links');
-      if (page) links.append(link(page, '', bn ? 'আমাদের সহযোগিতা সম্পর্কে জানুন' : 'About our collaboration'));
+      if (page) links.append(link(page, 'pt-about', bn ? 'আমাদের সহযোগিতা সম্পর্কে জানুন' : 'About our collaboration'));
       if (site) links.append(link(site, 'pt-site', bn ? 'ওয়েবসাইট' : 'Website'));
       if (links.childNodes.length) text.append(links);
       card.append(logo(row, 64), text);
       return card;
     }));
+    drawMore(others, bn);
   }
 
   // ---- Detail pages -------------------------------------------------------

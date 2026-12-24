@@ -371,7 +371,6 @@
     'PraniMedix builds the apps, and Zun Synthesis Academy teaches: seminars, courses and registration happen here. The first joint program is a free layer farming seminar with PoultryMedix, the poultry app.': 'PraniMedix অ্যাপ বানায়, আর Zun Synthesis Academy শেখায়: সেমিনার, কোর্স ও নিবন্ধন সব এখানে। প্রথম যৌথ আয়োজন লেয়ার খামার নিয়ে একটি ফ্রি সেমিনার, সঙ্গে আছে মুরগির অ্যাপ PoultryMedix।',
     'About our collaboration': 'আমাদের সহযোগিতা সম্পর্কে জানুন',
     'Visit pranimedix.app': 'pranimedix.app দেখুন',
-    'We are actively welcoming academic and research collaborations.': 'একাডেমিক ও গবেষণা সহযোগিতাকে আমরা স্বাগত জানাই।',
     'Payment is verified before enrollment': 'পেমেন্ট যাচাইয়ের পর ভর্তি',
     'Paid programs are enrolled through the program checkout': 'পেইড প্রোগ্রামে ভর্তি হতে প্রোগ্রামের পেমেন্ট পেজ ব্যবহার করুন',
     'collaborator': 'সহযোগী',

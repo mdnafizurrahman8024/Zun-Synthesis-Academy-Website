@@ -460,8 +460,10 @@
   </div>
 
   <!-- Hero Section -->
-  <section id="home" class="relative pt-28 sm:pt-32 pb-14 sm:pb-20">
-    <div class="max-w-7xl mx-auto px-5 sm:px-6 w-full">
+  <section id="home" class="relative overflow-hidden pt-28 sm:pt-32 pb-14 sm:pb-20">
+    <!-- Icons that drift up behind the hero (filled in below) -->
+    <div id="heroFloat" class="hero-float" aria-hidden="true"></div>
+    <div class="relative z-10 max-w-7xl mx-auto px-5 sm:px-6 w-full">
       <!-- Latest Updates Notification Bar (populated from latestUpdates array) -->
       <div id="latestUpdatesBar" hidden class="mb-8 max-w-2xl rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-slate-800 px-3.5 py-2.5 sm:px-4">
         <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -893,10 +895,12 @@
           <img loading="lazy" width="640" height="1313" src="/images/partners/app-check-en.webp" data-src-bn="/images/partners/app-check-bn.webp" alt="">
         </div>
       </article>
-      <div id="partnersGrid" class="pt-grid">
-        <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-400">We are actively welcoming academic and research collaborations.</p>
+      <!-- The other partners from Admin > Partners: two in a row, the rest behind one button (zsa-partners.js) -->
+      <div id="partnersGrid" class="pt-grid"></div>
+      <div class="pt-actions">
+        <button id="partnersMore" type="button" class="btn-quiet" aria-controls="partnersGrid" aria-expanded="false" data-no-i18n hidden></button>
+        <a href="#contact" class="btn-quiet">Partner With Us</a>
       </div>
-      <div class="mt-7"><a href="#contact" class="btn-quiet">Partner With Us</a></div>
     </div>
   </section>
 
@@ -1697,6 +1701,25 @@
       });
     }
 
+    // Icons that drift up behind the hero. Each one starts somewhere on its way, so the page never opens empty.
+    (function () {
+      const box = document.getElementById('heroFloat');
+      const icons = ['fa-dna', 'fa-microscope', 'fa-graduation-cap', 'fa-atom', 'fa-laptop-code', 'fa-chart-line', 'fa-book', 'fa-database', 'fa-network-wired', 'fa-code'];
+      const count = window.innerWidth < 768 ? 10 : 20;
+      for (let i = 0; i < count; i++) {
+        const icon = document.createElement('i');
+        const seconds = 16 + Math.random() * 12;
+        icon.className = `fas ${icons[i % icons.length]}`;
+        icon.style.left = `${((i + Math.random()) / count) * 100}%`;
+        icon.style.fontSize = `${1.1 + Math.random() * 1.7}rem`;
+        icon.style.animationDuration = `${seconds}s`;
+        icon.style.animationDelay = `${-Math.random() * seconds}s`;
+        icon.style.setProperty('--still', `${8 + Math.random() * 80}%`);
+        box.appendChild(icon);
+      }
+      // Nothing moves while the hero is off the screen.
+      if ('IntersectionObserver' in window) new IntersectionObserver(([hero]) => box.classList.toggle('is-paused', !hero.isIntersecting)).observe(box);
+    })();
     applyTheme(); // Restore saved preference and initialize theme visuals.
 
     // Links typed in the admin panel: this site, a section of the page, or https.

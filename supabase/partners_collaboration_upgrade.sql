@@ -35,6 +35,7 @@ where b.id = p.id;
 update public.partners
 set name = 'PraniMedix',
     slug = 'pranimedix',
+    started_on = coalesce(started_on, date '2026-12-24'), -- no end date: the work goes on
     partner_type = 'Animal health apps',
     logo_url = 'https://www.zunsynthesisacademy.me/images/partners/pranimedix.webp',
     website_url = 'https://pranimedix.app',
@@ -67,5 +68,5 @@ commit;
 
 notify pgrst, 'reload schema';
 
--- Check: one row per partner, PraniMedix with slug "pranimedix". Then set its start date in Admin > Partners.
+-- Check: one row per partner, PraniMedix with slug "pranimedix", started 2026-12-24 and no end date.
 select name, slug, started_on, ended_on, jsonb_array_length(activities) as joint_work, is_active from public.partners order by display_order;

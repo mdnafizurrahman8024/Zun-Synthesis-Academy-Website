@@ -17,8 +17,8 @@ test('the old PoultryMedix row counts as PraniMedix until the database is upgrad
 });
 
 test('dates: running, finished, and none', () => {
-  assert.equal(period({ started_on: '2026-03-10' }, false), 'Since March 2026');
-  assert.equal(period({ started_on: '2026-03-10' }, true), 'মার্চ ২০২৬ থেকে চলছে');
+  assert.equal(period({ started_on: '2026-03-10' }, false), 'Since 10 March 2026');
+  assert.equal(period({ started_on: '2026-03-10' }, true), '১০ মার্চ, ২০২৬ থেকে চলছে');
   assert.equal(period({ started_on: '2026-03-10', ended_on: '2026-06-01' }, false), 'March 2026 to June 2026');
   assert.equal(period({ started_on: '2026-03-10', ended_on: '2026-03-20' }, false), 'March 2026');
   assert.equal(period({}, false), '');
