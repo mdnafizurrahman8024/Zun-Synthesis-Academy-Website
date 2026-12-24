@@ -5,6 +5,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from contextlib import asynccontextmanager
 
 from app.database import init_db
+from app.http_guard import HttpGuard
 from app.routes.api import router as api_router
 from app.routes.admin import router as admin_page_router
 from app.routes.admin_users import router as admin_users_router
@@ -38,11 +39,19 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title=settings.app_name, lifespan=lifespan)
+# The interactive API list is for development only.
+app = FastAPI(
+    title=settings.app_name,
+    lifespan=lifespan,
+    docs_url="/docs" if settings.expose_api_docs else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if settings.expose_api_docs else None,
+)
 if settings.allowed_hosts != ["*"]:
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
 if settings.force_https:
     app.add_middleware(HTTPSRedirectMiddleware)
+app.add_middleware(HttpGuard)  # added last, so it wraps every answer, redirects included
 app.include_router(pages_router)
 app.include_router(admin_page_router)
 app.include_router(api_router)

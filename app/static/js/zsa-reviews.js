@@ -217,9 +217,10 @@
       if (!Array.isArray(rows) || !rows.length) return;
       grid.innerHTML = '';
       rows.forEach(function (p) {
-        var el = document.createElement(p.website_url ? 'a' : 'div');
-        if (p.website_url) {
-          el.href = p.website_url;
+        var safeUrl = /^(https:\/\/|\/(?!\/))/.test(p.website_url || '') ? p.website_url : '';
+        var el = document.createElement(safeUrl ? 'a' : 'div');
+        if (safeUrl) {
+          el.href = safeUrl;
           el.target = '_blank';
           el.rel = 'noopener noreferrer';
         }

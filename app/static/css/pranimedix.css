@@ -1,0 +1,62 @@
+/* The PraniMedix collaboration page. Tokens and buttons come from zsa-home.css. */
+:root { --p-bg: #f8faf9; --p-hero: #dfeadb; --p-on: #123a2e; --p-on-2: #3a5548; }
+html.dark { --p-bg: #0f172a; --p-hero: #20362d; --p-on: #eef3e8; --p-on-2: #bccfc2; color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+html[lang="en"] [data-l="bn"], html[lang="bn"] [data-l="en"] { display: none; }
+body { background: var(--p-bg); color: var(--z-ink); font: 400 17px/1.7 Inter, 'Hind Siliguri', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+img { max-width: 100%; } a { color: inherit; text-decoration: none; } ul { list-style: none; padding: 0; }
+h1, h2, h3 { font-family: 'Space Grotesk', 'Hind Siliguri', sans-serif; font-weight: 600; line-height: 1.3; }
+h2 { font-size: clamp(1.625rem, 3vw, 2.125rem); margin-bottom: 24px; } h3 { font-size: 20px; }
+.wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
+main > .wrap { padding-top: 72px; } main > .wrap[hidden] { display: none; }
+main > section { scroll-margin-top: 64px; }
+.skip { position: absolute; left: -999px; } .skip:focus { left: 16px; top: 12px; z-index: 20; padding: 8px 16px; border-radius: 8px; background: var(--z-btn); color: var(--z-btn-ink); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--z-accent); outline-offset: 3px; }
+
+.top { position: sticky; top: 0; z-index: 10; background: var(--p-bg); border-bottom: 1px solid var(--z-line); }
+.top .wrap { display: flex; align-items: center; gap: 12px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; font-weight: 600; font-size: 16px; line-height: 1.3; }
+.brand img, .pair img:first-child { background: #fcfbf6; border-radius: 8px; }
+.top nav { display: flex; gap: 24px; margin-right: 12px; font-size: 15px; font-weight: 500; color: var(--z-ink-2); } .top nav a:hover { color: var(--z-accent); }
+.top button { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; padding: 0 12px; border: 1px solid var(--z-line); border-radius: 10px; background: var(--z-card); color: var(--z-ink); font: 500 15px/1 Inter, 'Hind Siliguri', sans-serif; cursor: pointer; } .top button:hover { border-color: var(--z-accent); }
+
+.hero { background: var(--p-hero); color: var(--p-on); overflow: hidden; }
+.hero-in { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 56px; align-items: center; }
+.hero-in > div:first-child { padding: 64px 0; }
+.pair { display: flex; align-items: center; gap: 16px; } .pair span { width: 24px; height: 1px; background: currentColor; opacity: .5; }
+.hero h1 { margin-top: 24px; font-size: clamp(2.125rem, 4.4vw, 3.25rem); line-height: 1.18; text-wrap: balance; } html[lang="bn"] .hero h1 { line-height: 1.35; }
+.hero .lead { margin-top: 20px; max-width: 35rem; font-size: 18px; color: var(--p-on-2); }
+.hero .btn-main { background: var(--p-on); color: var(--p-hero); } .hero .btn-quiet { background: transparent; border-color: currentColor; color: inherit; }
+.shots { display: flex; gap: 20px; align-self: stretch; height: 480px; padding-top: 48px; }
+.shots img { width: calc(50% - 10px); max-width: 232px; height: auto; align-self: flex-start; border-radius: 24px; border: 1px solid #123a2e26; } .shots img + img { margin-top: 48px; }
+
+.roles { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--z-line); border-radius: 20px; background: var(--z-card); }
+.roles > div { padding: 28px 32px; } .roles > div + div { border-left: 1px solid var(--z-line); }
+.roles li { position: relative; margin-top: 12px; padding-left: 20px; color: var(--z-ink-2); }
+.roles li::before, .now li::before { content: ''; position: absolute; left: 0; top: .75em; width: 6px; height: 6px; border-radius: 50%; background: #10b981; }
+.note { margin-top: 16px; font-size: 16px; color: var(--z-ink-2); }
+
+.seminar { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; overflow: hidden; border: 1px solid var(--z-line); border-radius: 20px; background: var(--z-card); transition: border-color var(--z-ease); } .seminar:hover { border-color: var(--z-accent); }
+.seminar img { display: block; width: 100%; height: auto; } .seminar > span { padding: 28px 32px; }
+.seminar b, .apps b { font-weight: 600; font-size: 15px; color: var(--z-accent); }
+.seminar strong { display: block; margin: 4px 0 8px; font: 600 24px/1.4 'Space Grotesk', 'Hind Siliguri', sans-serif; } .seminar .txt { display: block; color: var(--z-ink-2); }
+.seminar em { display: block; margin-top: 16px; font-style: normal; font-weight: 600; color: var(--z-accent); }
+
+.apps { display: grid; grid-template-columns: 1.5fr 1fr; grid-template-rows: repeat(3, auto); gap: 12px; }
+.apps > li { display: flex; align-items: center; gap: 20px; padding: 20px 24px; border: 1px solid var(--z-line); border-radius: 16px; background: var(--z-card); }
+.apps > .now { grid-row: 1 / 4; align-items: flex-start; gap: 24px; padding: 32px; } .apps img { flex: none; width: 64px; height: 64px; object-fit: contain; } .now > img { width: 96px; height: 96px; }
+.apps p { font-size: 16px; color: var(--z-ink-2); } .now h3 { font-size: 24px; } .now li { position: relative; margin-top: 10px; padding-left: 20px; color: var(--z-ink-2); } .now ul { margin-top: 16px; }
+
+.know > div { display: grid; grid-template-columns: 1fr 1.2fr; gap: 8px 32px; padding: 20px 0; border-top: 1px solid var(--z-line); } .know dt { font-weight: 600; } .know dd { color: var(--z-ink-2); } .know a { color: var(--z-accent); }
+footer { margin-top: 72px; border-top: 1px solid var(--z-line); font-size: 15px; color: var(--z-ink-2); } footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 24px 0; } footer span:first-child { margin-right: auto; } footer a:hover { color: var(--z-accent); }
+
+@media (max-width: 860px) {
+  .hero-in, .seminar, .roles, .apps { grid-template-columns: minmax(0, 1fr); } .hero-in { gap: 0; } .hero-in > div:first-child { padding: 40px 0 0; }
+  .shots { height: 320px; justify-content: center; padding-top: 40px; }
+  .roles > div + div { border-left: 0; border-top: 1px solid var(--z-line); } .apps > .now { grid-row: auto; }
+}
+@media (max-width: 600px) {
+  body { font-size: 16px; } main > .wrap { padding-top: 56px; } .top nav { display: none; } .brand span { font-size: 15px; }
+  .roles > div, .seminar > span, .apps > .now { padding: 24px 20px; } .apps > .now { flex-direction: column; } .know > div { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .seminar { transition: none; } }

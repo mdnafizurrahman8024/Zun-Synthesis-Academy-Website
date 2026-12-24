@@ -5,15 +5,33 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Zun Synthesis Academy | Education &bull; Research &bull; Skills</title>
+  <meta name="description" content="Live seminars and courses in animal science, research methods, data analysis and AI from Zun Synthesis Academy, Bangladesh. Register and verify certificates online.">
+  <link rel="canonical" href="https://www.zunsynthesisacademy.me/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Zun Synthesis Academy">
+  <meta property="og:title" content="Zun Synthesis Academy">
+  <meta property="og:description" content="Live seminars and courses in animal science, research methods, data analysis and AI.">
+  <meta property="og:url" content="https://www.zunsynthesisacademy.me/">
+  <meta property="og:image" content="https://www.zunsynthesisacademy.me/images/layer-farming-excellence.webp">
+  <link rel="icon" href="/images/zsa-mark-240.webp" type="image/webp">
+  <script>
+    // Theme and language before the first paint, so a dark or Bangla page does not flash.
+    try {
+      var savedTheme = localStorage.getItem('zsa-theme');
+      if (savedTheme === 'dark' || (savedTheme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+      if (localStorage.getItem('zsa-lang') === 'bn') document.documentElement.lang = 'bn';
+    } catch (_) {}
+  </script>
   <script src="/js/supabase-config.js"></script>
   <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <!-- FontAwesome for Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <!-- Google Fonts -->
   <link
-    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
     rel="stylesheet">
+  <link rel="stylesheet" href="/css/zsa-home.css">
 
   <script>
     tailwind.config = {
@@ -21,8 +39,8 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            heading: ['Space Grotesk', 'sans-serif'],
+            sans: ['Inter', 'Hind Siliguri', 'sans-serif'],
+            heading: ['Space Grotesk', 'Hind Siliguri', 'sans-serif'],
           },
           colors: {
             primary: '#0ea5e9', // Sky blue
@@ -44,50 +62,6 @@
   <style>
     body {
       scroll-behavior: smooth;
-    }
-
-    .gradient-text {
-      background: linear-gradient(135deg, #0ea5e9, #10b981);
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    /* Floating Background Icons */
-    .floating-icons-container {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      z-index: 0;
-      pointer-events: none;
-    }
-
-    .floating-icon {
-      position: absolute;
-      animation: floatIcon 15s linear infinite;
-    }
-
-    @keyframes floatIcon {
-      0% {
-        transform: translateY(100vh) rotate(0deg) scale(0.8);
-        opacity: 0;
-      }
-
-      10% {
-        opacity: 1;
-      }
-
-      90% {
-        opacity: 1;
-      }
-
-      100% {
-        transform: translateY(-20vh) rotate(360deg) scale(1.2);
-        opacity: 0;
-      }
     }
 
     /* Nav Transition */
@@ -443,12 +417,6 @@
             <button id="courseAidToggle" type="button" class="px-6 py-3 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-white rounded-full font-semibold hover:border-primary transition-colors">Apply for Financial Aid</button>
           </div>
           <p id="courseActionMessage" class="hidden mt-4 text-sm font-medium" role="status"></p>
-          <div id="mockPaymentPanel" class="hidden mt-6 max-w-2xl p-6 rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10">
-            <h4 class="font-bold text-slate-900 dark:text-white mb-2"><i class="fas fa-shield-halved text-amber-500 mr-2"></i>Mock checkout</h4>
-            <p class="text-sm text-slate-600 dark:text-slate-300 mb-4">This demonstration checkout does not process payments or collect card details.</p>
-            <p id="mockPaymentSummary" class="text-sm font-semibold text-slate-800 dark:text-white mb-4"></p>
-            <button id="mockPaymentConfirm" type="button" class="px-5 py-2.5 bg-slate-900 dark:bg-white text-white dark:text-dark-900 rounded-full font-semibold">Complete mock enrollment</button>
-          </div>
           <form id="financialAidForm" class="hidden mt-6 max-w-2xl space-y-4 p-6 rounded-2xl bg-slate-50 dark:bg-dark-900/50 border border-slate-200 dark:border-white/10">
             <h4 class="font-bold text-slate-900 dark:text-white">Financial Aid / Fee Waiver Application</h4>
             <div><label for="aidAmount" class="block text-sm text-slate-600 dark:text-slate-400 mb-1">Requested discount amount</label><input id="aidAmount" type="number" min="0" step="0.01" required class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-lg px-4 py-3 text-slate-800 dark:text-white" placeholder="0.00"></div>
@@ -492,17 +460,10 @@
   </div>
 
   <!-- Hero Section -->
-  <section id="home" class="relative flex items-center justify-center min-h-[calc(100svh-10.5rem)] pt-28 sm:pt-32 pb-16 overflow-hidden">
-    <!-- Floating Animated Background Icons -->
-    <div class="floating-icons-container" id="bgIcons"></div>
-
-    <!-- Glow effects -->
-    <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/20 rounded-full blur-[100px] -z-10"></div>
-    <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-secondary/20 rounded-full blur-[100px] -z-10"></div>
-
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 text-center z-10 relative w-full">
+  <section id="home" class="relative pt-28 sm:pt-32 pb-14 sm:pb-20">
+    <div class="max-w-7xl mx-auto px-5 sm:px-6 w-full">
       <!-- Latest Updates Notification Bar (populated from latestUpdates array) -->
-      <div id="latestUpdatesBar" hidden class="mx-auto mb-6 max-w-2xl rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/75 dark:bg-slate-800/70 backdrop-blur-xl px-3.5 py-2.5 sm:px-4 shadow-sm text-left">
+      <div id="latestUpdatesBar" hidden class="mb-8 max-w-2xl rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-slate-800 px-3.5 py-2.5 sm:px-4">
         <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <span class="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
             <span class="update-dot-pulse absolute inline-flex h-full w-full rounded-full bg-teal-500 dark:bg-teal-400"></span>
@@ -528,30 +489,27 @@
         </div>
       </div>
 
-      <div
-        class="inline-block mb-4 px-4 py-1.5 rounded-full border border-primary/30 bg-primary/10 text-primary text-sm font-semibold tracking-wide backdrop-blur-md">
-        EDUCATION &bull; RESEARCH &bull; SKILLS
-      </div>
-
-      <h1 class="text-5xl md:text-7xl font-heading font-bold text-slate-900 dark:text-white mb-6 leading-tight"
-        data-zsa-html-bn="ভবিষ্যতের জন্য &lt;span class=&quot;gradient-text&quot;&gt;জীববিজ্ঞান&lt;/span&gt; ও &lt;br /&gt;&lt;span class=&quot;gradient-text&quot;&gt;প্রযুক্তির&lt;/span&gt; সেতুবন্ধন">
-        Bridging <span class="gradient-text">Biology</span> & <br />
-        <span class="gradient-text">Technology</span> for the Future
-      </h1>
-
-      <p class="text-lg md:text-xl text-slate-600 dark:text-slate-400 max-w-2xl mx-auto mb-10">
-        A premium educational platform integrating traditional biological sciences with modern computational power, data
-        analytics, and global opportunities.
-      </p>
-
-      <div class="flex flex-col sm:flex-row gap-4 justify-center">
-        <a href="#services"
-          class="px-8 py-4 bg-slate-900 dark:bg-white text-white dark:text-dark-900 rounded-full font-bold text-lg hover:bg-slate-800 dark:hover:bg-slate-200 transition-colors flex items-center justify-center gap-2 shadow-lg">
-          Explore Programs <i class="fas fa-arrow-right"></i>
-        </a>
-        <a href="#about"
-          class="px-8 py-4 bg-white/60 dark:bg-slate-800/60 backdrop-blur-md text-slate-800 dark:text-white border border-slate-300 dark:border-slate-600 rounded-full font-bold text-lg hover:bg-white dark:hover:bg-slate-700 transition-colors">
-          Meet the Founder
+      <div id="heroGrid" class="hero-grid">
+        <div>
+          <p class="hero-kicker">Education, research and skills</p>
+          <h1 class="hero-title font-heading text-slate-900 dark:text-white"
+            data-zsa-html-bn="ভবিষ্যতের জন্য &lt;span class=&quot;gradient-text&quot;&gt;জীববিজ্ঞান&lt;/span&gt; ও &lt;span class=&quot;gradient-text&quot;&gt;প্রযুক্তির&lt;/span&gt; সেতুবন্ধন">
+            Bridging <span class="gradient-text">Biology</span> &amp; <span class="gradient-text">Technology</span> for the Future
+          </h1>
+          <p class="hero-lead">Live seminars and courses in animal science, research methods, data analysis and AI.</p>
+          <div class="hero-actions">
+            <a href="#services" class="btn-main">Explore Programs</a>
+            <a href="#about" class="btn-quiet">Meet the Founder</a>
+          </div>
+        </div>
+        <!-- Next open program. zsa-pranimedix.js refreshes it from the programs table and hides it once the program is over. -->
+        <a id="heroSpotlight" class="hero-spot" href="/seminars/layer-farming-excellence">
+          <img src="/images/layer-farming-excellence.webp" width="1280" height="720" alt="Layer Farming Excellence (Part 1)" fetchpriority="high">
+          <span class="hero-spot-body">
+            <span class="hero-spot-kind" data-spot="kind">Free Seminar</span>
+            <strong class="hero-spot-title font-heading" data-spot="title">Layer Farming Excellence (Part 1)</strong>
+            <span class="hero-spot-foot"><span data-spot="when">Date to be announced</span><span class="hero-spot-cta">Details and registration</span></span>
+          </span>
         </a>
       </div>
     </div>
@@ -703,32 +661,19 @@
   </section>
 
   <!-- Latest Updates & News -->
-  <section id="news" class="py-16 relative z-10 overflow-hidden">
-    <div class="max-w-7xl mx-auto px-6">
-      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-8">
+  <section id="news" class="py-16 relative z-10">
+    <div class="max-w-7xl mx-auto px-5 sm:px-6">
+      <h2 class="text-3xl md:text-4xl font-heading font-bold text-slate-900 dark:text-white mb-8"
+        data-zsa-html-bn="সর্বশেষ আপডেট ও সংবাদ">Latest Updates &amp; News</h2>
+      <div class="news-grid">
         <div>
-          <p class="text-sm text-primary font-bold tracking-widest uppercase mb-2">From the Academy</p>
-          <h2 class="text-3xl md:text-4xl font-heading font-bold text-slate-900 dark:text-white"
-            data-zsa-html-bn="সর্বশেষ আপডেট &lt;span class=&quot;gradient-text&quot;&gt;ও সংবাদ&lt;/span&gt;">Latest Updates <span class="gradient-text">&amp; News</span></h2>
+          <h3 class="news-head">From the academy</h3>
+          <div id="newsTicker" class="news-cards" aria-live="polite"><p class="news-wait">Loading updates</p></div>
         </div>
-        <p class="text-sm text-slate-500 dark:text-slate-400 flex items-center gap-2"><i class="fas fa-arrows-left-right text-primary"></i> Scroll to explore</p>
-      </div>
-      <div id="newsTicker" class="flex gap-5 overflow-x-auto snap-x snap-mandatory pb-4 scroll-smooth" aria-label="Latest academy announcements">
-        <article class="min-w-[280px] sm:min-w-[340px] snap-start bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border border-indigo-200 dark:border-indigo-400/20 p-6 rounded-2xl shadow-lg">
-          <p class="text-xs font-bold tracking-widest uppercase text-indigo-600 dark:text-indigo-400 mb-3">New Program</p>
-          <h3 class="text-lg font-bold text-slate-800 dark:text-white mb-2">AI-Powered Research &amp; Vibe Coding</h3>
-          <p class="text-sm text-slate-600 dark:text-slate-400">Explore ethical AI for academic research, data analytics, prompt engineering, and building useful tools.</p>
-        </article>
-        <article class="min-w-[280px] sm:min-w-[340px] snap-start bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border border-sky-200 dark:border-sky-400/20 p-6 rounded-2xl shadow-lg">
-          <p class="text-xs font-bold tracking-widest uppercase text-sky-600 dark:text-sky-400 mb-3">Learning</p>
-          <h3 class="text-lg font-bold text-slate-800 dark:text-white mb-2">Build Skills for Modern Research</h3>
-          <p class="text-sm text-slate-600 dark:text-slate-400">Discover practical workshops connecting biological sciences, programming, and data analysis.</p>
-        </article>
-        <article class="min-w-[280px] sm:min-w-[340px] snap-start bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border border-emerald-200 dark:border-emerald-400/20 p-6 rounded-2xl shadow-lg">
-          <p class="text-xs font-bold tracking-widest uppercase text-emerald-600 dark:text-emerald-400 mb-3">Research</p>
-          <h3 class="text-lg font-bold text-slate-800 dark:text-white mb-2">Biology Meets Technology</h3>
-          <p class="text-sm text-slate-600 dark:text-slate-400">Follow the academy’s focus on evidence-led research and interdisciplinary learning.</p>
-        </article>
+        <div data-pranimedix-wrap hidden>
+          <h3 class="news-head"><img src="/images/partners/pranimedix.webp" width="24" height="24" alt=""><span data-no-i18n>PraniMedix</span> <a href="/partners/pranimedix">About the partnership</a></h3>
+          <ul class="pm-posts" data-pranimedix-posts="4" data-no-i18n></ul>
+        </div>
       </div>
     </div>
   </section>
@@ -927,15 +872,30 @@
   <!-- Partners & Collaborators -->
   <section id="partners" data-section-key="partners" class="relative z-10 py-16 sm:py-20 md:py-24" aria-labelledby="partnersTitle">
     <div class="max-w-7xl mx-auto px-5 sm:px-6">
-      <div class="mx-auto max-w-3xl text-center">
-        <p class="text-xs sm:text-sm text-primary font-bold tracking-[0.18em] uppercase mb-2">Network</p>
-        <h2 id="partnersTitle" class="text-3xl sm:text-4xl md:text-5xl font-heading font-bold text-slate-900 dark:text-white">Partners &amp; Collaborators</h2>
-        <p class="mx-auto mt-4 max-w-2xl text-slate-600 dark:text-slate-400">Open for collaborations with student clubs, research groups, and academic organizations.</p>
+      <div class="max-w-3xl">
+        <h2 id="partnersTitle" class="text-3xl md:text-4xl font-heading font-bold text-slate-900 dark:text-white">Partners &amp; Collaborators</h2>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Open for collaborations with student clubs, research groups, and academic organizations.</p>
       </div>
-      <div id="partnersGrid" class="mx-auto mt-8 flex min-h-24 max-w-5xl flex-wrap items-center justify-center gap-4 rounded-3xl border border-dashed border-slate-300 bg-white/55 p-6 text-center backdrop-blur-xl dark:border-white/15 dark:bg-slate-800/45 sm:p-8">
-        <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-400"><i class="fas fa-handshake mr-2 text-primary" aria-hidden="true"></i>0 confirmed partner logos yet &mdash; we are actively welcoming academic and research collaborations.</p>
+      <article class="pm-card">
+        <div class="pm-card-copy">
+          <p class="pm-card-tag">Our collaboration</p>
+          <h3 class="pm-card-title font-heading"><img src="/images/partners/pranimedix.webp" width="56" height="56" alt=""><a href="/partners/pranimedix" data-no-i18n>PraniMedix</a></h3>
+          <p class="pm-card-lead">Animal health apps for farmers and vets in Bangladesh</p>
+          <p class="pm-card-text">PraniMedix builds the apps, and Zun Synthesis Academy teaches: seminars, courses and registration happen here. The first joint program is a free layer farming seminar with PoultryMedix, the poultry app.</p>
+          <div class="hero-actions">
+            <a class="btn-main" href="/partners/pranimedix">See the full collaboration</a>
+            <a class="btn-quiet" href="https://pranimedix.app" target="_blank" rel="noopener">Visit pranimedix.app</a>
+          </div>
+        </div>
+        <div class="pm-card-shots" aria-hidden="true">
+          <img loading="lazy" width="640" height="1313" src="/images/partners/app-home-en.webp" data-src-bn="/images/partners/app-home-bn.webp" alt="">
+          <img loading="lazy" width="640" height="1313" src="/images/partners/app-check-en.webp" data-src-bn="/images/partners/app-check-bn.webp" alt="">
+        </div>
+      </article>
+      <div id="partnersGrid" class="mt-6 flex flex-wrap items-center gap-4">
+        <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-400">We are actively welcoming academic and research collaborations.</p>
       </div>
-      <div class="mt-7 text-center"><a href="#contact" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-primary to-secondary px-6 py-3 font-semibold text-white shadow-lg shadow-primary/20 transition hover:-translate-y-0.5 hover:shadow-primary/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-dark-900">Partner With Us <i class="fas fa-arrow-right text-sm" aria-hidden="true"></i></a></div>
+      <div class="mt-7"><a href="#contact" class="btn-quiet">Partner With Us</a></div>
     </div>
   </section>
 
@@ -1050,10 +1010,10 @@
 
           <div
             class="prose prose-slate dark:prose-invert max-w-none text-slate-600 dark:text-slate-400 space-y-4 text-sm md:text-base">
-            <p>
+            <p data-zsa-html-bn="আমি বাংলাদেশের রাজশাহী বিশ্ববিদ্যালয়ের ভেটেরিনারি অ্যান্ড অ্যানিম্যাল সায়েন্সেস বিভাগের &lt;strong&gt;ডক্টর অব ভেটেরিনারি মেডিসিন (DVM)&lt;/strong&gt; শিক্ষার্থী। কাজ করছি &lt;strong&gt;ওয়ান হেলথ, অ্যান্টিমাইক্রোবিয়াল রেজিস্ট্যান্স (AMR), ন্যানোমেডিসিন ও কম্পিউটেশনাল বায়োলজি&lt;/strong&gt; নিয়ে।">
               I am a <strong>Doctor of Veterinary Medicine (DVM)</strong> student at the Department of Veterinary and Animal Sciences, University of Rajshahi, Bangladesh, exploring <strong>One Health, Antimicrobial Resistance (AMR), Nanomedicine, and Computational Biology</strong>.
             </p>
-            <p>
+            <p data-zsa-html-bn="প্রাণিচিকিৎসার প্রচলিত জ্ঞানের সঙ্গে আধুনিক &lt;strong&gt;ডেটা অ্যানালাইসিস&lt;/strong&gt; (&lt;strong&gt;Python, SQL, GeoPandas ও Matplotlib&lt;/strong&gt;) মিলিয়ে প্রমাণভিত্তিক গবেষণা করি। পড়াশোনার বাইরে &lt;strong&gt;Save Wildlife and Nature (SWAN), Bangladesh&lt;/strong&gt;-এর সঙ্গে বন্যপ্রাণী ও সাপ উদ্ধারে স্বেচ্ছাসেবা দিই, আর ক্যাম্পাস ও রাস্তার প্রাণীদের বিনামূল্যে চিকিৎসা দিই।">
               I integrate traditional veterinary science with modern <strong>Data Analytics</strong> &mdash; using <strong>Python, SQL, GeoPandas, and Matplotlib</strong> &mdash; to drive evidence-based research. Beyond academics, I volunteer in wildlife and snake rescue operations with <strong>Save Wildlife and Nature (SWAN), Bangladesh</strong>, and provide free clinical services for stray and campus animals.
             </p>
           </div>
@@ -1187,6 +1147,7 @@
         <a href="#contact" class="hover:text-primary transition-colors">Contact</a>
         <a href="/community.html" class="hover:text-primary transition-colors">Community</a>
         <a href="#about" class="hover:text-primary transition-colors">About Us</a>
+        <a href="/partners/pranimedix" class="hover:text-primary transition-colors" data-no-i18n>PraniMedix</a>
       </div>
       <div class="text-center pt-6 border-t border-slate-200 dark:border-slate-800 text-slate-500 text-sm">
         <p>&copy; 2026 Zun Synthesis Academy. All rights reserved.</p>
@@ -1249,7 +1210,6 @@
       themeIcon.className = iconClasses[themePreference];
       themeToggle.setAttribute('aria-label', label);
       themeToggle.title = `Theme: ${themePreference}`;
-      updateIconColors();
     }
 
     function cycleTheme() {
@@ -1663,7 +1623,7 @@
       updateBadge.textContent = String(item.badge || 'LIVE').toUpperCase();
       updateTitle.textContent = item.title || '';
       updateDate.textContent = item.date || '';
-      updateLink.href = item.link || '#activeProgramsShowcase';
+      updateLink.href = safeHref(item.link);
       const showPager = latestUpdates.length > 1;
       updatePrevBtn.classList.toggle('hidden', !showPager);
       updatePrevBtn.classList.toggle('inline-flex', showPager);
@@ -1692,7 +1652,7 @@
           return;
         }
         const rows = await res.json();
-        latestUpdates = Array.isArray(rows)
+        const updates = Array.isArray(rows)
           ? rows.map(r => ({
               title: r.title || '',
               date: r.date_label || '',
@@ -1700,9 +1660,12 @@
               link: r.link_url || '#activeProgramsShowcase'
             }))
           : [];
+        // The bar does not repeat the program that the hero card already shows.
+        const spot = document.getElementById('heroSpotlight');
+        latestUpdates = updates.filter(u => !spot || spot.hidden || safeHref(u.link) !== spot.getAttribute('href'));
         activeUpdateIndex = 0;
         renderLatestUpdate();
-        renderNewsSectionCards(latestUpdates);
+        renderNewsSectionCards(updates);
       } catch (_) {
         latestUpdates = [];
         renderLatestUpdate();
@@ -1728,42 +1691,12 @@
       });
     }
 
-    // Generate Floating Background Icons
-    const icons = [
-      'fa-dna', 'fa-code', 'fa-microscope', 'fa-laptop-code',
-      'fa-graduation-cap', 'fa-book', 'fa-atom', 'fa-database',
-      'fa-network-wired', 'fa-chart-line'
-    ];
-
-    const container = document.getElementById('bgIcons');
-    const numIcons = 20;
-
-    function updateIconColors() {
-      const allIcons = document.querySelectorAll('.floating-icon');
-      allIcons.forEach(icon => {
-        const dark = themePreference === 'dark' || (themePreference === 'system' && systemTheme.matches);
-        icon.style.color = dark ? 'rgba(14, 165, 233, 0.08)' : 'rgba(14, 165, 233, 0.15)';
-      });
-    }
-
-    for (let i = 0; i < numIcons; i++) {
-      const iconElement = document.createElement('i');
-      const randomIconClass = icons[Math.floor(Math.random() * icons.length)];
-      iconElement.className = `fas ${randomIconClass} floating-icon text-slate-300 dark:text-slate-800`;
-
-      const leftPos = Math.random() * 100;
-      const animDelay = Math.random() * 15;
-      const animDuration = 10 + Math.random() * 10;
-      const fontSize = 1 + Math.random() * 2;
-
-      iconElement.style.left = `${leftPos}%`;
-      iconElement.style.animationDelay = `${animDelay}s`;
-      iconElement.style.animationDuration = `${animDuration}s`;
-      iconElement.style.fontSize = `${fontSize}rem`;
-
-      container.appendChild(iconElement);
-    }
     applyTheme(); // Restore saved preference and initialize theme visuals.
+
+    // Links typed in the admin panel: this site, a section of the page, or https.
+    function safeHref(value) {
+      return /^(https:\/\/|\/(?!\/)|#)/.test(value || '') ? value : '#news';
+    }
 
     function renderNewsSectionCards(items) {
       const ticker = document.getElementById('newsTicker');
@@ -1771,36 +1704,32 @@
       ticker.replaceChildren();
       if (!Array.isArray(items) || !items.length) {
         const empty = document.createElement('p');
-        empty.className = 'text-sm text-slate-500 dark:text-slate-400';
+        empty.className = 'news-wait';
         empty.textContent = 'No announcements published yet. Check back soon for upcoming seminars and programs.';
         ticker.appendChild(empty);
         return;
       }
       items.forEach(item => {
-        const card = document.createElement('article');
-        card.className = 'min-w-[280px] sm:min-w-[340px] max-w-[380px] snap-start bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border border-teal-200/80 dark:border-teal-400/25 p-6 rounded-2xl shadow-lg flex flex-col justify-between gap-3';
-        const top = document.createElement('div');
-        const badge = document.createElement('p');
-        badge.className = 'text-xs font-bold tracking-widest uppercase text-teal-700 dark:text-teal-300 mb-2';
-        badge.textContent = item.badge || 'Update';
-        const h3 = document.createElement('h3');
-        h3.className = 'text-lg font-bold text-slate-800 dark:text-white leading-snug';
-        h3.textContent = item.title || '';
-        top.append(badge, h3);
-        const foot = document.createElement('div');
-        foot.className = 'flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-white/10 text-xs';
-        const dateEl = document.createElement('span');
-        dateEl.className = 'text-slate-500 dark:text-slate-400';
-        dateEl.textContent = item.date || '';
-        foot.appendChild(dateEl);
+        const card = document.createElement(item.link ? 'a' : 'article');
+        card.className = 'news-card';
+        if (item.link) card.href = safeHref(item.link);
+        const badge = document.createElement('span');
+        badge.className = 'news-meta';
+        [item.badge || 'Update', item.date].filter(Boolean).forEach(text => {
+          const part = document.createElement('span');
+          part.textContent = text;
+          badge.append(part);
+        });
+        const title = document.createElement('strong');
+        title.className = 'news-title font-heading';
+        title.textContent = item.title || '';
+        card.append(badge, title);
         if (item.link) {
-          const a = document.createElement('a');
-          a.href = item.link;
-          a.className = 'font-bold text-primary hover:underline';
-          a.textContent = 'View Details →';
-          foot.appendChild(a);
+          const more = document.createElement('span');
+          more.className = 'news-more';
+          more.textContent = 'View Details →';
+          card.append(more);
         }
-        card.append(top, foot);
         ticker.appendChild(card);
       });
     }
@@ -1979,7 +1908,6 @@
     let programCourses = [];
     let selectedCourse = null;
     let selectedCourseTab = 'upcoming';
-    let pendingPaymentId = null;
 
     function showCourseMessage(message, isError = false) {
       const element = document.getElementById('courseActionMessage');
@@ -2070,7 +1998,6 @@
 
     function showCourseDetails(course) {
       selectedCourse = course;
-      pendingPaymentId = null;
       document.getElementById('courseList').classList.add('hidden');
       const panel = document.getElementById('courseDetailPanel');
       panel.classList.remove('hidden');
@@ -2086,7 +2013,7 @@
       offerBadge.classList.toggle('hidden', !course.has_offer);
       offerLine.textContent = course.has_offer ? `Regular price: ${course.currency} ${(course.regular_price_cents / 100).toFixed(2)}` : '';
       offerBadge.textContent = course.has_offer ? (course.discount_badge_text || 'Special offer') : '';
-      document.getElementById('courseDetailPaymentHint').textContent = course.price_cents > 0 ? 'Mock checkout only' : 'Direct enrollment';
+      document.getElementById('courseDetailPaymentHint').textContent = course.price_cents > 0 ? 'Payment is verified before enrollment' : 'Direct enrollment';
       const syllabus = document.getElementById('courseDetailSyllabus');
       syllabus.replaceChildren();
       (Array.isArray(course.syllabus) && course.syllabus.length ? course.syllabus : ['Syllabus details will be announced.']).forEach(topic => {
@@ -2097,12 +2024,11 @@
       document.getElementById('courseEnrollButton').disabled = false;
       document.getElementById('courseEnrollButton').classList.toggle('hidden', course.status === 'closed');
       document.getElementById('courseAidToggle').classList.toggle('hidden', course.status === 'closed' || course.price_cents <= 0);
-      document.getElementById('mockPaymentPanel').classList.add('hidden');
       document.getElementById('financialAidForm').classList.add('hidden');
       document.getElementById('courseActionMessage').classList.add('hidden');
     }
 
-    async function submitEnrollment(mockPaymentConfirmed = false) {
+    async function submitEnrollment() {
       if (!selectedCourse) return;
       const token = sessionStorage.getItem('zsa-student-token');
       if (!token) {
@@ -2114,49 +2040,12 @@
         const response = await fetch(`/api/courses/${selectedCourse.id}/enroll`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-          body: JSON.stringify({ mock_payment_confirmed: mockPaymentConfirmed })
+          body: JSON.stringify({})
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.detail || 'Enrollment could not be completed.');
-        document.getElementById('mockPaymentPanel').classList.add('hidden');
-        document.getElementById('courseEnrollButton').disabled = true;
+          document.getElementById('courseEnrollButton').disabled = true;
         showCourseMessage('Enrollment confirmed. Welcome to the course!');
-        refreshLiveStats();
-      } catch (error) {
-        showCourseMessage(error.message, true);
-      }
-    }
-
-    async function beginMockCheckout() {
-      if (!selectedCourse) return;
-      const token = sessionStorage.getItem('zsa-student-token');
-      try {
-        const response = await fetch(`/api/courses/${selectedCourse.id}/checkout`, {
-          method: 'POST', headers: { 'Authorization': `Bearer ${token}` }
-        });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.detail || 'Checkout could not be started.');
-        pendingPaymentId = result.payment_id;
-        document.getElementById('mockPaymentSummary').textContent = `Invoice ${result.invoice_number} · ${result.currency} ${(result.amount_cents / 100).toFixed(2)} · Pending`;
-        document.getElementById('mockPaymentPanel').classList.remove('hidden');
-      } catch (error) {
-        showCourseMessage(error.message, true);
-      }
-    }
-
-    async function confirmMockCheckout() {
-      if (!pendingPaymentId) return;
-      const token = sessionStorage.getItem('zsa-student-token');
-      try {
-        const response = await fetch(`/api/payments/${pendingPaymentId}/mock-confirm`, {
-          method: 'POST', headers: { 'Authorization': `Bearer ${token}` }
-        });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.detail || 'Mock payment could not be confirmed.');
-        document.getElementById('mockPaymentPanel').classList.add('hidden');
-        document.getElementById('courseEnrollButton').disabled = true;
-        showCourseMessage('Mock payment recorded and enrollment confirmed.');
-        pendingPaymentId = null;
         refreshLiveStats();
       } catch (error) {
         showCourseMessage(error.message, true);
@@ -2220,25 +2109,8 @@
     });
     document.getElementById('courseBackButton').addEventListener('click', renderCourseList);
     document.getElementById('courseEnrollButton').addEventListener('click', () => {
-      if (selectedCourse?.price_cents > 0) {
-        if (!sessionStorage.getItem('zsa-student-token')) {
-          showCourseMessage('Create a learner account or log in to enroll.', true);
-          toggleJoinModal();
-          return;
-        }
-        const token = sessionStorage.getItem('zsa-student-token');
-        fetch(`/api/courses/${selectedCourse.id}/financial-aid/me`, { headers: { 'Authorization': `Bearer ${token}` } })
-          .then(response => response.ok ? response.json() : { status: null })
-          .then(aid => {
-            if (aid.status === 'approved' && aid.requested_amount_cents >= selectedCourse.price_cents) submitEnrollment(false);
-            else beginMockCheckout();
-          })
-          .catch(beginMockCheckout);
-      } else {
-        submitEnrollment(false);
-      }
+      submitEnrollment(); // the server checks the fee and any approved waiver
     });
-    document.getElementById('mockPaymentConfirm').addEventListener('click', confirmMockCheckout);
     document.getElementById('courseAidToggle').addEventListener('click', () => {
       if (!sessionStorage.getItem('zsa-student-token')) {
         showCourseMessage('Create a learner account or log in to apply for financial aid.', true);
@@ -2316,6 +2188,7 @@
   <script src="/js/zsa-checkout.js"></script>
   <script src="/js/zsa-reviews.js"></script>
   <script src="/js/zsa-i18n.js"></script>
+  <script src="/js/zsa-pranimedix.js"></script>
 </body>
 
 </html>

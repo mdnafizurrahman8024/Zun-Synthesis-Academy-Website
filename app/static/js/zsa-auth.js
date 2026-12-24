@@ -66,6 +66,7 @@
     loadingPromise = new Promise(function (resolve, reject) {
       var script = document.createElement('script');
       script.src = config.supabaseJsCdn;
+      if (config.supabaseJsIntegrity) { script.integrity = config.supabaseJsIntegrity; script.crossOrigin = 'anonymous'; }
       script.async = true;
       script.onload = function () {
         if (global.supabase && typeof global.supabase.createClient === 'function') {

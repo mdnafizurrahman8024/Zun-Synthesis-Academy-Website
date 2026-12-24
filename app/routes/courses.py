@@ -19,6 +19,7 @@ from app.schemas.courses import (
     ProgressUpdate,
 )
 from app.security import require_admin, require_student
+from app.settings import settings
 from app.services.course_html import sanitize_course_html
 
 router = APIRouter(prefix="/api", tags=["courses"])
@@ -70,6 +71,12 @@ def resolve_course_prices(regular_price: int, offer_price: int | None) -> tuple[
         raise HTTPException(status_code=422, detail="Offer price cannot exceed the regular price")
     effective_price = offer_price if offer_price is not None and offer_price < regular_price else regular_price
     return effective_price, offer_price if effective_price != regular_price else None
+
+
+def require_mock_payments() -> None:
+    """The pretend checkout marks a course as paid without money, so it only exists in development."""
+    if not settings.allow_mock_payments:
+        raise HTTPException(status_code=404, detail="Not found")
 
 
 @router.get("/stats")
@@ -157,6 +164,8 @@ def enroll(
     )
     aid_amount = min(approved_aid.requested_amount_cents, course.price_cents) if approved_aid else 0
     remaining_amount = max(course.price_cents - aid_amount, 0)
+    if remaining_amount > 0 and not settings.allow_mock_payments:
+        raise HTTPException(status_code=402, detail="Paid programs are enrolled through the program checkout")
     if remaining_amount > 0 and not body.mock_payment_confirmed:
         raise HTTPException(status_code=402, detail="Confirm the mock checkout to complete enrollment")
     enrollment = Enrollment(
@@ -190,7 +199,7 @@ def enroll(
     return {"id": enrollment.id, "course_id": course.id, "status": enrollment.status, "payment_status": enrollment.payment_status, "aid_amount_cents": enrollment.aid_amount_cents, "amount_paid_cents": enrollment.amount_paid_cents}
 
 
-@router.post("/courses/{course_id}/checkout", status_code=201)
+@router.post("/courses/{course_id}/checkout", status_code=201, dependencies=[Depends(require_mock_payments)])
 def create_mock_checkout(
     course_id: int,
     student: StudentUser = Depends(require_student),
@@ -239,7 +248,7 @@ def create_mock_checkout(
     return {"payment_id": payment.id, "invoice_number": payment.invoice_number, "amount_cents": payment.amount_cents, "currency": payment.currency, "status": payment.status}
 
 
-@router.post("/payments/{payment_id}/mock-confirm")
+@router.post("/payments/{payment_id}/mock-confirm", dependencies=[Depends(require_mock_payments)])
 def confirm_mock_payment(
     payment_id: int,
     student: StudentUser = Depends(require_student),

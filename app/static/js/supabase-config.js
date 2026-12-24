@@ -19,7 +19,9 @@
     url: global.ZSA_SUPABASE_URL || SUPABASE_URL,
     publishableKey: global.ZSA_SUPABASE_PUBLISHABLE_KEY || SUPABASE_PUBLISHABLE_KEY,
     // CDN build of @supabase/supabase-js (pinned to the npm dependency ^2.120.1).
-    supabaseJsCdn: "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js",
+    supabaseJsCdn: "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js",
+    // Fingerprint of exactly that file: the browser refuses anything else. Change it together with the version.
+    supabaseJsIntegrity: "sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7",
     // Public table used for certificate verification.
     certificatesTable: "certificates",
   };

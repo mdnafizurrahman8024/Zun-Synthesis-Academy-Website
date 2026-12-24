@@ -1,0 +1,100 @@
+/* Home page: hero, news and partner sections. Colours come from the ZSA sky and emerald. */
+:root {
+  --z-ink: #0f172a; --z-ink-2: #475569; --z-ink-3: #64748b;
+  --z-card: #ffffff; --z-soft: #eef6f6; --z-line: #0f172a1a;
+  --z-accent: #0369a1; --z-btn: #0f172a; --z-btn-ink: #ffffff;
+  --z-ease: 180ms cubic-bezier(.2, 0, .2, 1);
+}
+html.dark {
+  --z-ink: #f1f5f9; --z-ink-2: #a7b4c6; --z-ink-3: #8a99ad;
+  --z-card: #1b2739; --z-soft: #16242f; --z-line: #f1f5f91f;
+  --z-accent: #7dd3fc; --z-btn: #f1f5f9; --z-btn-ink: #0f172a;
+}
+.gradient-text { color: var(--z-accent); }
+
+.btn-main, .btn-quiet {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px;
+  border-radius: 12px; border: 1px solid transparent; font-weight: 600; font-size: 16px; line-height: 1.4; text-align: center;
+  transition: background-color var(--z-ease), border-color var(--z-ease), opacity var(--z-ease);
+}
+.btn-main { background: var(--z-btn); color: var(--z-btn-ink); }
+.btn-main:hover { opacity: .88; }
+.btn-quiet { background: var(--z-card); border-color: var(--z-line); color: var(--z-ink); }
+.btn-quiet:hover { border-color: var(--z-accent); }
+.btn-main:focus-visible, .btn-quiet:focus-visible, .hero-spot:focus-visible, .news-card:focus-visible, .pm-post-link:focus-visible, .pm-card a:focus-visible {
+  outline: 2px solid var(--z-accent); outline-offset: 3px;
+}
+
+/* Hero */
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; align-items: center; }
+.hero-grid.hero-single { grid-template-columns: minmax(0, 52rem); }
+.hero-kicker { color: var(--z-accent); font-weight: 600; font-size: 16px; margin-bottom: 12px; }
+.hero-title { font-weight: 600; font-size: clamp(2.25rem, 4.6vw, 3.75rem); line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
+html[lang="bn"] .hero-title { line-height: 1.28; letter-spacing: 0; font-size: clamp(2.125rem, 4.2vw, 3.375rem); }
+.hero-lead { margin-top: 20px; max-width: 34rem; font-size: 18px; line-height: 1.65; color: var(--z-ink-2); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.hero-spot { display: block; overflow: hidden; border-radius: 20px; border: 1px solid var(--z-line); background: var(--z-card); color: var(--z-ink); transition: border-color var(--z-ease); }
+.hero-spot[hidden] { display: none; }
+.hero-spot:hover { border-color: var(--z-accent); }
+.hero-spot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.hero-spot-body { display: block; padding: 20px 24px 24px; }
+.hero-spot-kind { display: block; color: var(--z-accent); font-weight: 600; font-size: 14px; }
+.hero-spot-title { display: block; margin-top: 4px; font-weight: 600; font-size: 22px; line-height: 1.35; }
+.hero-spot-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 12px; font-size: 15px; color: var(--z-ink-2); }
+.hero-spot-cta { color: var(--z-accent); font-weight: 600; }
+
+/* News: the academy on the left, PraniMedix on the right */
+.news-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 24px 48px; align-items: start; }
+.news-grid:not(:has(> [data-pranimedix-wrap]:not([hidden]))) { grid-template-columns: minmax(0, 1fr); }
+.news-head { display: flex; align-items: center; gap: 8px; min-height: 32px; margin-bottom: 12px; font-size: 17px; font-weight: 600; color: var(--z-ink); }
+.news-head a { margin-left: auto; font-size: 14px; font-weight: 500; color: var(--z-accent); }
+.news-head a:hover { text-decoration: underline; }
+.news-cards { display: grid; gap: 12px; }
+.news-wait { color: var(--z-ink-3); font-size: 15px; }
+.news-card { display: block; padding: 20px 24px; border-radius: 16px; border: 1px solid var(--z-line); background: var(--z-card); color: var(--z-ink); transition: border-color var(--z-ease); }
+a.news-card:hover { border-color: var(--z-accent); }
+.news-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; color: var(--z-ink-3); }
+.news-meta span:first-child { color: var(--z-accent); font-weight: 600; }
+.news-title { display: block; margin-top: 8px; font-size: 19px; font-weight: 600; line-height: 1.4; }
+.news-more { display: block; margin-top: 12px; font-size: 15px; font-weight: 600; color: var(--z-accent); }
+
+.pm-posts { border: 1px solid var(--z-line); border-radius: 16px; background: var(--z-card); overflow: hidden; }
+.pm-post + .pm-post { border-top: 1px solid var(--z-line); }
+.pm-post-link { display: block; padding: 16px 24px; color: var(--z-ink); outline-offset: -3px !important; transition: background-color var(--z-ease); }
+.pm-post-link:hover { background: var(--z-soft); }
+.pm-post-meta { display: block; font-size: 14px; color: var(--z-ink-3); }
+.pm-post-title { display: block; margin-top: 2px; font-size: 17px; font-weight: 600; line-height: 1.45; }
+.pm-post-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 4px; font-size: 15px; line-height: 1.6; color: var(--z-ink-2); }
+
+/* PraniMedix card */
+.pm-card { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px; margin-top: 32px; overflow: hidden; border-radius: 24px; border: 1px solid var(--z-line); background: #dfeadb; color: #123a2e; }
+html.dark .pm-card { background: #20362d; color: #eef3e8; }
+.pm-card-copy { padding: 40px 0 40px 40px; }
+.pm-card-tag { font-size: 15px; font-weight: 600; opacity: .8; }
+.pm-card-title { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 32px; font-weight: 600; line-height: 1.2; }
+.pm-card-title a::after { content: ''; position: absolute; inset: 0; }
+.pm-card-lead { margin-top: 12px; font-size: 19px; font-weight: 600; line-height: 1.5; }
+.pm-card-text { margin-top: 8px; max-width: 36rem; font-size: 16px; line-height: 1.7; opacity: .88; }
+.pm-card .hero-actions { position: relative; z-index: 1; width: fit-content; margin-top: 24px; }
+.pm-card .btn-main { background: #123a2e; color: #f6f8f0; }
+.pm-card .btn-quiet { background: transparent; border-color: #123a2e4d; color: inherit; }
+html.dark .pm-card .btn-main { background: #eef3e8; color: #15251d; }
+html.dark .pm-card .btn-quiet { border-color: #eef3e84d; }
+.pm-card-shots { display: flex; justify-content: center; gap: 16px; height: 100%; max-height: 420px; padding: 40px 32px 0 0; }
+.pm-card-shots img { width: 46%; max-width: 208px; height: auto; align-self: flex-start; border-radius: 20px; border: 1px solid #123a2e26; }
+.pm-card-shots img + img { margin-top: 40px; }
+
+@media (max-width: 1023px) {
+  .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .news-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+}
+@media (max-width: 767px) {
+  .hero-lead { font-size: 17px; }
+  .hero-actions > * { flex: 1 1 100%; }
+  .pm-card { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .pm-card-copy { padding: 28px 24px 0; }
+  .pm-card .hero-actions { width: 100%; }
+  .pm-card-shots { max-height: 300px; padding: 24px 24px 0; }
+  .news-card, .pm-post-link { padding-left: 20px; padding-right: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .btn-main, .btn-quiet, .hero-spot, .news-card, .pm-post-link { transition: none; } }

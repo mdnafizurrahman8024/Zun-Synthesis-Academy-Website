@@ -78,6 +78,9 @@ class Settings:
     # Optional explicit path to a Chrome/Chromium/Edge binary used to rasterise
     # certificate SVG into PNG/PDF. Auto-detected when unset.
     chromium_path = os.getenv("CHROMIUM_PATH", "")
+    # Development helpers. Both stay off on the live server whatever the environment says.
+    expose_api_docs = not IS_VERCEL and os.getenv("EXPOSE_API_DOCS", "false").lower() in {"1", "true", "yes"}
+    allow_mock_payments = not IS_VERCEL and os.getenv("ALLOW_MOCK_PAYMENTS", "false").lower() in {"1", "true", "yes"}
 
 
 settings = Settings()

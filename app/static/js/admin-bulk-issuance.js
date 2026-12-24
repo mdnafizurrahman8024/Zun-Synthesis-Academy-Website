@@ -172,6 +172,7 @@
       configScript.onload = function () {
         var libScript = document.createElement('script');
         libScript.src = window.ZSA_SUPABASE_CONFIG.supabaseJsCdn;
+        if (window.ZSA_SUPABASE_CONFIG.supabaseJsIntegrity) { libScript.integrity = window.ZSA_SUPABASE_CONFIG.supabaseJsIntegrity; libScript.crossOrigin = 'anonymous'; }
         libScript.onload = ready;
         libScript.onerror = function () { reject(new Error('Could not load Supabase JS.')); };
         document.head.appendChild(libScript);

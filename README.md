@@ -63,7 +63,7 @@ JWTs**, and **nh3** allowlist sanitisation for author-submitted HTML.
 - **🎁 Financial aid workflow** — learners apply, admins approve or reject; approved aid unlocks
   enrolment.
 - **📊 Personal dashboard** — `/api/students/me/dashboard` exposes enrolled courses, progress,
-  certificates, mock invoice history and pending mock checkouts.
+  certificates and invoice history.
 - **🏅 Certificates** — issued the moment progress reaches **100%**, uniquely keyed per enrollment,
   verifiable at `/api/certificates/{code}`, and downloadable from the authenticated dashboard.
 
@@ -257,8 +257,8 @@ issuance at 100% completion, analytics, and financial aid approval/rejection.
 Learner accounts can be created through the site's **Join Now** form or
 `POST /api/students/register`. Course enrollment requires a learner token.
 
-> 💳 Paid course enrollment uses a **mock confirmation only** — it is **not** a payment processor and
-> stores no card details.
+> 💳 The pretend checkout of the legacy course API is a development helper. It is off unless
+> `ALLOW_MOCK_PAYMENTS=true`, and always off on Vercel.
 
 ---
 
@@ -355,6 +355,8 @@ prices are separately available in course responses.
 | `ALLOWED_HOSTS` | `*` | Comma-separated hostnames → enables `TrustedHostMiddleware` |
 | `FORCE_HTTPS` | `false` | `true` → enables `HTTPSRedirectMiddleware` |
 | `JWT_EXPIRE_MINUTES` | `30` | Token lifetime |
+| `ALLOW_MOCK_PAYMENTS` | `false` | Development only: pretend checkout. Ignored on Vercel |
+| `EXPOSE_API_DOCS` | `false` | Development only: `/docs` and `/openapi.json`. Ignored on Vercel |
 | `CHROMIUM_PATH` | *(auto-detected)* | Path to a Chrome/Chromium/Edge executable used to rasterise certificate SVG to PNG/PDF |
 | `BACKUP_DIR` | `backups/` | Where automatic pre-migration SQLite backups are written |
 | `CONTACT_RECIPIENT_EMAIL` | `mdnafizurrahman8024@gmail.com` | Private inbox that receives contact-form messages (never shown to visitors) |
@@ -365,6 +367,24 @@ prices are separately available in course responses.
 | `CONTACT_INBOX_FILE` | `contact_inbox.txt` | Local fallback inbox file used when SMTP is not configured |
 | `SUPABASE_URL` | *(public project URL)* | Supabase project URL used by the static verification page (also pinned in `app/static/js/supabase-config.js`) |
 | `SUPABASE_PUBLISHABLE_KEY` | *(publishable/anon key)* | Public Supabase key for read-only certificate lookup — **never** a `service_role` key or DB password |
+
+### 🔒 Security headers and request limits
+
+`app/http_guard.py` adds the Content-Security-Policy and the other security headers to every answer, and limits
+sign-in, registration, contact and analytics requests per address. When a page needs a new outside host, add it there.
+
+### 🤝 PraniMedix
+
+The home page and `/partners/pranimedix` show the published posts of [pranimedix.app](https://pranimedix.app), read
+live by `app/static/js/zsa-pranimedix.js`. Write or change a post in the PraniMedix admin panel and it changes here too.
+The names, logos and app screens in `app/static/images/partners/` belong to PraniMedix and are not covered by the MIT license.
+
+### 🧪 Tests
+
+```bash
+python -m unittest discover tests
+node --test tests/
+```
 
 ### ✉️ Contact form
 
