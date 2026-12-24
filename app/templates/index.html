@@ -1513,6 +1513,11 @@
     renderNavigation();
     window.addEventListener('resize', layoutResponsiveNav, { passive: true });
     window.ZSA_LAYOUT_NAV = layoutResponsiveNav;
+    // The first measurement can run before the styles and fonts are in, so measure again once they are.
+    window.addEventListener('load', () => {
+      layoutResponsiveNav();
+      window.setTimeout(layoutResponsiveNav, 400);
+    }, { once: true });
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(layoutResponsiveNav).catch(() => {});
     }

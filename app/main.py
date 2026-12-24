@@ -3,6 +3,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.httpsredirect import HTTPSRedirectMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from contextlib import asynccontextmanager
+import mimetypes
 
 from app.database import init_db
 from app.http_guard import HttpGuard
@@ -21,6 +22,8 @@ from app.routes.student_dashboard import public_router as certificate_public_rou
 from app.routes.student_dashboard import router as student_dashboard_router
 from app.services.default_content import seed_default_content
 from app.settings import settings
+
+mimetypes.add_type("image/webp", ".webp")  # not in every Python's own list
 
 
 @asynccontextmanager
