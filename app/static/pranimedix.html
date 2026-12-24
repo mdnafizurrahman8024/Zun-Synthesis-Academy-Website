@@ -36,12 +36,13 @@
     <button id="langBtn" type="button"><span data-l="en" lang="bn">বাংলা</span><span data-l="bn" lang="en">English</span></button>
   </div></header>
 
-  <main id="main">
+  <main id="main" data-partner-slug="pranimedix">
     <section class="hero"><div class="wrap hero-in">
       <div>
         <p class="pair"><img src="/images/zsa-mark-240.webp" width="56" height="48" alt="Zun Synthesis Academy"><span aria-hidden="true"></span><img src="/images/partners/pranimedix.webp" width="56" height="56" alt="PraniMedix"></p>
         <h1><span data-l="en">Animal health apps, and the training to go with them</span><span data-l="bn">প্রাণিস্বাস্থ্যের অ্যাপ, সঙ্গে শেখার ব্যবস্থা</span></h1>
         <p class="lead"><span data-l="en">PraniMedix builds apps for farmers, vets and veterinary students in Bangladesh. Zun Synthesis Academy runs the seminars and courses. This page explains how the two work together.</span><span data-l="bn">PraniMedix বাংলাদেশের খামারি, ভেট ও ভেটেরিনারি শিক্ষার্থীদের জন্য অ্যাপ বানায়। Zun Synthesis Academy সেমিনার ও কোর্স চালায়। দুইয়ে মিলে কীভাবে কাজ করে, এই পেজে তা-ই লেখা।</span></p>
+        <p class="when" data-partner-period hidden></p>
         <div class="hero-actions">
           <a class="btn-main" href="https://pranimedix.app" data-href-en="https://pranimedix.app/en/" data-href-bn="https://pranimedix.app/" target="_blank" rel="noopener"><span data-l="en">Visit pranimedix.app</span><span data-l="bn">pranimedix.app দেখুন</span></a>
           <a class="btn-quiet" href="#seminar"><span data-l="en">See the free seminar</span><span data-l="bn">ফ্রি সেমিনার দেখুন</span></a>
@@ -77,6 +78,16 @@
           <span class="txt"><span data-l="en">Key field diseases of layers, brooding without antibiotics, and advice for new farm owners. Organised by PoultryMedix and Zun Synthesis Academy.</span><span data-l="bn">লেয়ার মুরগির প্রধান রোগ, অ্যান্টিবায়োটিক ছাড়া ব্রুডিং এবং নতুন উদ্যোক্তাদের জন্য পরামর্শ। আয়োজনে PoultryMedix ও Zun Synthesis Academy।</span></span>
           <em><span data-l="en">Details and registration</span><span data-l="bn">বিস্তারিত ও নিবন্ধন</span></em></span>
       </a>
+    </section>
+
+    <section class="wrap" id="work" data-partner-works-wrap>
+      <h2><span data-l="en">Our joint work</span><span data-l="bn">আমাদের যৌথ কাজ</span></h2>
+      <ul class="works" data-partner-works>
+        <li><details class="work"><summary><span class="work-day"><span data-l="en">Date to be announced</span><span data-l="bn">তারিখ জানানো হবে</span></span><strong><span data-l="en">Free seminar: Layer Farming Excellence (Part 1)</span><span data-l="bn">ফ্রি সেমিনার: লেয়ার ফার্মিং এক্সেলেন্স (পর্ব ১)</span></strong></summary>
+          <div class="work-body"><p><span data-l="en">Key field diseases of layers, brooding without antibiotics, and advice for new farm owners.</span><span data-l="bn">লেয়ার মুরগির প্রধান রোগ, অ্যান্টিবায়োটিক ছাড়া ব্রুডিং এবং নতুন উদ্যোক্তাদের পরামর্শ।</span></p><a class="work-link" href="/seminars/layer-farming-excellence"><span data-l="en">See more</span><span data-l="bn">আরও দেখুন</span></a></div></details></li>
+        <li><details class="work"><summary><span class="work-day"><span data-l="en">24 December 2026</span><span data-l="bn">২৪ ডিসেম্বর, ২০২৬</span></span><strong><span data-l="en">PraniMedix news on the academy site</span><span data-l="bn">একাডেমির সাইটে PraniMedix-এর খবর</span></strong></summary>
+          <div class="work-body"><p><span data-l="en">News published on pranimedix.app now appears on the academy site by itself.</span><span data-l="bn">pranimedix.app-এ প্রকাশিত খবর এখন একাডেমির সাইটেও নিজে থেকে দেখা যায়।</span></p></div></details></li>
+      </ul>
     </section>
 
     <section class="wrap">
@@ -130,6 +141,8 @@
       links();
     })();
   </script>
+  <script src="/js/supabase-config.js"></script>
   <script src="/js/zsa-pranimedix.js"></script>
+  <script src="/js/zsa-partners.js"></script>
 </body>
 </html>

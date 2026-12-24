@@ -2216,6 +2216,8 @@
         .order('created_at', { ascending: false });
       if (res.error) throw res.error;
       allPartners = res.data || [];
+      // Older databases have no collaboration columns yet (supabase/partners_collaboration_upgrade.sql).
+      partnersUpgraded = !(await ctx.client.from('partners').select('slug').limit(1)).error;
       renderPartners();
       window.dispatchEvent(new CustomEvent('zsa-partners-updated', { detail: allPartners }));
     } catch (err) {
@@ -2255,12 +2257,15 @@
       var btns = document.createElement('div');
       btns.className = 'flex flex-wrap gap-2 shrink-0';
 
-      var attBtn = document.createElement('button');
-      attBtn.type = 'button';
-      attBtn.className = 'px-3 py-1.5 rounded-full border border-teal-400 text-teal-700 dark:text-teal-300 text-xs font-semibold hover:bg-teal-50 dark:hover:bg-teal-500/10';
-      attBtn.textContent = 'Attendees & CSV';
-      attBtn.addEventListener('click', function () { openAttendeesModal(prog); });
-      btns.appendChild(attBtn);
+      if (p.slug) {
+        var pageLink = document.createElement('a');
+        pageLink.href = '/partners/' + encodeURIComponent(p.slug);
+        pageLink.target = '_blank';
+        pageLink.rel = 'noopener';
+        pageLink.className = 'px-3 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold hover:border-primary';
+        pageLink.textContent = 'View page';
+        btns.appendChild(pageLink);
+      }
 
       var editBtn = document.createElement('button');
       editBtn.type = 'button';
@@ -2298,6 +2303,79 @@
     });
   }
 
+  var partnersUpgraded = false;
+
+  /** One piece of joint work in the partner form. */
+  function addPartnerWork(work) {
+    var w = work || {};
+    var box = document.createElement('details');
+    box.className = 'rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-dark-900/50 px-3 py-2';
+    box.open = !work;
+    var head = document.createElement('summary');
+    head.className = 'cursor-pointer text-sm font-semibold';
+    box.appendChild(head);
+    var grid = document.createElement('div');
+    grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 pb-1';
+    var fields = {};
+    [['title', 'Title (English) *', 'input', 200], ['title_bn', 'Title (Bangla)', 'input', 200], ['date', 'Date', 'date'], ['link', 'Link (https://... or /page)', 'input', 500],
+      ['body', 'Details (English)', 'textarea', 3000], ['body_bn', 'Details (Bangla)', 'textarea', 3000]].forEach(function (f) {
+      var label = document.createElement('label');
+      label.className = 'block text-xs font-semibold';
+      label.textContent = f[1];
+      var el = document.createElement(f[2] === 'textarea' ? 'textarea' : 'input');
+      if (f[2] === 'date') el.type = 'date';
+      if (f[2] === 'textarea') el.rows = 3;
+      if (f[3]) el.maxLength = f[3];
+      el.dataset.work = f[0];
+      el.className = 'mt-1 w-full rounded-xl px-3 py-2 text-sm font-normal bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10';
+      el.value = w[f[0]] || '';
+      label.appendChild(el);
+      grid.appendChild(label);
+      fields[f[0]] = el;
+    });
+    function name() { head.textContent = [fields.date.value, fields.title.value || fields.title_bn.value || 'New work'].filter(Boolean).join(' · '); }
+    fields.title.addEventListener('input', name);
+    fields.title_bn.addEventListener('input', name);
+    fields.date.addEventListener('input', name);
+    name();
+    var remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'px-3 py-1.5 rounded-full bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300 text-xs font-semibold w-fit';
+    remove.textContent = 'Remove this work';
+    remove.addEventListener('click', function () { box.remove(); });
+    grid.appendChild(remove);
+    box.appendChild(grid);
+    $('zsaPartnerWorks').appendChild(box);
+    if (!work) fields.title.focus();
+  }
+
+  /** The new fields, checked. Throws a message for the form when something is wrong. */
+  function readPartnerMore(name) {
+    var slug = ($('zsaPartnerSlug').value.trim() || name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
+    if (!slug) throw new Error('Write the page address in English letters, for example rajshahi-vet-club.');
+    var from = $('zsaPartnerStart').value, to = $('zsaPartnerEnd').value;
+    if (from && to && to < from) throw new Error('The end date is before the start date.');
+    var works = Array.prototype.map.call($('zsaPartnerWorks').children, function (box) {
+      var w = {};
+      box.querySelectorAll('[data-work]').forEach(function (el) { w[el.dataset.work] = el.value.trim(); });
+      return w;
+    }).filter(function (w) { return Object.keys(w).some(function (k) { return w[k]; }); });
+    works.forEach(function (w) {
+      if (!w.title && !w.title_bn) throw new Error('Every work needs a title.');
+      if (w.link && !/^(https:\/\/|\/(?![/\\]))/.test(w.link)) throw new Error('The link of "' + (w.title || w.title_bn) + '" must start with https:// or /');
+    });
+    return {
+      slug: slug,
+      name_bn: $('zsaPartnerNameBn').value.trim(),
+      description_bn: $('zsaPartnerDescBn').value.trim(),
+      details: $('zsaPartnerDetails').value.trim(),
+      details_bn: $('zsaPartnerDetailsBn').value.trim(),
+      started_on: from || null,
+      ended_on: to || null,
+      activities: works,
+    };
+  }
+
   function openPartnerModal(p) {
     var modal = $('zsaPartnerModal');
     hideEl($('zsaPartnerModalMsg'));
@@ -2310,6 +2388,14 @@
     $('zsaPartnerDesc').value = p ? (p.description || '') : '';
     $('zsaPartnerOrder').value = p ? (p.display_order || 0) : 0;
     $('zsaPartnerActive').checked = p ? Boolean(p.is_active) : true;
+    $('zsaPartnerUpgradeNote').classList.toggle('hidden', partnersUpgraded);
+    $('zsaPartnerMore').disabled = $('zsaPartnerDescBn').disabled = !partnersUpgraded;
+    $('zsaPartnerMore').classList.toggle('opacity-50', !partnersUpgraded);
+    [['Slug', 'slug'], ['NameBn', 'name_bn'], ['DescBn', 'description_bn'], ['Details', 'details'], ['DetailsBn', 'details_bn'], ['Start', 'started_on'], ['End', 'ended_on']].forEach(function (f) {
+      $('zsaPartner' + f[0]).value = (p && p[f[1]]) || '';
+    });
+    $('zsaPartnerWorks').replaceChildren();
+    ((p && Array.isArray(p.activities)) ? p.activities : []).forEach(addPartnerWork);
     modal.classList.remove('hidden');
     modal.classList.add('flex');
   }
@@ -2330,6 +2416,7 @@
     };
     if (!payload.name) return showToast(msg, 'Partner name is required.', 'error');
     try {
+      if (partnersUpgraded) Object.assign(payload, readPartnerMore(payload.name));
       var ctx = await getSupabaseAndSession();
       var res = id
         ? await ctx.client.from('partners').update(payload).eq('id', id)
@@ -2340,7 +2427,7 @@
       showToast($('zsaPartnerAdminMsg'), 'Saved partner: ' + payload.name, 'success');
       await loadPartners();
     } catch (err) {
-      showToast(msg, err.message || 'Could not save partner.', 'error');
+      showToast(msg, err.code === '23505' ? 'Another partner already uses this page address. Write a different one.' : (err.message || 'Could not save partner.'), 'error');
     }
   }
 
@@ -2834,7 +2921,7 @@
 
       // Partner modal
       '<div id="zsaPartnerModal" class="fixed inset-0 z-[155] hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4 overflow-y-auto">' +
-      '<form id="zsaPartnerForm" class="relative w-full max-w-lg my-auto rounded-3xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 p-6 shadow-2xl space-y-3">' +
+      '<form id="zsaPartnerForm" class="relative w-full max-w-2xl my-auto rounded-3xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 p-6 shadow-2xl space-y-3">' +
       '<button id="zsaPartnerCloseBtn" type="button" aria-label="Close" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200"><i class="fas fa-times"></i></button>' +
       '<h3 id="zsaPartnerModalTitle" class="text-xl font-bold">Partner</h3><input id="zsaPartnerId" type="hidden">' +
       '<div><label class="block text-xs font-semibold mb-1">Organization / Partner Name *</label><input id="zsaPartnerName" required class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
@@ -2842,14 +2929,31 @@
       '<div><label class="block text-xs font-semibold mb-1">Partner Type</label><input id="zsaPartnerType" placeholder="Academic / Research / Club" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Display Order</label><input id="zsaPartnerOrder" type="number" value="0" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
       '</div>' +
-      '<div><label class="block text-xs font-semibold mb-1">Logo URL (PNG/SVG/HTTPS or upload below)</label><input id="zsaPartnerLogo" type="url" placeholder="https://..." class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10">' +
+      '<div><label class="block text-xs font-semibold mb-1">Logo URL (PNG/SVG/HTTPS or upload below)</label><input id="zsaPartnerLogo" type="text" placeholder="https://..." class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10">' +
       '<div class="flex flex-wrap items-center gap-2 mt-2">' +
       '<label for="zsaPartnerLogoFile" class="cursor-pointer px-3 py-1 rounded-full border border-slate-300 dark:border-white/15 text-[11px] font-semibold hover:border-primary"><i class="fas fa-upload mr-1"></i>Upload Logo (auto-WebP)</label>' +
       '<input id="zsaPartnerLogoFile" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">' +
       '<span id="zsaPartnerLogoStatus" class="text-[11px] text-slate-500"></span>' +
       '</div></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Website URL (optional)</label><input id="zsaPartnerWebsite" type="url" placeholder="https://..." class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
-      '<div><label class="block text-xs font-semibold mb-1">Short Description (optional)</label><textarea id="zsaPartnerDesc" rows="2" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea></div>' +
+      '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+      '<div><label class="block text-xs font-semibold mb-1">Short text on the card (English)</label><textarea id="zsaPartnerDesc" rows="2" maxlength="300" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Short text on the card (Bangla)</label><textarea id="zsaPartnerDescBn" rows="2" maxlength="300" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea></div>' +
+      '</div>' +
+      '<p id="zsaPartnerUpgradeNote" class="hidden rounded-xl border border-amber-300/80 bg-amber-50 dark:bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200">Dates, the full story, Bangla texts and joint work can be saved after supabase/partners_collaboration_upgrade.sql has been run once in the SQL Editor.</p>' +
+      '<fieldset id="zsaPartnerMore" class="space-y-3">' +
+      '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+      '<div><label class="block text-xs font-semibold mb-1">Name in Bangla (optional)</label><input id="zsaPartnerNameBn" maxlength="120" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Page address: /partners/...</label><input id="zsaPartnerSlug" maxlength="60" placeholder="made from the name" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Working together since</label><input id="zsaPartnerStart" type="date" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Until (leave empty if it is still going on)</label><input id="zsaPartnerEnd" type="date" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">About our collaboration (English)</label><textarea id="zsaPartnerDetails" rows="5" maxlength="6000" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">About our collaboration (Bangla)</label><textarea id="zsaPartnerDetailsBn" rows="5" maxlength="6000" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea></div>' +
+      '</div>' +
+      '<div class="flex flex-wrap items-center justify-between gap-2 pt-2"><div><h4 class="text-sm font-bold">Our joint work</h4><p class="text-xs text-slate-500">Visitors see the titles, and open one to read its details. Leave the date empty for planned work.</p></div>' +
+      '<button id="zsaPartnerAddWork" type="button" class="px-3.5 py-1.5 rounded-full border border-primary/50 text-primary text-xs font-semibold">Add work</button></div>' +
+      '<div id="zsaPartnerWorks" class="space-y-2"></div>' +
+      '</fieldset>' +
       '<label class="flex items-center gap-2 text-xs"><input id="zsaPartnerActive" type="checkbox" checked> Active (visible on homepage &amp; certificate picker)</label>' +
       '<div id="zsaPartnerModalMsg" class="hidden" role="status"></div>' +
       '<div class="flex justify-end"><button type="submit" class="px-5 py-2 rounded-full bg-primary text-white text-sm font-bold">Save Partner</button></div>' +
@@ -3082,6 +3186,7 @@
     $('zsaAttExportEligibleBtn').addEventListener('click', exportEligibleForCertificatesCsv);
     $('zsaPartnerNewBtn').addEventListener('click', function () { openPartnerModal(null); });
     $('zsaPartnerForm').addEventListener('submit', savePartnerForm);
+    $('zsaPartnerAddWork').addEventListener('click', function () { addPartnerWork(null); });
     $('zsaPartnerCloseBtn').addEventListener('click', function () { $('zsaPartnerModal').classList.add('hidden'); $('zsaPartnerModal').classList.remove('flex'); });
     $('zsaPartnerLogoFile').addEventListener('change', async function () {
       var file = this.files && this.files[0];

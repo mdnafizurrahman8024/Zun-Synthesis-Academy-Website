@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Request
+import re
+
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
 from fastapi.templating import Jinja2Templates
 
@@ -93,3 +95,11 @@ async def layer_farming_seminar_page() -> FileResponse:
 @router.get("/pranimedix.html", include_in_schema=False)
 async def pranimedix_page() -> FileResponse:
     return FileResponse(settings.static_dir / "pranimedix.html")
+
+
+@router.get("/partners/{slug}", include_in_schema=False)
+async def partner_page(slug: str) -> FileResponse:
+    """Any other partner; zsa-partners.js fills the page from Admin > Partners."""
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", slug) or len(slug) > 60:
+        raise HTTPException(status_code=404)
+    return FileResponse(settings.static_dir / "partner.html")

@@ -369,7 +369,7 @@
     'Our collaboration': 'আমাদের সহযোগিতা',
     'Animal health apps for farmers and vets in Bangladesh': 'বাংলাদেশের খামারি ও ভেটদের জন্য প্রাণিস্বাস্থ্যের অ্যাপ',
     'PraniMedix builds the apps, and Zun Synthesis Academy teaches: seminars, courses and registration happen here. The first joint program is a free layer farming seminar with PoultryMedix, the poultry app.': 'PraniMedix অ্যাপ বানায়, আর Zun Synthesis Academy শেখায়: সেমিনার, কোর্স ও নিবন্ধন সব এখানে। প্রথম যৌথ আয়োজন লেয়ার খামার নিয়ে একটি ফ্রি সেমিনার, সঙ্গে আছে মুরগির অ্যাপ PoultryMedix।',
-    'See the full collaboration': 'বিস্তারিত দেখুন',
+    'About our collaboration': 'আমাদের সহযোগিতা সম্পর্কে জানুন',
     'Visit pranimedix.app': 'pranimedix.app দেখুন',
     'We are actively welcoming academic and research collaborations.': 'একাডেমিক ও গবেষণা সহযোগিতাকে আমরা স্বাগত জানাই।',
     'Payment is verified before enrollment': 'পেমেন্ট যাচাইয়ের পর ভর্তি',

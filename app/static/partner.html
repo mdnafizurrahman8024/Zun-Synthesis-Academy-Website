@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Collaboration | Zun Synthesis Academy</title>
+  <meta name="description" content="An organisation that works with Zun Synthesis Academy: what we do together, since when, and the joint work so far.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Zun Synthesis Academy">
+  <meta property="og:title" content="Our collaboration">
+  <meta property="og:description" content="What we do together, since when, and the joint work so far.">
+  <link rel="icon" href="/images/zsa-mark-240.webp" type="image/webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/zsa-home.css">
+  <link rel="stylesheet" href="/css/pranimedix.css">
+  <script>
+    // Language and theme are the ones chosen anywhere on the academy site.
+    try {
+      var dark = localStorage.getItem('zsa-theme');
+      document.documentElement.lang = localStorage.getItem('zsa-lang') === 'bn' ? 'bn' : 'en';
+      document.documentElement.classList.toggle('dark', dark === 'dark' || (dark === 'system' && matchMedia('(prefers-color-scheme: dark)').matches));
+    } catch (_) {}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main"><span data-l="en">Skip to content</span><span data-l="bn">মূল লেখায় যান</span></a>
+  <header class="top"><div class="wrap">
+    <a class="brand" href="/"><img src="/images/zsa-mark-240.webp" width="40" height="34" alt=""><span>Zun Synthesis Academy</span></a>
+    <nav aria-label="Main"><a href="/#services"><span data-l="en">Programs</span><span data-l="bn">প্রোগ্রাম</span></a><a href="/#partners"><span data-l="en">Partners</span><span data-l="bn">পার্টনার</span></a></nav>
+    <button id="themeBtn" type="button" aria-label="Change theme"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17Z" fill="currentColor"/></svg></button>
+    <button id="langBtn" type="button"><span data-l="en" lang="bn">বাংলা</span><span data-l="bn" lang="en">English</span></button>
+  </div></header>
+
+  <main id="main" data-partner-page>
+    <div data-p="loading" class="wrap state" role="status"><p><span data-l="en">Loading</span><span data-l="bn">লোড হচ্ছে</span></p></div>
+    <div data-p="missing" class="wrap state" hidden><h1><span data-l="en">This page is not available</span><span data-l="bn">পেজটি পাওয়া যায়নি</span></h1><p><span data-l="en">The partner may have been removed or renamed.</span><span data-l="bn">পার্টনারের তথ্য সরানো বা নাম বদলানো হয়ে থাকতে পারে।</span></p><a class="btn-main" href="/#partners"><span data-l="en">All partners</span><span data-l="bn">সব পার্টনার</span></a></div>
+    <div data-p="failed" class="wrap state" hidden><h1><span data-l="en">Could not load this page</span><span data-l="bn">পেজটি লোড হয়নি</span></h1><p><span data-l="en">Check your internet connection and open the page again.</span><span data-l="bn">ইন্টারনেট সংযোগ দেখে পেজটি আবার খুলুন।</span></p><a class="btn-main" href="/#partners"><span data-l="en">All partners</span><span data-l="bn">সব পার্টনার</span></a></div>
+    <div data-p="content" hidden>
+      <section class="hero"><div class="wrap hero-text">
+        <p class="pair"><img src="/images/zsa-mark-240.webp" width="56" height="48" alt="Zun Synthesis Academy"><span aria-hidden="true"></span><b data-p="logo"></b></p>
+        <h1 data-p="name"></h1>
+        <p class="lead" data-p="brief"></p>
+        <p class="when"><span data-p="type"></span><span data-partner-period hidden></span></p>
+        <div class="hero-actions">
+          <a class="btn-main" data-p="site" target="_blank" rel="noopener noreferrer" hidden><span data-l="en">Visit their website</span><span data-l="bn">তাদের ওয়েবসাইট দেখুন</span></a>
+          <a class="btn-quiet" href="/#partners"><span data-l="en">All partners</span><span data-l="bn">সব পার্টনার</span></a>
+        </div>
+      </div></section>
+      <section class="wrap" hidden>
+        <h2><span data-l="en">About our collaboration</span><span data-l="bn">আমাদের সহযোগিতা সম্পর্কে</span></h2>
+        <div class="story" data-p="details"></div>
+      </section>
+      <section class="wrap" data-partner-works-wrap hidden>
+        <h2><span data-l="en">Our joint work</span><span data-l="bn">আমাদের যৌথ কাজ</span></h2>
+        <ul class="works" data-partner-works></ul>
+      </section>
+    </div>
+  </main>
+
+  <footer><div class="wrap"><span>© 2026 Zun Synthesis Academy</span><a href="/privacy.html"><span data-l="en">Privacy</span><span data-l="bn">গোপনীয়তা</span></a><a href="/terms.html"><span data-l="en">Terms</span><span data-l="bn">শর্তাবলি</span></a><a href="/#contact"><span data-l="en">Contact</span><span data-l="bn">যোগাযোগ</span></a></div></footer>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      function keep(key, value) { try { localStorage.setItem(key, value); } catch (_) {} }
+      function links() {
+        document.querySelectorAll('[data-href-bn]').forEach(function (a) { a.href = root.lang === 'bn' ? a.dataset.hrefBn : a.dataset.hrefEn; });
+      }
+      document.getElementById('langBtn').addEventListener('click', function () {
+        root.lang = root.lang === 'bn' ? 'en' : 'bn';
+        keep('zsa-lang', root.lang);
+        links();
+        window.dispatchEvent(new CustomEvent('zsa-lang-change', { detail: { lang: root.lang } }));
+      });
+      document.getElementById('themeBtn').addEventListener('click', function () {
+        keep('zsa-theme', root.classList.toggle('dark') ? 'dark' : 'light');
+      });
+      links();
+    })();
+  </script>
+  <script src="/js/supabase-config.js"></script>
+  <script src="/js/zsa-partners.js"></script>
+</body>
+</html>

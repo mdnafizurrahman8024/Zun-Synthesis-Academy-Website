@@ -202,43 +202,10 @@
     }
   }
 
-  async function loadActivePartners() {
-    var grid = $('partnersGrid');
-    if (!grid) return;
-    var cfg = global.ZSA_SUPABASE_CONFIG;
-    if (!cfg || !cfg.url || !cfg.publishableKey) return;
-    try {
-      var resp = await fetch(
-        cfg.url.replace(/\/+$/, '') + '/rest/v1/partners?is_active=eq.true&select=name,partner_type,logo_url,website_url,description&order=display_order.asc,created_at.desc',
-        { headers: { apikey: cfg.publishableKey } }
-      );
-      if (!resp.ok) return;
-      var rows = await resp.json();
-      if (!Array.isArray(rows) || !rows.length) return;
-      grid.innerHTML = '';
-      rows.forEach(function (p) {
-        var safeUrl = /^(https:\/\/|\/(?!\/))/.test(p.website_url || '') ? p.website_url : '';
-        var el = document.createElement(safeUrl ? 'a' : 'div');
-        if (safeUrl) {
-          el.href = safeUrl;
-          el.target = '_blank';
-          el.rel = 'noopener noreferrer';
-        }
-        el.className = 'flex flex-col items-center gap-2 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-800/80 px-5 py-4 min-w-[140px] hover:border-primary transition-colors';
-        el.innerHTML =
-          (p.logo_url ? '<img src="' + esc(p.logo_url) + '" alt="' + esc(p.name) + '" class="h-12 w-auto max-w-[140px] object-contain">' : '') +
-          '<span class="text-sm font-bold text-slate-900 dark:text-white">' + esc(p.name) + '</span>' +
-          (p.partner_type ? '<span class="text-[11px] text-slate-500 dark:text-slate-400">' + esc(p.partner_type) + '</span>' : '');
-        grid.appendChild(el);
-      });
-    } catch (_) {}
-  }
-
   function init() {
     var btn = $('writeReviewBtn');
     if (btn) btn.addEventListener('click', openModal);
     loadApprovedReviews();
-    loadActivePartners();
   }
 
   global.ZSA = global.ZSA || {};
