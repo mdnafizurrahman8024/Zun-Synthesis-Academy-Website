@@ -195,7 +195,7 @@
     'Epidemiology & Parasitology': 'এপিডেমিওলজি ও প্যারাসাইটোলজি',
     'Spearheaded Barind Tract free-roaming dog ectoparasite surveillance (310 dogs, 2,908 parasites), Cimex spp. student hall dynamics, and Capillaria spp. molecular characterization.': 'বরেন্দ্র অঞ্চলে মুক্ত কুকুরের বহিঃপরজীবী জরিপ (৩১০টি কুকুর, ২,৯০৮টি পরজীবী), ছাত্র হলে Cimex spp. এবং Capillaria spp.-এর আণবিক বিশ্লেষণ পরিচালনা করেছেন।',
     'Software & HealthTech Engineering': 'সফটওয়্যার ও হেলথটেক ইঞ্জিনিয়ারিং',
-    "Engineered autonomous AI platforms including PoultryMedix, ZunSync (Evidentara), Zun Synthesis Academy (ZSA), and Professor's Vet & Pet Care clinic system.": 'PoultryMedix, ZunSync (Evidentara), Zun Synthesis Academy (ZSA) এবং Professor\'s Vet & Pet Care-এর মতো স্বয়ংক্রিয় AI ও স্বাস্থ্য-প্রযুক্তি প্ল্যাটফর্ম নির্মাণ করেছেন।',
+    "Engineered autonomous AI platforms including PoultryMedix, ZunSync, Zun Synthesis Academy (ZSA), and Professor's Vet & Pet Care clinic system.": 'PoultryMedix, ZunSync, Zun Synthesis Academy (ZSA) এবং Professor\'s Vet & Pet Care-এর মতো স্বয়ংক্রিয় AI ও স্বাস্থ্য-প্রযুক্তি প্ল্যাটফর্ম নির্মাণ করেছেন।',
     'Cell / WhatsApp': 'ফোন / WhatsApp',
     'Email (Founder & CEO)': 'ইমেইল (প্রতিষ্ঠাতা ও সিইও)',
 
