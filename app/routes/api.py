@@ -1,8 +1,10 @@
 from datetime import datetime, timedelta, timezone
+import logging
 import re
 import time
 
-from typing import Optional
+from typing import Literal, Optional
+from uuid import UUID
 from urllib import parse as urlparse
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
@@ -18,10 +20,12 @@ from app.schemas.content import AdminLogin, ContentCreate, ContentUpdate, TrackV
 from app.routes.bulk_certificates import _supabase_json, _verify_supabase_bearer
 from app.services.auth import verify_password
 from app.services.mailer import send_contact_email
+from app.services.review_alert import send_review_alert
 from app.services.tokens import create_access_token
 from app.settings import settings
 
 router = APIRouter(prefix="/api")
+logger = logging.getLogger(__name__)
 
 # Simple in-memory throttle for the public contact form: max 5 messages per IP
 # every 10 minutes. Keeps the endpoint from being used to spam the owner inbox.
@@ -123,6 +127,21 @@ def send_contact_message(
     recent.append(now)
     _contact_attempts[ip] = recent
     return {"accepted": True, "account_status": account_status}
+
+
+class ReviewAlertInput(BaseModel):
+    site: Literal["pranimedix", "zsa"]
+    token: UUID
+
+
+@router.post("/review-alert", status_code=202)
+def review_alert(body: ReviewAlertInput) -> dict:
+    """Called by the databases, never by a page. The answer says nothing about the token."""
+    try:
+        send_review_alert(body.site, body.token)
+    except Exception as exc:  # the comment is safe in the database and in the admin panel
+        logger.error("Review alert failed: %s", type(exc).__name__)
+    return {"accepted": True}
 
 
 def serialize_content(item: ContentItem) -> dict:

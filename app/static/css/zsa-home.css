@@ -136,3 +136,17 @@ html.dark .pm-card .btn-quiet { border-color: #eef3e84d; }
   .pt-brief { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 4px; } .pt-about { display: none; } .pt-links { margin-top: 8px; }
   .pt-actions { margin-top: 16px; } .pt-actions > * { flex: 1 1 100%; }
 }
+
+/* Student reviews: four or more cards drift slowly, and stop under the pointer */
+#reviews { overflow-x: clip; } #reviewsPause[hidden] { display: none; }
+#reviewsStrip .review-text { white-space: pre-line; overflow-wrap: anywhere; }
+#reviewsStrip.is-moving { overflow: hidden; margin-inline: calc(50% - 50vw); }
+#reviewsStrip.is-moving #reviewsGrid { display: flex; gap: 0; width: max-content; animation: reviewDrift var(--time, 60s) linear infinite; }
+#reviewsStrip.is-moving article { flex: none; width: min(360px, 82vw); margin-right: 20px; }
+#reviewsStrip.is-moving .review-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+#reviewsStrip.is-moving:hover #reviewsGrid, #reviewsStrip.is-still #reviewsGrid { animation-play-state: paused; }
+@keyframes reviewDrift { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  #reviewsStrip.is-moving { overflow-x: auto; } #reviewsStrip.is-moving #reviewsGrid { animation: none; }
+  #reviewsStrip.is-moving article[aria-hidden="true"], #reviewsPause { display: none; }
+}

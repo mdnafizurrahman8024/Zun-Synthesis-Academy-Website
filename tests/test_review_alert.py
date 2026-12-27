@@ -1,0 +1,52 @@
+"""Run with: python -m unittest discover tests   (needs nothing installed)"""
+
+import sys
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+from uuid import uuid4
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.modules.setdefault("app.settings", types.ModuleType("app.settings"))  # the real one needs packages
+
+from app.services import review_alert as alert  # noqa: E402
+
+
+class ReviewAlertTest(unittest.TestCase):
+    def send(self, review, provider=True, site="pranimedix"):
+        with mock.patch.object(alert.mailer, "email_delivery_configured", return_value=provider), \
+             mock.patch.object(alert, "read_review", return_value=review) as read, \
+             mock.patch.object(alert.mailer, "_send_email_message") as post:
+            done = alert.send_review_alert(site, uuid4())
+        return done, read, post
+
+    def test_shown_and_held_comments_are_told_apart(self):
+        _, _, post = self.send({"name": "ক", "about": "farmer", "rating": 4, "comment": "ভালো লাগল", "shown": True, "held_for": ""})
+        mail = post.call_args[0][0]
+        self.assertEqual(mail["To"], "pranimedix@gmail.com")
+        self.assertIn("on the site", mail["Subject"])
+        self.assertIn("ভালো লাগল", mail.get_content())
+        _, _, post = self.send({"name": "", "about": "", "rating": None, "comment": "x", "shown": False, "held_for": "words"})
+        mail = post.call_args[0][0]
+        self.assertIn("waits for your decision", mail["Subject"])
+        self.assertIn("may contain abuse", mail.get_content())
+
+    def test_a_visitor_cannot_write_into_the_mail_headers(self):
+        _, _, post = self.send({"name": "a\r\nBcc: b@c.d", "about": "x\nTo: e@f.g", "rating": 1, "comment": "hi", "shown": True})
+        mail = post.call_args[0][0]
+        self.assertIsNone(mail["Bcc"])
+        self.assertEqual(mail.get_all("To"), ["pranimedix@gmail.com"])
+
+    def test_nothing_is_sent_for_a_used_token_or_without_a_mail_server(self):
+        done, _, post = self.send(None)
+        self.assertFalse(done)
+        post.assert_not_called()
+        done, read, post = self.send({"comment": "x"}, provider=False)
+        self.assertFalse(done)
+        read.assert_not_called()  # the token stays unused
+        post.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -2434,6 +2434,7 @@
   // ---------------------------------------------------------------------------
   // Tab: Student Feedback & Reviews Moderation
   // ---------------------------------------------------------------------------
+  var REVIEW_HELD = { words: 'may contain abuse', contact: 'has a link, email or phone number', advert: 'looks like an advert', nonsense: 'looks meaningless' };
   async function loadReviews() {
     var msg = $('zsaRevModMsg');
     hideEl(msg);
@@ -2474,14 +2475,15 @@
       card.innerHTML =
         '<div class="flex flex-wrap items-center justify-between gap-2">' +
         '<div class="flex flex-wrap items-center gap-2">' +
-        '<span class="text-amber-500 font-bold text-sm">' + stars + '</span>' +
+        '<span class="text-amber-500 font-bold text-sm">' + (r.rating ? stars : 'No rating') + '</span>' +
         '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ' + (r.is_approved ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800') + '">' + (r.is_approved ? 'Approved' : 'Pending') + '</span>' +
         (r.is_featured ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800">Featured</span>' : '') +
         '</div>' +
         '<span class="text-xs text-slate-500">' + esc(fmtDate(r.created_at)) + '</span>' +
         '</div>' +
-        '<p class="text-sm text-slate-800 dark:text-slate-200">&ldquo;' + esc(r.comment) + '&rdquo;</p>' +
-        '<p class="text-xs text-slate-500"><strong>' + esc(r.student_name) + '</strong> · ' + esc(r.course_title) + (r.affiliation ? ' · ' + esc(r.affiliation) : '') + '</p>';
+        (!r.is_approved && REVIEW_HELD[r.held_for] ? '<p class="text-xs font-semibold text-amber-800 dark:text-amber-300">Held back: ' + REVIEW_HELD[r.held_for] + '</p>' : '') +
+        '<p class="text-sm text-slate-800 dark:text-slate-200">' + (r.comment ? '&ldquo;' + esc(r.comment) + '&rdquo;' : 'Rating only') + '</p>' +
+        '<p class="text-xs text-slate-500"><strong>' + esc(r.student_name) + '</strong>' + (r.course_title ? ' · ' + esc(r.course_title) : '') + (r.affiliation ? ' · ' + esc(r.affiliation) : '') + '</p>';
 
       var btns = document.createElement('div');
       btns.className = 'flex flex-wrap gap-2 pt-1';

@@ -825,16 +825,21 @@
           <h2 id="testimonialsTitle" class="text-3xl sm:text-4xl md:text-5xl font-heading font-bold text-slate-900 dark:text-white">Student Feedback &amp; Ratings</h2>
           <p id="reviewsSummary" class="mt-2 text-sm font-semibold text-slate-500 dark:text-slate-400">0 Reviews</p>
         </div>
+        <div class="flex flex-wrap items-center gap-3">
+        <button id="reviewsPause" type="button" hidden class="min-h-11 rounded-full border border-slate-300 dark:border-white/20 px-5 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200">Pause</button>
         <button id="writeReviewBtn" type="button" class="inline-flex min-h-11 items-center gap-2 rounded-full bg-gradient-to-r from-primary to-secondary px-5 py-2.5 text-sm font-semibold text-white shadow-md hover:opacity-95 transition-opacity">
           <i class="fas fa-star text-xs" aria-hidden="true"></i>
           <span>Write a Review</span>
         </button>
+        </div>
       </div>
+      <div id="reviewsStrip">
       <div id="reviewsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 lg:gap-6">
         <div class="col-span-full rounded-3xl border border-dashed border-slate-300 dark:border-white/15 bg-white/55 dark:bg-slate-800/45 p-8 text-center">
           <p class="font-semibold text-slate-700 dark:text-slate-200">No learner reviews yet.</p>
           <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Completed a ZSA program or workshop? Be the first to rate your experience.</p>
         </div>
+      </div>
       </div>
     </div>
   </section>

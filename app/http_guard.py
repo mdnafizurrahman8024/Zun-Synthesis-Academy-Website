@@ -46,6 +46,7 @@ RATE_LIMITS = {
     "/api/students/login": (12, 600),
     "/api/students/register": (6, 3600),
     "/api/contact": (10, 600),
+    "/api/review-alert": (60, 600),
     "/api/analytics/track": (120, 600),
 }
 PRIVATE_PREFIXES = ("/admin", "/api/")
