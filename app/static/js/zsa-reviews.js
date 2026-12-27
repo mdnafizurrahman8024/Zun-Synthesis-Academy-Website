@@ -16,6 +16,8 @@
     review_sign_in: 'Please sign in again to send your review.',
   };
   var mine = []; // this student's own reviews
+  var owner = ''; // whose they are
+  var shown = {}; // review id: the row on its card
   var current = null; // the one in the form
   var photo = null; // null keeps the picture, '' takes it away, anything else is new
   var places = [];
@@ -383,7 +385,32 @@
     box.value = rows.some(function (x) { return x[0] === chosen; }) ? chosen : 'overall';
   }
 
-  async function openModal() {
+  // The signed-in student's own cards and the main button offer to change what is there.
+  function markMine() {
+    var label = document.querySelector('#writeReviewBtn span');
+    if (label) label.textContent = mine.length ? 'Write or Edit a Review' : 'Write a Review';
+    document.querySelectorAll('.review-own').forEach(function (x) { x.remove(); });
+    document.querySelectorAll('#reviewsGrid article').forEach(function (card) {
+      var r = shown[card.dataset.id];
+      var own = r && mine.find(function (m) {
+        return ['scope', 'rating', 'comment', 'affiliation', 'district', 'upazila'].every(function (k) { return (m[k] || '') === (r[k] || ''); });
+      });
+      if (!own) return;
+      card.querySelector('.review-who').insertAdjacentHTML('beforeend', '<p class="review-own flex flex-wrap items-center gap-x-3 text-sm text-slate-600 dark:text-slate-300"><span>Your review</span>' +
+        '<button type="button" class="min-h-11 font-semibold underline underline-offset-4 text-slate-700 dark:text-slate-200" data-edit="' + esc(own.scope) + '"' + (card.hasAttribute('aria-hidden') ? ' tabindex="-1"' : '') + '>Edit or delete</button></p>');
+    });
+  }
+  async function syncMine() {
+    var session = global.ZSA.auth && global.ZSA.auth.getSession();
+    var id = (session && session.user && session.user.id) || '';
+    if (id === owner) return;
+    owner = id;
+    mine = [];
+    try { if (id) await loadMine(); } catch (_) { owner = ''; } // asked again at the next change
+    markMine();
+  }
+
+  async function openModal(scope) {
     var auth = global.ZSA && global.ZSA.auth;
     var session = auth && auth.getSession();
     if (!session || !session.user) {
@@ -391,7 +418,6 @@
       return;
     }
     var modal = ensureModal();
-    var chosen = $('zsaReviewCourse').value || 'overall';
     hideMessage();
     $('zsaReviewForm').reset();
     mine = [];
@@ -407,7 +433,9 @@
     try {
       var got = await Promise.all([global.ZSA.checkout && global.ZSA.checkout.loadPrograms ? global.ZSA.checkout.loadPrograms() : [], loadMine(), loadPlaces()]);
       if (!places.length) throw new Error('no places');
-      listCourses(got[0], chosen);
+      var first = mine.find(function (r) { return r.scope === 'overall'; }) || mine[0] || { scope: 'overall' };
+      listCourses(got[0], typeof scope === 'string' ? scope : first.scope);
+      markMine();
       current = current || {};
       fill($('zsaReviewCourse').value);
       btn.disabled = false;
@@ -471,7 +499,7 @@
       if (res.error) throw res.error;
       mine = mine.filter(function (r) { return r.scope !== scope; });
       fill(scope);
-      message('Your review has been deleted.', true);
+      message('Your review has been deleted. You can write a new one whenever you like.', true);
       loadApprovedReviews();
     } catch (_) {
       message('It was not deleted. Check the internet and try again.');
@@ -653,6 +681,8 @@
       grid.innerHTML = '';
       cards.forEach(function (r) {
         var card = document.createElement('article');
+        card.dataset.id = r.id;
+        shown[r.id] = r;
         card.className = 'min-w-0 rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-800/75 backdrop-blur-xl shadow-lg shadow-slate-900/5 overflow-hidden flex flex-col' + (hasPhoto(r) ? ' has-photo' : '');
         var about = r.scope === 'overall' ? 'The academy as a whole' : r.course_title;
         var bangla = placeText(r, true);
@@ -665,7 +695,7 @@
           '</div>' +
           (r.comment ? '<blockquote data-no-i18n lang="' + (languageOf(r.comment) === 'en' ? 'en' : 'bn') + '" class="review-text text-base leading-relaxed text-slate-700 dark:text-slate-200">&ldquo;' + esc(r.comment) + '&rdquo;</blockquote>' + languageBar(r) : '') +
           '</div>' +
-          '<div class="mt-6 border-t border-slate-200 dark:border-white/10 pt-4 flex items-start gap-3">' + face(r) + '<div class="min-w-0">' +
+          '<div class="mt-6 border-t border-slate-200 dark:border-white/10 pt-4 flex items-start gap-3">' + face(r) + '<div class="review-who min-w-0">' +
           '<p class="font-bold text-slate-900 dark:text-white">' + esc(r.student_name) + '</p>' +
           (about ? '<p class="mt-0.5 text-sm text-primary">' + esc(about) + '</p>' : '') +
           (r.affiliation ? '<p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">' + esc(r.affiliation) + '</p>' : '') +
@@ -679,13 +709,20 @@
       loadPictures(grid);
     } catch (_) {
       $('reviewsSummary').textContent = ''; // not loaded, so nothing is claimed
+    } finally {
+      markMine();
     }
   }
 
   function init() {
     var btn = $('writeReviewBtn');
     if (btn) btn.addEventListener('click', openModal);
-    if ($('reviewsGrid')) $('reviewsGrid').addEventListener('click', toggleTranslation);
+    if ($('reviewsGrid')) $('reviewsGrid').addEventListener('click', function (e) {
+      var edit = e.target.closest('[data-edit]');
+      if (edit) openModal(edit.dataset.edit); else toggleTranslation(e);
+    });
+    global.addEventListener('zsa-auth-changed', syncMine);
+    syncMine();
     global.addEventListener('zsa-lang-change', function () { // Bangla in English letters goes into the reader's language
       document.querySelectorAll('.review-tongue a[data-from="roman"]').forEach(function (a) { a.href = googleUrl(written[a.dataset.review], target('roman')); });
     });
