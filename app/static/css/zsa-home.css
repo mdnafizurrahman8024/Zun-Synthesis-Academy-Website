@@ -137,18 +137,19 @@ html.dark .pm-card .btn-quiet { border-color: #eef3e84d; }
   .pt-actions { margin-top: 16px; } .pt-actions > * { flex: 1 1 100%; }
 }
 
-/* Student reviews: a picture or one letter on the left. Three or more cards drift slowly, and stop under the pointer or a finger */
+/* Student reviews: a square picture or one letter beside the name, and the words below. Three or more cards drift slowly, and stop under the pointer or a finger */
 #reviews { overflow-x: clip; } #reviewsPause[hidden] { display: none; }
 #reviewsStrip .review-text { white-space: pre-line; overflow-wrap: anywhere; }
 #reviewsStrip.is-moving { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: calc(50% - 50vw); } #reviewsStrip.is-moving::-webkit-scrollbar { display: none; }
 #reviewsStrip.is-moving #reviewsGrid { display: flex; gap: 0; width: max-content; animation: reviewDrift var(--time, 60s) linear infinite; }
-#reviewsStrip article { min-height: 260px; } #reviewsStrip.is-moving article { flex: none; width: min(500px, 88vw); margin-right: 20px; }
-#reviewsStrip article:not(.is-open, .is-translated) .review-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+#reviewsStrip.is-moving article { flex: none; width: min(500px, 88vw); margin-right: 20px; }
+#reviewsStrip article:not(.is-open, .is-translated) .review-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
 .review-whole { min-height: 44px; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; } .is-translated .review-whole { display: none; } #reviewsStrip.is-moving #reviewsGrid:has(.is-open) { align-items: flex-start; }
-@media (max-width: 639px) { /* on a phone the picture is a square beside the name, and the words use the whole width */
-  #reviewsStrip article { display: grid; grid-template: auto minmax(60px, auto) / 88px minmax(0, 1fr); align-content: start; column-gap: 14px; min-height: 0; padding: 16px; border-radius: 20px; } #reviewsStrip .review-body, #reviewsStrip .review-main { display: contents; } #reviewsStrip .review-main > *, #reviewsStrip .review-body > .review-own { grid-column: 1 / -1; }
-  #reviewsStrip .review-face, #reviewsStrip .review-pic { grid-area: 1 / 1 / span 2; width: 88px; height: 88px; overflow: hidden; border-radius: 12px; font-size: 44px; }
-  #reviewsStrip .review-top { grid-area: 1 / 2; margin: 0 0 2px; } #reviewsStrip .review-who { grid-area: 2 / 2; margin: 0; padding: 0; border: 0; } #reviewsStrip .review-text { margin-top: 12px; } #reviewsStrip article:not(.is-open, .is-translated) .review-text { -webkit-line-clamp: 3; } .review-whole { justify-self: start; }
+#reviewsStrip article { --side: 128px; display: grid; grid-template: auto minmax(calc(var(--side) - 28px), auto) / var(--side) minmax(0, 1fr); align-content: start; column-gap: 20px; padding: 24px; } #reviewsStrip .review-body, #reviewsStrip .review-main { display: contents; } #reviewsStrip .review-main > *, #reviewsStrip .review-body > .review-own { grid-column: 1 / -1; }
+#reviewsStrip .review-face, #reviewsStrip .review-pic { grid-area: 1 / 1 / span 2; width: var(--side); height: var(--side); overflow: hidden; border-radius: 12px; font-size: calc(var(--side) / 2); }
+#reviewsStrip .review-top { grid-area: 1 / 2; margin: 0 0 2px; } #reviewsStrip .review-who { grid-area: 2 / 2; margin: 0; padding: 0; border: 0; } #reviewsStrip .review-text { margin-top: 16px; } .review-whole { justify-self: start; }
+@media (max-width: 639px) {
+  #reviewsStrip article { --side: 88px; column-gap: 14px; padding: 16px; border-radius: 20px; } #reviewsStrip .review-text { margin-top: 12px; } #reviewsStrip article:not(.is-open, .is-translated) .review-text { -webkit-line-clamp: 3; }
 } #reviewsAll[hidden] { display: none; }
 /* Choosing a district and an upazila: a box to type in, with a button for the whole list */
 .picker { position: relative; scroll-margin-top: 48px; } .picker input { padding-right: 48px; } .picker > button { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 100%; color: #475569; } .picker > button:disabled { opacity: .5; } .picker > button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -157,8 +158,8 @@ html.dark .pm-card .btn-quiet { border-color: #eef3e84d; }
 .dark .picker > button, .dark .picker li small, .dark .picker li.none { color: #cbd5e1; } .dark .picker ul { border-color: #475569; background: #1e293b; color: #f1f5f9; } .dark .picker li:hover, .dark .picker li.on { background: #334155; }
 .review-tongue { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: 4px; font-size: 14px; } .review-tongue button, .review-tongue a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; } .review-tongue button:disabled { cursor: progress; text-decoration: none; }
 @media (hover: hover) { #reviewsStrip.is-moving:hover #reviewsGrid { animation-play-state: paused; } } #reviewsStrip.is-moving.is-still #reviewsGrid { animation: none; }
-.review-face, .review-pic { position: relative; flex: none; width: clamp(104px, 34%, 184px); } .review-face { display: grid; place-items: center; background: #e2eef2; color: #0f5266; font-size: clamp(52px, 6vw, 76px); font-weight: 600; line-height: 1; } .dark .review-face { background: #26364a; color: #cfe6f0; }
-.review-face img, .review-pic img { position: absolute; inset: 0; width: 100%; height: min(100%, 400px); object-fit: cover; }
+.review-face, .review-pic { position: relative; } .review-face { display: grid; place-items: center; background: #e2eef2; color: #0f5266; font-weight: 600; line-height: 1; } .dark .review-face { background: #26364a; color: #cfe6f0; }
+.review-face img, .review-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .review-pic { display: block; padding: 0; border: 0; background: rgb(148 163 184 / .18); cursor: zoom-in; } .review-pic:focus-visible { outline: 2px solid #0ea5e9; outline-offset: -2px; }
 .review-pic img:not([src]) { visibility: hidden; }
 .review-big { margin: auto; padding: 0; border: 0; background: none; max-width: calc(100vw - 32px); } .review-big::backdrop { background: rgb(2 6 23 / .85); }
