@@ -407,7 +407,7 @@
         return ['scope', 'rating', 'comment', 'affiliation', 'district', 'upazila'].every(function (k) { return (m[k] || '') === (r[k] || ''); });
       });
       if (!own) return;
-      card.querySelector('.review-who').insertAdjacentHTML('beforeend', '<p class="review-own flex flex-wrap items-center gap-x-3 text-sm text-slate-600 dark:text-slate-300"><span>Your review</span>' +
+      card.querySelector('.review-body').insertAdjacentHTML('beforeend', '<p class="review-own flex flex-wrap items-center gap-x-3 text-sm text-slate-600 dark:text-slate-300"><span>Your review</span>' +
         '<button type="button" class="min-h-11 font-semibold underline underline-offset-4 text-slate-700 dark:text-slate-200" data-edit="' + esc(own.scope) + '"' + (card.hasAttribute('aria-hidden') ? ' tabindex="-1"' : '') + '>Edit or delete</button></p>');
     });
   }
@@ -532,6 +532,7 @@
     grid.style.animationDelay = '';
     $('reviewsPause').hidden = !moving;
     $('reviewsPause').textContent = 'Pause';
+    grid.querySelectorAll('.review-text').forEach(shorten);
     if (!moving) return;
     var own = Array.from(grid.children);
     var sets = Math.max(1, Math.ceil(screen.width / grid.offsetWidth)); // few cards are repeated until they fill a wide screen
@@ -747,7 +748,6 @@
     $('reviewsAll').hidden = cards.length < 3;
     $('reviewsAll').textContent = everything ? 'Show fewer' : 'See all reviews';
     $('reviewsAll').setAttribute('aria-expanded', String(everything));
-    setMoving(grid, false);
     grid.innerHTML = '';
     (everything ? cards : cards.slice(0, 12)).forEach(function (r) {
       var card = document.createElement('article');
@@ -758,35 +758,34 @@
       var bangla = placeText(r, true);
       card.innerHTML =
         (hasPhoto(r) ? '<button type="button" class="review-pic" aria-label="Enlarge the picture" data-photo="' + esc(r.id) + '"><img alt=""></button>' : face(r)) +
-        '<div class="min-w-0 flex-1 flex flex-col justify-between p-5 sm:p-6"><div>' +
-        '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
+        '<div class="review-body min-w-0 flex-1 flex flex-col p-5 sm:p-6"><div class="review-main flex-1">' +
+        '<div class="review-top flex flex-wrap items-center justify-between gap-2 mb-3">' +
         (r.rating ? '<div class="flex items-center gap-1 text-sm" role="img" aria-label="Rated ' + esc(r.rating) + ' out of 5">' + renderStars(r.rating) + '</div>' : '') +
         (r.is_featured ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-700 dark:text-sky-300">Featured</span>' : '') +
         '</div>' +
         (r.comment ? '<blockquote data-no-i18n lang="' + (languageOf(r.comment) === 'en' ? 'en' : 'bn') + '" class="review-text text-base leading-relaxed text-slate-700 dark:text-slate-200">&ldquo;' + esc(r.comment) + '&rdquo;</blockquote>' + languageBar(r) : '') +
         '</div>' +
-        '<div class="mt-6 border-t border-slate-200 dark:border-white/10 pt-4"><div class="review-who min-w-0">' +
+        '<div class="review-who min-w-0 mt-5 border-t border-slate-200 dark:border-white/10 pt-4">' +
         '<p class="font-bold text-slate-900 dark:text-white">' + esc(r.student_name) + '</p>' +
         (about ? '<p class="mt-0.5 text-sm text-primary">' + esc(about) + '</p>' : '') +
         (r.affiliation ? '<p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">' + esc(r.affiliation) + '</p>' : '') +
         (bangla ? '<p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400" data-zsa-html-bn="' + esc(bangla) + '">' + esc(placeText(r, false)) + '</p>' : '') +
-        '</div></div></div>';
+        '</div></div>';
       grid.appendChild(card);
     });
     setMoving(grid, !everything && cards.length > 2);
     loadPictures(grid);
-    if (!$('reviewsStrip').classList.contains('is-moving')) grid.querySelectorAll('.review-text').forEach(openLong);
   }
-  // A long review opens on request.
-  function openLong(quote) {
+  // A long review shows its first lines; a button opens the rest.
+  function shorten(quote) {
     if (quote.scrollHeight <= quote.clientHeight + 2) return;
-    quote.insertAdjacentHTML('afterend', '<button type="button" class="review-whole text-slate-700 dark:text-slate-200" aria-expanded="false">Read it all</button>');
-    var b = quote.nextElementSibling;
-    b.addEventListener('click', function () {
-      var on = quote.closest('article').classList.toggle('is-open');
-      b.setAttribute('aria-expanded', String(on));
-      b.textContent = on ? 'Close it again' : 'Read it all';
-    });
+    quote.insertAdjacentHTML('afterend', '<button type="button" class="review-whole text-slate-700 dark:text-slate-200" aria-expanded="false">See more</button>');
+  }
+  function toggleLong(b) {
+    stopStrip(true);
+    var on = b.closest('article').classList.toggle('is-open');
+    b.setAttribute('aria-expanded', String(on));
+    b.textContent = on ? 'See less' : 'See more';
   }
 
   function init() {
@@ -794,7 +793,8 @@
     if (btn) btn.addEventListener('click', openModal);
     if ($('reviewsGrid')) $('reviewsGrid').addEventListener('click', function (e) {
       var edit = e.target.closest('[data-edit]');
-      if (edit) openModal(edit.dataset.edit); else toggleTranslation(e);
+      var long = e.target.closest('.review-whole');
+      if (edit) openModal(edit.dataset.edit); else if (long) toggleLong(long); else toggleTranslation(e);
     });
     if ($('reviewsStrip')) watchStrip();
     global.addEventListener('zsa-auth-changed', syncMine);
