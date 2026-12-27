@@ -494,7 +494,7 @@
     Array.prototype.slice.call(grid.children).forEach(function (card) {
       var twin = card.cloneNode(true);
       twin.setAttribute('aria-hidden', 'true');
-      twin.querySelectorAll('button').forEach(function (b) { b.tabIndex = -1; });
+      twin.querySelectorAll('button, a').forEach(function (b) { b.tabIndex = -1; });
       grid.appendChild(twin);
     });
     grid.style.setProperty('--time', count * 9 + 's');
@@ -516,49 +516,56 @@
   var WRITTEN = { bn: 'Written in Bangla', en: 'Written in English', roman: 'Bangla in English letters' };
   var SEE = { bn: 'See Bangla translation', en: 'See English translation' };
   var written = {}; // review id: its own words
-  var answers = {};
+  // The browser translates by itself where it can (Chrome and Edge): free, without a key, and the words stay on the device.
+  // Safari, Firefox and older phones get a link to Google Translate, as do Bangla words in English letters.
+  var PAIR = { bn: { sourceLanguage: 'en', targetLanguage: 'bn' }, en: { sourceLanguage: 'bn', targetLanguage: 'en' } };
+  var can = {};
+  var translators = {};
+  function inTime(work, ms) {
+    return Promise.race([work, new Promise(function (_, no) { setTimeout(function () { no(new Error('slow')); }, ms); })]);
+  }
+  var checked = Promise.all(['bn', 'en'].map(async function (to) {
+    try {
+      can[to] = 'Translator' in global && await inTime(global.Translator.availability(PAIR[to]), 1500) !== 'unavailable';
+    } catch (_) {
+      can[to] = false;
+    }
+  }));
+  async function translation(text, to, wait) {
+    translators[to] = translators[to] || global.Translator.create(Object.assign({
+      monitor: function (m) { m.addEventListener('downloadprogress', function (e) { if (e.loaded < 1) wait(); }); },
+    }, PAIR[to]));
+    try {
+      return await inTime(translators[to].then(function (t) { return t.translate(text); }), 60000);
+    } catch (err) {
+      translators[to] = null;
+      throw err;
+    }
+  }
   function target(from) {
     return from === 'roman' ? (inBangla() ? 'bn' : 'en') : from === 'bn' ? 'en' : 'bn';
+  }
+  function googleUrl(text, to) {
+    return 'https://translate.google.com/?' + new URLSearchParams({ sl: 'auto', tl: to, text: text, op: 'translate' });
+  }
+  function translateControl(id, from, link) {
+    var data = ' class="text-slate-700 dark:text-slate-200" data-review="' + esc(id) + '" data-from="' + from + '">';
+    return link ? '<a target="_blank" rel="noopener" href="' + esc(googleUrl(written[id], target(from))) + '"' + data + 'Open in Google Translate</a>'
+      : '<button type="button"' + data + SEE[target(from)] + '</button>';
   }
   function languageBar(r) {
     var from = languageOf(r.comment);
     if (!from) return '';
     written[r.id] = r.comment;
     return '<p class="review-tongue text-slate-500 dark:text-slate-400"><span>' + WRITTEN[from] + '</span>' +
-      '<button type="button" class="text-slate-700 dark:text-slate-200" data-review="' + esc(r.id) + '" data-from="' + from + '">' + SEE[target(from)] + '</button></p>';
-  }
-  async function translation(id, to) {
-    var at = id + ' ' + to + ' ' + written[id];
-    if (!answers[at]) {
-      var hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(written[id]));
-      var v = Array.from(new Uint8Array(hash)).slice(0, 8).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
-      var resp = await fetch('/api/review-translation?site=zsa&id=' + encodeURIComponent(id) + '&to=' + to + '&v=' + v, { signal: AbortSignal.timeout(25000) });
-      if (!resp.ok) throw new Error('no translation');
-      answers[at] = (await resp.json()).text;
-    }
-    return answers[at];
-  }
-  // Our translator is not answering: every button becomes a link that opens Google Translate.
-  function useLinks(grid) {
-    grid.querySelectorAll('.review-tongue button:not([aria-pressed="true"])').forEach(function (b) {
-      var a = document.createElement('a');
-      var had = b === document.activeElement;
-      a.className = b.className;
-      a.textContent = 'Open in Google Translate';
-      a.href = 'https://translate.google.com/?' + new URLSearchParams({ sl: 'auto', tl: target(b.dataset.from), text: written[b.dataset.review], op: 'translate' });
-      a.target = '_blank';
-      a.rel = 'noopener';
-      a.tabIndex = b.tabIndex;
-      b.replaceWith(a);
-      if (had) a.focus({ preventScroll: true });
-    });
+      translateControl(r.id, from, from === 'roman' || !can[target(from)]) + '</p>';
   }
   async function toggleTranslation(event) {
     var b = event.target.closest('.review-tongue button');
     if (!b || b.disabled) return;
     var id = b.dataset.review;
     var from = b.dataset.from;
-    var to = b.dataset.to || target(from);
+    var to = target(from);
     var card = b.closest('article');
     var quote = card.querySelector('.review-text');
     function show(words, lang, on) {
@@ -566,25 +573,31 @@
       quote.lang = lang;
       card.classList.toggle('is-translated', on);
       b.setAttribute('aria-pressed', String(on));
-      if (on) b.dataset.to = to; else delete b.dataset.to;
-      b.textContent = on ? 'See the original' : SEE[target(from)];
-      b.previousElementSibling.textContent = on ? 'Translated by Google' : WRITTEN[from];
+      b.textContent = on ? 'See the original' : SEE[to];
+      b.previousElementSibling.textContent = on ? 'Translated by your browser' : WRITTEN[from];
     }
     if ($('reviewsStrip').classList.contains('is-moving')) { // the moving cards wait while someone reads
       $('reviewsStrip').classList.add('is-still');
       $('reviewsPause').textContent = 'Move again';
     }
-    if (b.getAttribute('aria-pressed') === 'true') return show(written[id], from === 'en' ? 'en' : 'bn', false);
+    if (b.getAttribute('aria-pressed') === 'true') return show(written[id], from, false);
     b.disabled = true;
     b.textContent = 'Translating…';
     quote.setAttribute('aria-live', 'polite');
     try {
-      var words = await translation(id, to);
+      var words = await translation(written[id], to, function () { b.textContent = 'Getting the language, first time only…'; });
       b.disabled = false;
       show(words, to, true);
     } catch (_) {
-      b.disabled = false;
-      useLinks($('reviewsGrid'));
+      can[to] = false; // from now on, links
+      var bar = b.parentElement;
+      $('reviewsGrid').querySelectorAll('.review-tongue button[data-from="' + from + '"]:not([aria-pressed="true"])').forEach(function (x) {
+        var tab = x.tabIndex;
+        x.insertAdjacentHTML('afterend', translateControl(x.dataset.review, from, true));
+        x.nextElementSibling.tabIndex = tab;
+        x.remove();
+      });
+      if (!bar.closest('[aria-hidden]')) bar.querySelector('a').focus({ preventScroll: true });
     }
   }
 
@@ -620,6 +633,7 @@
     if (!cfg || !cfg.url || !cfg.publishableKey) return;
 
     try {
+      await checked;
       var rows = await database('course_reviews?is_approved=eq.true&select=id,student_name,affiliation,course_title,scope,rating,comment,district,upazila,is_featured,created_at,avatar,photo:course_review_photos(review_id)&order=is_featured.desc,created_at.desc&limit=300');
       showAverage(rows.length < 300 ? rows : await database('course_reviews?is_approved=eq.true&select=rating&limit=1000'));
       if (!rows.length) {
@@ -673,7 +687,7 @@
     if (btn) btn.addEventListener('click', openModal);
     if ($('reviewsGrid')) $('reviewsGrid').addEventListener('click', toggleTranslation);
     global.addEventListener('zsa-lang-change', function () { // Bangla in English letters goes into the reader's language
-      document.querySelectorAll('.review-tongue button[data-from="roman"]:not([aria-pressed="true"]):not(:disabled)').forEach(function (b) { b.textContent = SEE[target('roman')]; });
+      document.querySelectorAll('.review-tongue a[data-from="roman"]').forEach(function (a) { a.href = googleUrl(written[a.dataset.review], target('roman')); });
     });
     loadApprovedReviews();
   }

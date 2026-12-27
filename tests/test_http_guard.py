@@ -53,10 +53,6 @@ class HttpGuardTest(unittest.TestCase):
         now[0] = 61
         self.assertEqual(ask(app, "/api/admin/login", "POST", forwarded="9.9.9.9")[0], 200)
 
-    def test_translations_are_limited_though_they_are_gets(self):
-        app = guard.HttpGuard(site, limits={"/api/review-translation": (2, 60)}, clock=lambda: 0.0)
-        self.assertEqual([ask(app, "/api/review-translation")[0] for _ in range(3)], [200, 200, 429])
-
 
 if __name__ == "__main__":
     unittest.main()

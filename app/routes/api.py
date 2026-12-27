@@ -7,8 +7,7 @@ from typing import Literal, Optional
 from uuid import UUID
 from urllib import parse as urlparse
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -22,7 +21,6 @@ from app.routes.bulk_certificates import _supabase_json, _verify_supabase_bearer
 from app.services.auth import verify_password
 from app.services.mailer import send_contact_email
 from app.services.review_alert import send_review_alert
-from app.services.review_translate import NotAvailable, translate_review
 from app.services.tokens import create_access_token
 from app.settings import settings
 
@@ -144,23 +142,6 @@ def review_alert(body: ReviewAlertInput) -> dict:
     except Exception as exc:  # the comment is safe in the database and in the admin panel
         logger.error("Review alert failed: %s", type(exc).__name__)
     return {"accepted": True}
-
-
-@router.get("/review-translation")
-def review_translation(site: Literal["pranimedix", "zsa"], id: UUID, to: Literal["bn", "en"], v: str = Query(pattern="^[0-9a-f]{16}$")) -> JSONResponse:
-    """Public words of a public review, so any page may read the answer. `v` changes with the text, so it can be kept long."""
-    open_to_all = {"access-control-allow-origin": "*"}
-    try:
-        text = translate_review(site, id, to, v)
-    except NotAvailable:
-        return JSONResponse({"detail": "No translation right now."}, 503, open_to_all)
-    except Exception as exc:
-        logger.error("Review translation failed: %s", type(exc).__name__)
-        return JSONResponse({"detail": "No translation right now."}, 503, open_to_all)
-    if text is None:
-        return JSONResponse({"detail": "Not found."}, 404, open_to_all)
-    # A day only, so that a review that was taken down does not live on here.
-    return JSONResponse({"text": text}, 200, {**open_to_all, "cache-control": "public, max-age=3600, s-maxage=86400"})
 
 
 def serialize_content(item: ContentItem) -> dict:
