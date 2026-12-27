@@ -137,31 +137,29 @@ html.dark .pm-card .btn-quiet { border-color: #eef3e84d; }
   .pt-actions { margin-top: 16px; } .pt-actions > * { flex: 1 1 100%; }
 }
 
-/* Student reviews: four or more cards drift slowly, and stop under the pointer */
+/* Student reviews: a picture or one letter on the left. Three or more cards drift slowly, and stop under the pointer or a finger */
 #reviews { overflow-x: clip; } #reviewsPause[hidden] { display: none; }
 #reviewsStrip .review-text { white-space: pre-line; overflow-wrap: anywhere; }
-#reviewsStrip.is-moving { overflow: hidden; margin-inline: calc(50% - 50vw); }
+#reviewsStrip.is-moving { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: calc(50% - 50vw); } #reviewsStrip.is-moving::-webkit-scrollbar { display: none; }
 #reviewsStrip.is-moving #reviewsGrid { display: flex; gap: 0; width: max-content; animation: reviewDrift var(--time, 60s) linear infinite; }
-#reviewsStrip.is-moving article { flex: none; width: min(360px, 82vw); margin-right: 20px; }
-#reviewsStrip.is-moving .review-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
-#reviewsStrip.is-moving .is-translated .review-text { display: block; }
+#reviewsStrip article { min-height: 260px; } #reviewsStrip.is-moving article { flex: none; width: min(500px, 88vw); margin-right: 20px; }
+#reviewsStrip article:not(.is-open, .is-translated) .review-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+.review-whole { min-height: 44px; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; } .is-translated .review-whole { display: none; } #reviewsAll[hidden] { display: none; }
 /* Choosing a district and an upazila: a box to type in, with a button for the whole list */
 .picker { position: relative; scroll-margin-top: 48px; } .picker input { padding-right: 48px; } .picker > button { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 100%; color: #475569; } .picker > button:disabled { opacity: .5; } .picker > button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .picker ul { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; right: 0; max-height: 252px; overflow-y: auto; overscroll-behavior: contain; padding: 4px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; color: #0f172a; box-shadow: 0 8px 24px rgb(2 6 23 / .18); } .picker ul[hidden] { display: none; }
 .picker li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; min-height: 44px; padding: 8px 10px; border-radius: 8px; font-size: 15px; cursor: pointer; } .picker li small { font-size: 13px; color: #475569; } .picker li:hover, .picker li.on { background: #e2e8f0; } .picker li[aria-selected="true"] { font-weight: 700; } .picker li.none { color: #475569; cursor: default; }
 .dark .picker > button, .dark .picker li small, .dark .picker li.none { color: #cbd5e1; } .dark .picker ul { border-color: #475569; background: #1e293b; color: #f1f5f9; } .dark .picker li:hover, .dark .picker li.on { background: #334155; }
 .review-tongue { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: 4px; font-size: 14px; } .review-tongue button, .review-tongue a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; } .review-tongue button:disabled { cursor: progress; text-decoration: none; }
-#reviewsStrip.is-moving:hover #reviewsGrid, #reviewsStrip.is-still #reviewsGrid { animation-play-state: paused; }
-.review-face { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; overflow: hidden; border-radius: 999px; color: #fff; font-size: 15px; font-weight: 700; }
-.review-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.review-pic { flex: none; display: block; padding: 0; border: 0; background: rgb(148 163 184 / .18); cursor: zoom-in; } .review-pic:focus-visible { outline: 2px solid #0ea5e9; outline-offset: -2px; }
-.review-pic img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; } .review-pic img:not([src]) { visibility: hidden; }
-#reviewsStrip.is-moving article.has-photo { flex-direction: row; width: min(520px, 88vw); } #reviewsStrip.is-moving .review-pic { position: relative; width: 36%; }
-#reviewsStrip.is-moving .review-pic img { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; }
+@media (hover: hover) { #reviewsStrip.is-moving:hover #reviewsGrid { animation-play-state: paused; } } #reviewsStrip.is-moving.is-still #reviewsGrid { animation: none; }
+.review-face, .review-pic { position: relative; flex: none; width: clamp(104px, 34%, 184px); } .review-face { display: grid; place-items: center; background: #e2eef2; color: #0f5266; font-size: clamp(52px, 6vw, 76px); font-weight: 600; line-height: 1; } .dark .review-face { background: #26364a; color: #cfe6f0; }
+.review-face img, .review-pic img { position: absolute; inset: 0; width: 100%; height: min(100%, 400px); object-fit: cover; }
+.review-pic { display: block; padding: 0; border: 0; background: rgb(148 163 184 / .18); cursor: zoom-in; } .review-pic:focus-visible { outline: 2px solid #0ea5e9; outline-offset: -2px; }
+.review-pic img:not([src]) { visibility: hidden; }
 .review-big { margin: auto; padding: 0; border: 0; background: none; max-width: calc(100vw - 32px); } .review-big::backdrop { background: rgb(2 6 23 / .85); }
 .review-big img { display: block; max-width: 100%; max-height: calc(100svh - 96px); border-radius: 16px; } .review-big button { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: 999px; background: rgb(2 6 23 / .75); color: #fff; }
 @keyframes reviewDrift { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) {
-  #reviewsStrip.is-moving { overflow-x: auto; } #reviewsStrip.is-moving #reviewsGrid { animation: none; }
+  #reviewsStrip.is-moving #reviewsGrid { animation: none; }
   #reviewsStrip.is-moving article[aria-hidden="true"], #reviewsPause { display: none; }
 }

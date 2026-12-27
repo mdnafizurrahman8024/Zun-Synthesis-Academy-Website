@@ -205,19 +205,30 @@
   }
   // The cards get their pictures when the section comes near the screen.
   function loadPictures(grid) {
+    var moving = $('reviewsStrip').classList.contains('is-moving');
     var seen = new IntersectionObserver(function (entries) {
-      if (!entries.some(function (e) { return e.isIntersecting; })) return;
-      seen.disconnect();
-      var ids = Array.from(new Set(Array.from(grid.querySelectorAll('[data-photo]')).map(function (b) { return b.dataset.photo; })));
-      ids.forEach(function (id) {
-        var boxes = grid.querySelectorAll('[data-photo="' + id + '"]');
-        database('course_review_photos?select=data&review_id=eq.' + encodeURIComponent(id)).then(function (rows) {
-          if (!rows[0]) throw new Error('no picture');
-          boxes.forEach(function (b) { b.firstElementChild.src = rows[0].data; b.onclick = function () { enlarge(rows[0].data); }; });
-        }).catch(function () { boxes.forEach(function (b) { b.remove(); }); });
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        seen.unobserve(e.target);
+        (e.target.dataset.photo ? [e.target] : e.target.querySelectorAll('[data-photo]')).forEach(fetchInto);
       });
     }, { rootMargin: '300px' });
-    seen.observe($('reviews') || grid);
+    if (moving) seen.observe($('reviews')); // the moving cards get their pictures together
+    else grid.querySelectorAll('[data-photo]').forEach(function (b) { seen.observe(b); });
+  }
+  var pictures = {}; // review id: its picture, asked for once
+  function fetchInto(b) {
+    var id = b.dataset.photo;
+    pictures[id] = pictures[id] || database('course_review_photos?select=data&review_id=eq.' + encodeURIComponent(id));
+    pictures[id].then(function (rows) {
+      if (!rows[0]) throw new Error('no picture');
+      b.firstElementChild.src = rows[0].data;
+      b.onclick = function () { enlarge(rows[0].data); };
+    }).catch(function () {
+      delete pictures[id];
+      b.insertAdjacentHTML('afterend', face(shown[id]));
+      b.remove();
+    });
   }
 
   function renderStars(rating) {
@@ -508,25 +519,70 @@
     }
   }
 
-  // Four or more cards drift slowly; fewer stand still in the grid. The second set only closes the loop.
-  function setMoving(grid, count) {
+  // Three or more cards drift by themselves; the second half only closes the loop. A finger stops them and can push them
+  // along; they go on 8 seconds after it lets go.
+  var drift = { time: 0, timer: 0, firm: false }; // firm: stopped on purpose, so only the button starts it again
+  function setMoving(grid, moving) {
     var strip = $('reviewsStrip');
-    var pause = $('reviewsPause');
-    if (!strip || !pause) return;
-    var moving = count >= 4;
-    strip.classList.toggle('is-moving', moving);
-    pause.hidden = !moving;
-    if (!moving) return;
+    clearTimeout(drift.timer);
+    drift.firm = false;
     strip.classList.remove('is-still');
-    pause.textContent = 'Pause';
-    Array.prototype.slice.call(grid.children).forEach(function (card) {
-      var twin = card.cloneNode(true);
-      twin.setAttribute('aria-hidden', 'true');
-      twin.querySelectorAll('button, a').forEach(function (b) { b.tabIndex = -1; });
-      grid.appendChild(twin);
+    strip.classList.toggle('is-moving', moving);
+    strip.scrollLeft = 0;
+    grid.style.animationDelay = '';
+    $('reviewsPause').hidden = !moving;
+    $('reviewsPause').textContent = 'Pause';
+    if (!moving) return;
+    var own = Array.from(grid.children);
+    var sets = Math.max(1, Math.ceil(screen.width / grid.offsetWidth)); // few cards are repeated until they fill a wide screen
+    for (var i = 1; i < sets * 2; i++) {
+      own.forEach(function (card) {
+        var twin = card.cloneNode(true);
+        twin.setAttribute('aria-hidden', 'true');
+        twin.querySelectorAll('button, a').forEach(function (b) { b.tabIndex = -1; });
+        grid.appendChild(twin);
+      });
+    }
+    drift.time = own.length * 9 * sets;
+    grid.style.setProperty('--time', drift.time + 's');
+  }
+  function stopStrip(firm) {
+    var strip = $('reviewsStrip');
+    clearTimeout(drift.timer);
+    drift.firm = drift.firm || firm;
+    if (!strip.classList.contains('is-moving') || strip.classList.contains('is-still') || global.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var x = -new DOMMatrixReadOnly(getComputedStyle($('reviewsGrid')).transform).m41;
+    strip.classList.add('is-still');
+    strip.scrollLeft = x;
+    $('reviewsPause').textContent = 'Move again';
+  }
+  function runStrip() {
+    var strip = $('reviewsStrip');
+    var half = $('reviewsGrid').offsetWidth / 2;
+    clearTimeout(drift.timer);
+    drift.firm = false;
+    $('reviewsGrid').style.animationDelay = -(strip.scrollLeft % half) / half * drift.time + 's';
+    strip.classList.remove('is-still');
+    strip.scrollLeft = 0;
+    $('reviewsPause').textContent = 'Pause';
+  }
+  function watchStrip() {
+    var strip = $('reviewsStrip');
+    function later() {
+      if (drift.firm || !strip.classList.contains('is-still')) return;
+      clearTimeout(drift.timer);
+      drift.timer = setTimeout(runStrip, 8000);
+    }
+    $('reviewsPause').addEventListener('click', function () { if (strip.classList.contains('is-still')) runStrip(); else stopStrip(true); });
+    strip.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') stopStrip(false); });
+    strip.addEventListener('wheel', function (e) { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { stopStrip(false); later(); } }, { passive: true });
+    strip.addEventListener('focusin', function (e) { if (e.target.matches(':focus-visible')) stopStrip(true); });
+    ['touchend', 'touchcancel', 'scroll'].forEach(function (name) { strip.addEventListener(name, later, { passive: true }); });
+    $('reviewsAll').addEventListener('click', function () {
+      everything = !everything;
+      showCards();
+      markMine();
     });
-    grid.style.setProperty('--time', count * 9 + 's');
-    pause.onclick = function () { pause.textContent = strip.classList.toggle('is-still') ? 'Move again' : 'Pause'; };
   }
 
   // ---- Languages: a review stays as it was written; a translation is shown only when a reader asks ----
@@ -604,10 +660,7 @@
       b.textContent = on ? 'See the original' : SEE[to];
       b.previousElementSibling.textContent = on ? 'Translated by your browser' : WRITTEN[from];
     }
-    if ($('reviewsStrip').classList.contains('is-moving')) { // the moving cards wait while someone reads
-      $('reviewsStrip').classList.add('is-still');
-      $('reviewsPause').textContent = 'Move again';
-    }
+    stopStrip(true); // the moving cards wait while someone reads
     if (b.getAttribute('aria-pressed') === 'true') return show(written[id], from, false);
     b.disabled = true;
     b.textContent = 'Translating…';
@@ -629,11 +682,12 @@
     }
   }
 
-  // The writer's profile picture, or the first letters of the name.
+  // Without a picture of their own choice: the writer's profile picture, or the first letter of the name.
   function face(r) {
     var letters = global.ZSA.auth && global.ZSA.auth.initials ? global.ZSA.auth.initials(r.student_name) : String(r.student_name || '').slice(0, 1);
-    return '<span class="review-face bg-gradient-to-br from-primary to-secondary" aria-hidden="true"><span data-no-i18n>' + esc(letters) + '</span>' +
-      (r.avatar ? '<img src="' + esc(r.avatar) + '" alt="" referrerpolicy="no-referrer">' : '') + '</span>';
+    var avatar = String(r.avatar || '').replace(/=s\d+-c$/, '=s400-c'); // Google keeps larger sizes under the same address
+    return '<span class="review-face" aria-hidden="true"><span data-no-i18n>' + esc(Array.from(letters)[0] || '') + '</span>' +
+      (avatar ? '<img src="' + esc(avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>';
   }
 
   function hasPhoto(r) {
@@ -665,7 +719,8 @@
       var rows = await database('course_reviews?is_approved=eq.true&select=id,student_name,affiliation,course_title,scope,rating,comment,district,upazila,is_featured,created_at,avatar,photo:course_review_photos(review_id)&order=is_featured.desc,created_at.desc&limit=300');
       showAverage(rows.length < 300 ? rows : await database('course_reviews?is_approved=eq.true&select=rating&limit=1000'));
       if (!rows.length) {
-        setMoving(grid, 0);
+        setMoving(grid, false);
+        $('reviewsAll').hidden = true;
         grid.innerHTML =
           '<div class="col-span-full rounded-3xl border border-dashed border-slate-300 dark:border-white/15 bg-white/55 dark:bg-slate-800/45 p-8 text-center">' +
           '<p class="font-semibold text-slate-700 dark:text-slate-200">No learner reviews yet.</p>' +
@@ -674,44 +729,64 @@
         return;
       }
 
-      var cards = rows.filter(function (r) { return r.comment || hasPhoto(r); }).slice(0, 12);
+      cards = rows.filter(function (r) { return r.comment || hasPhoto(r); });
       if (cards.some(function (r) { return r.district; })) await loadPlaces();
-      if (!cards.length) return; // ratings only: the total above tells it
-
-      grid.innerHTML = '';
-      cards.forEach(function (r) {
-        var card = document.createElement('article');
-        card.dataset.id = r.id;
-        shown[r.id] = r;
-        card.className = 'min-w-0 rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-800/75 backdrop-blur-xl shadow-lg shadow-slate-900/5 overflow-hidden flex flex-col' + (hasPhoto(r) ? ' has-photo' : '');
-        var about = r.scope === 'overall' ? 'The academy as a whole' : r.course_title;
-        var bangla = placeText(r, true);
-        card.innerHTML =
-          (hasPhoto(r) ? '<button type="button" class="review-pic" aria-label="Enlarge the picture" data-photo="' + esc(r.id) + '"><img alt=""></button>' : '') +
-          '<div class="min-w-0 flex-1 flex flex-col justify-between p-6 sm:p-7"><div>' +
-          '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
-          (r.rating ? '<div class="flex items-center gap-1 text-sm" role="img" aria-label="Rated ' + esc(r.rating) + ' out of 5">' + renderStars(r.rating) + '</div>' : '') +
-          (r.is_featured ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-700 dark:text-sky-300">Featured</span>' : '') +
-          '</div>' +
-          (r.comment ? '<blockquote data-no-i18n lang="' + (languageOf(r.comment) === 'en' ? 'en' : 'bn') + '" class="review-text text-base leading-relaxed text-slate-700 dark:text-slate-200">&ldquo;' + esc(r.comment) + '&rdquo;</blockquote>' + languageBar(r) : '') +
-          '</div>' +
-          '<div class="mt-6 border-t border-slate-200 dark:border-white/10 pt-4 flex items-start gap-3">' + face(r) + '<div class="review-who min-w-0">' +
-          '<p class="font-bold text-slate-900 dark:text-white">' + esc(r.student_name) + '</p>' +
-          (about ? '<p class="mt-0.5 text-sm text-primary">' + esc(about) + '</p>' : '') +
-          (r.affiliation ? '<p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">' + esc(r.affiliation) + '</p>' : '') +
-          (bangla ? '<p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400" data-zsa-html-bn="' + esc(bangla) + '">' + esc(placeText(r, false)) + '</p>' : '') +
-          '</div></div></div>';
-        var own = card.querySelector('.review-face img');
-        if (own) own.onerror = function () { this.remove(); }; // the letters are underneath
-        grid.appendChild(card);
-      });
-      setMoving(grid, cards.length);
-      loadPictures(grid);
+      showCards(); // none with words or a picture: the total above tells the ratings
     } catch (_) {
       $('reviewsSummary').textContent = ''; // not loaded, so nothing is claimed
     } finally {
       markMine();
     }
+  }
+
+  // The moving strip with the newest, or every review in a grid.
+  var cards = [];
+  var everything = false;
+  function showCards() {
+    var grid = $('reviewsGrid');
+    $('reviewsAll').hidden = cards.length < 3;
+    $('reviewsAll').textContent = everything ? 'Show fewer' : 'See all reviews';
+    $('reviewsAll').setAttribute('aria-expanded', String(everything));
+    setMoving(grid, false);
+    grid.innerHTML = '';
+    (everything ? cards : cards.slice(0, 12)).forEach(function (r) {
+      var card = document.createElement('article');
+      card.dataset.id = r.id;
+      shown[r.id] = r;
+      card.className = 'min-w-0 rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-800/75 backdrop-blur-xl shadow-lg shadow-slate-900/5 overflow-hidden flex';
+      var about = r.scope === 'overall' ? 'The academy as a whole' : r.course_title;
+      var bangla = placeText(r, true);
+      card.innerHTML =
+        (hasPhoto(r) ? '<button type="button" class="review-pic" aria-label="Enlarge the picture" data-photo="' + esc(r.id) + '"><img alt=""></button>' : face(r)) +
+        '<div class="min-w-0 flex-1 flex flex-col justify-between p-5 sm:p-6"><div>' +
+        '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
+        (r.rating ? '<div class="flex items-center gap-1 text-sm" role="img" aria-label="Rated ' + esc(r.rating) + ' out of 5">' + renderStars(r.rating) + '</div>' : '') +
+        (r.is_featured ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-700 dark:text-sky-300">Featured</span>' : '') +
+        '</div>' +
+        (r.comment ? '<blockquote data-no-i18n lang="' + (languageOf(r.comment) === 'en' ? 'en' : 'bn') + '" class="review-text text-base leading-relaxed text-slate-700 dark:text-slate-200">&ldquo;' + esc(r.comment) + '&rdquo;</blockquote>' + languageBar(r) : '') +
+        '</div>' +
+        '<div class="mt-6 border-t border-slate-200 dark:border-white/10 pt-4"><div class="review-who min-w-0">' +
+        '<p class="font-bold text-slate-900 dark:text-white">' + esc(r.student_name) + '</p>' +
+        (about ? '<p class="mt-0.5 text-sm text-primary">' + esc(about) + '</p>' : '') +
+        (r.affiliation ? '<p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">' + esc(r.affiliation) + '</p>' : '') +
+        (bangla ? '<p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400" data-zsa-html-bn="' + esc(bangla) + '">' + esc(placeText(r, false)) + '</p>' : '') +
+        '</div></div></div>';
+      grid.appendChild(card);
+    });
+    setMoving(grid, !everything && cards.length > 2);
+    loadPictures(grid);
+    if (!$('reviewsStrip').classList.contains('is-moving')) grid.querySelectorAll('.review-text').forEach(openLong);
+  }
+  // A long review opens on request.
+  function openLong(quote) {
+    if (quote.scrollHeight <= quote.clientHeight + 2) return;
+    quote.insertAdjacentHTML('afterend', '<button type="button" class="review-whole text-slate-700 dark:text-slate-200" aria-expanded="false">Read it all</button>');
+    var b = quote.nextElementSibling;
+    b.addEventListener('click', function () {
+      var on = quote.closest('article').classList.toggle('is-open');
+      b.setAttribute('aria-expanded', String(on));
+      b.textContent = on ? 'Close it again' : 'Read it all';
+    });
   }
 
   function init() {
@@ -721,6 +796,7 @@
       var edit = e.target.closest('[data-edit]');
       if (edit) openModal(edit.dataset.edit); else toggleTranslation(e);
     });
+    if ($('reviewsStrip')) watchStrip();
     global.addEventListener('zsa-auth-changed', syncMine);
     syncMine();
     global.addEventListener('zsa-lang-change', function () { // Bangla in English letters goes into the reader's language
