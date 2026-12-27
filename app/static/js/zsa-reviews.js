@@ -426,6 +426,93 @@
     pause.onclick = function () { pause.textContent = strip.classList.toggle('is-still') ? 'Move again' : 'Pause'; };
   }
 
+  // ---- Languages: a review stays as it was written; a translation is shown only when a reader asks ----
+  var ROMAN = /^(ami|amar|amader|apni|apnar|apnader|achhe|nai|hoy|hoi|hoye|hobe|kore|korte|korbo|koren|korechi|valo|bhalo|vhalo|khub|onek|kintu|ebong|jonno|jonne|theke|diye|niye|ekta|eta|egulo|jodi|tahole|parbe|lage|laglo|lagse|shob|dorkar|dhonnobad|sundor|chai|shikhte|bujhte)$/;
+  // 'bn', 'en', 'roman' (Bangla in English letters), or '' when there is nothing to translate.
+  function languageOf(text) {
+    var bangla = (text.match(/[\u0980-\u09FF]/g) || []).length;
+    var words = text.toLowerCase().match(/[a-z]+/g) || [];
+    var latin = words.join('').length;
+    if (!bangla && latin < 2) return '';
+    if (bangla * 2 >= latin) return 'bn';
+    var known = words.filter(function (w) { return ROMAN.test(w); }).length;
+    return known > 1 || (known && words.length < 5) ? 'roman' : 'en';
+  }
+  var WRITTEN = { bn: 'Written in Bangla', en: 'Written in English', roman: 'Bangla in English letters' };
+  var SEE = { bn: 'See Bangla translation', en: 'See English translation' };
+  var written = {}; // review id: its own words
+  var answers = {};
+  function target(from) {
+    return from === 'roman' ? (inBangla() ? 'bn' : 'en') : from === 'bn' ? 'en' : 'bn';
+  }
+  function languageBar(r) {
+    var from = languageOf(r.comment);
+    if (!from) return '';
+    written[r.id] = r.comment;
+    return '<p class="review-tongue text-slate-500 dark:text-slate-400"><span>' + WRITTEN[from] + '</span>' +
+      '<button type="button" class="text-slate-700 dark:text-slate-200" data-review="' + esc(r.id) + '" data-from="' + from + '">' + SEE[target(from)] + '</button></p>';
+  }
+  async function translation(id, to) {
+    var at = id + ' ' + to + ' ' + written[id];
+    if (!answers[at]) {
+      var hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(written[id]));
+      var v = Array.from(new Uint8Array(hash)).slice(0, 8).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+      var resp = await fetch('/api/review-translation?site=zsa&id=' + encodeURIComponent(id) + '&to=' + to + '&v=' + v, { signal: AbortSignal.timeout(25000) });
+      if (!resp.ok) throw new Error('no translation');
+      answers[at] = (await resp.json()).text;
+    }
+    return answers[at];
+  }
+  // Our translator is not answering: every button becomes a link that opens Google Translate.
+  function useLinks(grid) {
+    grid.querySelectorAll('.review-tongue button:not([aria-pressed="true"])').forEach(function (b) {
+      var a = document.createElement('a');
+      var had = b === document.activeElement;
+      a.className = b.className;
+      a.textContent = 'Open in Google Translate';
+      a.href = 'https://translate.google.com/?' + new URLSearchParams({ sl: 'auto', tl: target(b.dataset.from), text: written[b.dataset.review], op: 'translate' });
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.tabIndex = b.tabIndex;
+      b.replaceWith(a);
+      if (had) a.focus({ preventScroll: true });
+    });
+  }
+  async function toggleTranslation(event) {
+    var b = event.target.closest('.review-tongue button');
+    if (!b || b.disabled) return;
+    var id = b.dataset.review;
+    var from = b.dataset.from;
+    var to = b.dataset.to || target(from);
+    var card = b.closest('article');
+    var quote = card.querySelector('.review-text');
+    function show(words, lang, on) {
+      quote.textContent = '\u201C' + words + '\u201D';
+      quote.lang = lang;
+      card.classList.toggle('is-translated', on);
+      b.setAttribute('aria-pressed', String(on));
+      if (on) b.dataset.to = to; else delete b.dataset.to;
+      b.textContent = on ? 'See the original' : SEE[target(from)];
+      b.previousElementSibling.textContent = on ? 'Translated by Google' : WRITTEN[from];
+    }
+    if ($('reviewsStrip').classList.contains('is-moving')) { // the moving cards wait while someone reads
+      $('reviewsStrip').classList.add('is-still');
+      $('reviewsPause').textContent = 'Move again';
+    }
+    if (b.getAttribute('aria-pressed') === 'true') return show(written[id], from === 'en' ? 'en' : 'bn', false);
+    b.disabled = true;
+    b.textContent = 'Translating…';
+    quote.setAttribute('aria-live', 'polite');
+    try {
+      var words = await translation(id, to);
+      b.disabled = false;
+      show(words, to, true);
+    } catch (_) {
+      b.disabled = false;
+      useLinks($('reviewsGrid'));
+    }
+  }
+
   // The writer's profile picture, or the first letters of the name.
   function face(r) {
     var letters = global.ZSA.auth && global.ZSA.auth.initials ? global.ZSA.auth.initials(r.student_name) : String(r.student_name || '').slice(0, 1);
@@ -478,7 +565,7 @@
           (r.rating ? '<div class="flex items-center gap-1 text-sm" role="img" aria-label="Rated ' + esc(r.rating) + ' out of 5">' + renderStars(r.rating) + '</div>' : '') +
           (r.is_featured ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-700 dark:text-sky-300">Featured</span>' : '') +
           '</div>' +
-          (r.comment ? '<blockquote class="review-text text-base leading-relaxed text-slate-700 dark:text-slate-200">&ldquo;' + esc(r.comment) + '&rdquo;</blockquote>' : '') +
+          (r.comment ? '<blockquote data-no-i18n lang="' + (languageOf(r.comment) === 'en' ? 'en' : 'bn') + '" class="review-text text-base leading-relaxed text-slate-700 dark:text-slate-200">&ldquo;' + esc(r.comment) + '&rdquo;</blockquote>' + languageBar(r) : '') +
           '</div>' +
           '<div class="mt-6 border-t border-slate-200 dark:border-white/10 pt-4 flex items-start gap-3">' + face(r) + '<div class="min-w-0">' +
           '<p class="font-bold text-slate-900 dark:text-white">' + esc(r.student_name) + '</p>' +
@@ -500,6 +587,10 @@
   function init() {
     var btn = $('writeReviewBtn');
     if (btn) btn.addEventListener('click', openModal);
+    if ($('reviewsGrid')) $('reviewsGrid').addEventListener('click', toggleTranslation);
+    global.addEventListener('zsa-lang-change', function () { // Bangla in English letters goes into the reader's language
+      document.querySelectorAll('.review-tongue button[data-from="roman"]:not([aria-pressed="true"]):not(:disabled)').forEach(function (b) { b.textContent = SEE[target('roman')]; });
+    });
     loadApprovedReviews();
   }
 

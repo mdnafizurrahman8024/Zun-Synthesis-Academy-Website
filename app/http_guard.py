@@ -47,8 +47,10 @@ RATE_LIMITS = {
     "/api/students/register": (6, 3600),
     "/api/contact": (10, 600),
     "/api/review-alert": (60, 600),
+    "/api/review-translation": (40, 600),
     "/api/analytics/track": (120, 600),
 }
+LIMITED_GETS = {"/api/review-translation"}  # each new answer costs a call to Google
 PRIVATE_PREFIXES = ("/admin", "/api/")
 
 
@@ -93,7 +95,7 @@ class HttpGuard:
                 message = {**message, "headers": headers}
             await send(message)
 
-        if scope.get("method") == "POST" and path in self.limits:
+        if path in self.limits and (scope.get("method") == "POST" or path in LIMITED_GETS):
             wait = self._retry_after(path, _client_address(scope))
             if wait:
                 body = json.dumps({"detail": "Too many attempts. Please try again later."}).encode()

@@ -144,6 +144,8 @@ html.dark .pm-card .btn-quiet { border-color: #eef3e84d; }
 #reviewsStrip.is-moving #reviewsGrid { display: flex; gap: 0; width: max-content; animation: reviewDrift var(--time, 60s) linear infinite; }
 #reviewsStrip.is-moving article { flex: none; width: min(360px, 82vw); margin-right: 20px; }
 #reviewsStrip.is-moving .review-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+#reviewsStrip.is-moving .is-translated .review-text { display: block; }
+.review-tongue { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: 4px; font-size: 14px; } .review-tongue button, .review-tongue a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; } .review-tongue button:disabled { cursor: progress; text-decoration: none; }
 #reviewsStrip.is-moving:hover #reviewsGrid, #reviewsStrip.is-still #reviewsGrid { animation-play-state: paused; }
 .review-face { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; overflow: hidden; border-radius: 999px; color: #fff; font-size: 15px; font-weight: 700; }
 .review-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
