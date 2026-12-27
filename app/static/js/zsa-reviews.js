@@ -65,8 +65,9 @@
     return bangla ? x[1] : x[0] === 'Outside' ? 'Outside Bangladesh' : x[0];
   }
   function pick(list, text) {
-    var want = String(text || '').trim().toLowerCase();
-    return want && list.find(function (x) { return x[0].toLowerCase() === want || x[1].toLowerCase() === want || placeLabel(x, false).toLowerCase() === want; });
+    function plain(s) { return String(s || '').normalize('NFC').trim().toLowerCase(); }
+    var want = plain(text);
+    return want && list.find(function (x) { return plain(x[0]) === want || plain(x[1]) === want || plain(placeLabel(x, false)) === want; });
   }
   function district(text) {
     return pick(places.concat([OUTSIDE]), text);
@@ -77,20 +78,92 @@
     var u = pick(d[2], r.upazila);
     return (u ? placeLabel(u, bangla) + ', ' : '') + placeLabel(d, bangla);
   }
-  function fillOptions(box, list) {
-    box.replaceChildren.apply(box, list.map(function (x) {
-      var o = document.createElement('option');
-      o.value = placeLabel(x, inBangla()); // the other language beside it, so either can be typed
-      o.label = placeLabel(x, !inBangla());
-      return o;
-    }));
+  // PraniMedix's reviews.js has the same picker() and placeRows().
+  /** A box to type in, with a button that opens the whole list. items(): rows of [name, the same name in the other language, old spelling]. */
+  function picker(input, items, words) {
+    const wrap = document.createElement('div'), open = document.createElement('button'), list = document.createElement('ul')
+    const plain = (s) => String(s || '').normalize('NFC').toLowerCase().replace(/[\s.'’()-]/g, '')
+    let rows = [], shown = [], at = -1, silent = false
+    wrap.className = 'picker'; input.before(wrap); wrap.append(input, open, list)
+    open.type = 'button'; open.tabIndex = -1; open.setAttribute('aria-label', words.open)
+    open.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+    list.id = `${input.id}-list`; list.hidden = true; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', words.name); list.setAttribute('data-no-i18n', '')
+    for (const [k, v] of Object.entries({ role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': list.id, autocomplete: 'off' })) input.setAttribute(k, v)
+    const exact = () => rows.find((r) => r.some((x) => x && plain(x) === plain(input.value)))
+    const matches = () => {
+      const want = plain(input.value), start = rows.filter((r) => r.some((x) => plain(x).startsWith(want)))
+      return [...start, ...rows.filter((r) => !start.includes(r) && r.some((x) => plain(x).includes(want)))]
+    }
+    function mark(i) {
+      at = i
+      ;[...list.children].forEach((li, n) => li.classList.toggle('on', n === i))
+      const li = list.children[i]
+      if (!li) return input.removeAttribute('aria-activedescendant')
+      input.setAttribute('aria-activedescendant', li.id)
+      if (li.offsetTop < list.scrollTop) list.scrollTop = li.offsetTop
+      else if (li.offsetTop + li.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = li.offsetTop + li.offsetHeight - list.clientHeight
+    }
+    function close() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); mark(-1) }
+    async function show(all) {
+      rows = await items()
+      if (input.disabled) return
+      const now = exact()
+      shown = all || now || !plain(input.value) ? rows : matches()
+      list.replaceChildren(...shown.map((r, i) => {
+        const li = document.createElement('li'), other = document.createElement('small')
+        li.id = `${list.id}-${i}`; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', String(r === now)); other.textContent = r[1]
+        li.append(r[0], other); li.onclick = () => choose(r)
+        return li
+      }))
+      if (!shown.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = words.none; list.append(li) }
+      const fresh = list.hidden
+      list.hidden = false; input.setAttribute('aria-expanded', 'true'); list.scrollTop = 0
+      mark(now ? shown.indexOf(now) : plain(input.value) && shown.length ? 0 : -1)
+      if (fresh) (matchMedia('(pointer: coarse)').matches ? wrap : list).scrollIntoView({ block: matchMedia('(pointer: coarse)').matches ? 'start' : 'nearest' }) // the phone's keyboard covers the lower half
+    }
+    function choose(r) {
+      const changed = input.value !== r[0]
+      input.value = r[0]; close()
+      if (changed) { silent = true; input.dispatchEvent(new Event('input', { bubbles: true })); silent = false }
+    }
+    /** Leaving the box: a name typed in the other language, or the only one that fits, becomes the choice. */
+    function leave() {
+      close()
+      if (!plain(input.value) || !rows.length) return
+      const fits = matches(), r = exact() || (fits.length === 1 && fits[0])
+      if (r) choose(r)
+    }
+    input.addEventListener('focus', () => show())
+    input.addEventListener('click', () => { if (list.hidden) show() })
+    input.addEventListener('input', () => { if (!silent) show() })
+    input.addEventListener('blur', leave)
+    input.addEventListener('keydown', (e) => {
+      const down = e.key === 'ArrowDown'
+      if (down || e.key === 'ArrowUp') { e.preventDefault(); if (list.hidden) show(); else if (shown.length) mark(at < 0 ? (down ? 0 : shown.length - 1) : (at + (down ? 1 : -1) + shown.length) % shown.length) }
+      else if (e.key === 'Enter' && !list.hidden) { e.preventDefault(); if (shown[at]) choose(shown[at]) }
+      else if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); e.stopPropagation(); close() }
+    })
+    list.addEventListener('mousedown', (e) => e.preventDefault()) // the box keeps the focus while the list is used
+    open.addEventListener('mousedown', (e) => e.preventDefault())
+    open.onclick = () => { if (list.hidden) show(true); else close() }
+    document.addEventListener('pointerdown', (e) => { if (!list.hidden && !wrap.contains(e.target)) leave() })
+  }
+  const OLD = { Barishal: 'Barisal', Bogura: 'Bogra', Chattogram: 'Chittagong', Cumilla: 'Comilla', Jashore: 'Jessore' }
+  /** Names in the reader's alphabet; the city corporation comes first and "outside Bangladesh" last. */
+  function placeRows(list, name, lang) {
+    const rank = (x) => (x[0] === 'City Corporation' ? 0 : x[0] === 'Outside' ? 2 : 1)
+    return [...list].sort((a, b) => rank(a) - rank(b) || name(a).localeCompare(name(b), lang)).map((x) => [name(x), x[1] === name(x) ? x[0].replace(/^Outside$/, 'Outside Bangladesh') : x[1], OLD[x[0]] || ''])
+  }
+  function choices(list) {
+    return placeRows(list, function (x) { return placeLabel(x, inBangla()); }, inBangla() ? 'bn' : 'en');
   }
   function showUpazilas() {
     var d = district($('zsaReviewDistrict').value);
     var box = $('zsaReviewUpazila');
-    fillOptions($('zsaReviewUpazilas'), d ? d[2] : []);
-    box.disabled = !d || !d[2].length;
+    box.disabled = box.nextElementSibling.disabled = !d || !d[2].length;
+    $('zsaReviewArea').classList.toggle('hidden', Boolean(d) && d[0] === 'Outside'); // no upazila outside Bangladesh
     if (box.disabled) box.value = '';
+    box.placeholder = say(box.disabled ? 'District first' : 'Type or choose');
   }
 
   // ---- Pictures ----
@@ -198,9 +271,9 @@
       '<textarea id="zsaReviewComment" rows="4" maxlength="1000" placeholder="What helped you, and what should we improve?" class="w-full rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"></textarea></div>' +
       '<div class="grid sm:grid-cols-2 gap-4">' +
       '<div><label for="zsaReviewDistrict" class="' + LABEL + '">District</label>' +
-      '<input id="zsaReviewDistrict" list="zsaReviewDistricts" maxlength="60" autocomplete="off" placeholder="Type or choose" class="' + FIELD + '"><datalist id="zsaReviewDistricts"></datalist></div>' +
-      '<div><label for="zsaReviewUpazila" class="' + LABEL + '">Upazila (optional)</label>' +
-      '<input id="zsaReviewUpazila" list="zsaReviewUpazilas" maxlength="60" autocomplete="off" placeholder="District first" class="' + FIELD + ' disabled:opacity-60"><datalist id="zsaReviewUpazilas"></datalist></div></div>' +
+      '<input id="zsaReviewDistrict" maxlength="60" autocomplete="off" placeholder="Type or choose" class="' + FIELD + '"></div>' +
+      '<div id="zsaReviewArea"><label for="zsaReviewUpazila" class="' + LABEL + '">Upazila</label>' +
+      '<input id="zsaReviewUpazila" maxlength="60" autocomplete="off" placeholder="District first" class="' + FIELD + ' disabled:opacity-60"></div></div>' +
       '<div><label for="zsaReviewPhoto" class="' + LABEL + '">Picture (optional)</label>' +
       '<input id="zsaReviewPhoto" type="file" accept="image/jpeg,image/png,image/webp" class="w-full text-sm text-slate-600 dark:text-slate-300 file:mr-3 file:min-h-11 file:px-4 file:rounded-xl file:border file:border-solid file:border-slate-300 dark:file:border-white/20 file:bg-transparent file:text-slate-700 dark:file:text-slate-200 file:font-semibold">' +
       '<img id="zsaReviewShot" alt="" class="hidden mt-3 max-h-48 rounded-xl">' +
@@ -217,6 +290,9 @@
     });
     $('zsaReviewForm').addEventListener('submit', handleSubmit);
     $('zsaReviewCourse').addEventListener('change', function () { hideMessage(); fill(this.value); });
+    var words = { open: say('Show the list'), none: say('No such name in the list') };
+    picker($('zsaReviewDistrict'), async function () { await loadPlaces(); return places.length ? choices(places.concat([OUTSIDE])) : []; }, Object.assign({ name: say('District') }, words));
+    picker($('zsaReviewUpazila'), async function () { var d = district($('zsaReviewDistrict').value); return choices(d ? d[2] : []); }, Object.assign({ name: say('Upazila') }, words));
     $('zsaReviewDistrict').addEventListener('input', function () { $('zsaReviewUpazila').value = ''; showUpazilas(); });
     $('zsaReviewPhoto').addEventListener('change', choosePhoto);
     $('zsaReviewDrop').addEventListener('click', function () { photo = current && current.photo ? '' : null; $('zsaReviewPhoto').value = ''; showShot(''); $('zsaReviewPhoto').focus(); });
@@ -331,7 +407,6 @@
     try {
       var got = await Promise.all([global.ZSA.checkout && global.ZSA.checkout.loadPrograms ? global.ZSA.checkout.loadPrograms() : [], loadMine(), loadPlaces()]);
       if (!places.length) throw new Error('no places');
-      fillOptions($('zsaReviewDistricts'), places.concat([OUTSIDE]));
       listCourses(got[0], chosen);
       current = current || {};
       fill($('zsaReviewCourse').value);
@@ -358,7 +433,7 @@
 
     if (!selectedRating && !comment) return message('Please choose a rating or write something.');
     if (!d) { $('zsaReviewDistrict').focus(); return message('Choose your district from the list.'); }
-    if (typed && !u) { $('zsaReviewUpazila').focus(); return message('That upazila is not in the list. Choose one from the list or leave it empty.'); }
+    if (d[2].length && !u) { $('zsaReviewUpazila').focus(); return message('Choose your upazila from the list.'); }
 
     var changing = Boolean(current);
     btn.disabled = true;
@@ -524,9 +599,21 @@
     return Array.isArray(r.photo) ? r.photo.length > 0 : Boolean(r.photo);
   }
 
+  // The average of every rating shown, whether for the academy or for one course.
+  // ponytail: the database gives at most 1000 rows at a time; beyond that, count in an SQL function.
+  function showAverage(all) {
+    var summary = $('reviewsSummary');
+    var rated = all.filter(function (r) { return r.rating; });
+    var avg = rated.reduce(function (acc, r) { return acc + Number(r.rating); }, 0) / (rated.length || 1);
+    summary.innerHTML = !rated.length ? '<span>No ratings yet</span>'
+      : '<span class="text-4xl font-heading font-bold text-slate-900 dark:text-white">' + avg.toFixed(1) + ' / 5</span>' +
+        '<span class="flex items-center gap-1 text-lg" aria-hidden="true">' + renderStars(avg) + '</span>' +
+        '<span>Average of ' + rated.length + (rated.length === 1 ? ' rating' : ' ratings') + '</span>';
+    if (all.length) summary.insertAdjacentHTML('beforeend', '<span>' + all.length + (all.length === 1 ? ' Review' : ' Reviews') + '</span>');
+  }
+
   async function loadApprovedReviews() {
     var grid = $('reviewsGrid');
-    var summary = $('reviewsSummary');
     if (!grid) return;
 
     var cfg = global.ZSA_SUPABASE_CONFIG;
@@ -534,8 +621,8 @@
 
     try {
       var rows = await database('course_reviews?is_approved=eq.true&select=id,student_name,affiliation,course_title,scope,rating,comment,district,upazila,is_featured,created_at,avatar,photo:course_review_photos(review_id)&order=is_featured.desc,created_at.desc&limit=300');
-      if (!Array.isArray(rows) || rows.length === 0) {
-        if (summary) summary.textContent = '0 Reviews';
+      showAverage(rows.length < 300 ? rows : await database('course_reviews?is_approved=eq.true&select=rating&limit=1000'));
+      if (!rows.length) {
         setMoving(grid, 0);
         grid.innerHTML =
           '<div class="col-span-full rounded-3xl border border-dashed border-slate-300 dark:border-white/15 bg-white/55 dark:bg-slate-800/45 p-8 text-center">' +
@@ -545,9 +632,6 @@
         return;
       }
 
-      var rated = rows.filter(function (r) { return r.rating; });
-      var avg = rated.reduce(function (acc, r) { return acc + Number(r.rating); }, 0) / (rated.length || 1);
-      if (summary) summary.textContent = (rated.length ? avg.toFixed(1) + ' / 5 · ' : '') + rows.length + (rows.length === 1 ? ' Review' : ' Reviews');
       var cards = rows.filter(function (r) { return r.comment || hasPhoto(r); }).slice(0, 12);
       if (cards.some(function (r) { return r.district; })) await loadPlaces();
       if (!cards.length) return; // ratings only: the total above tells it
@@ -580,7 +664,7 @@
       setMoving(grid, cards.length);
       loadPictures(grid);
     } catch (_) {
-      if (summary) summary.textContent = '0 Reviews';
+      $('reviewsSummary').textContent = ''; // not loaded, so nothing is claimed
     }
   }
 
