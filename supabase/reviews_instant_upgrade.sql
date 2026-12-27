@@ -7,7 +7,7 @@
 --  Run after reviews_schema.sql and partners_and_reviews_upgrade.sql. Safe to re-run.
 -- ============================================================================
 
-create extension if not exists pg_net;
+create extension if not exists pg_net with schema extensions;
 
 alter table public.course_reviews alter column rating drop not null;
 alter table public.course_reviews alter column comment set default '';
