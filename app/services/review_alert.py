@@ -1,6 +1,6 @@
 """One email to the owner when somebody leaves a comment on this site or on pranimedix.app.
 
-The database calls /api/review-alert with a one-time token (supabase/reviews_instant_upgrade.sql). The comment itself
+The database calls /api/review-alert with a one-time token (supabase/reviews_courses_photos_upgrade.sql). The comment itself
 is read back from that database with the token, so nobody can use the address to send text of their own.
 """
 
@@ -40,6 +40,7 @@ REASONS = {
     "advert": "It looks like an advert.",
     "repeat": "The same text was sent before.",
     "nonsense": "It looks meaningless.",
+    "edited": "You took it down before, and its writer has changed it since.",
 }
 
 
@@ -58,13 +59,18 @@ def read_review(site: dict, token: UUID) -> dict | None:
 def build_message(site: dict, review: dict) -> EmailMessage:
     shown = bool(review.get("shown"))
     rating = review.get("rating")
+    picture = bool(review.get("picture"))
+    edited = bool(review.get("edited"))
     lines = [
         "This comment is on the site now. If it is abusive or has nothing to do with us, take it down in the admin panel."
         if shown
         else "This comment is NOT on the site. It waits for your decision. " + REASONS.get(review.get("held_for"), ""),
+        *(["It has a picture. Please look at it in the admin panel."] if picture else []),
+        *(["This is a changed version of an earlier comment."] if edited else []),
         "",
         f"Name: {review.get('name') or 'not given'}",
         f"About: {review.get('about') or '-'}",
+        f"Place: {review.get('place') or '-'}",
         f"Rating: {rating}/5" if rating else "Rating: none",
         "",
         review.get("comment") or "(no comment, only a rating)",
@@ -72,7 +78,11 @@ def build_message(site: dict, review: dict) -> EmailMessage:
         f"Admin panel: {site['where']}",
     ]
     mail = EmailMessage(policy=mailer._MAIL_POLICY)
-    mail["Subject"] = f"{site['label']}: " + ("new comment on the site" if shown else "a comment waits for your decision")
+    mail["Subject"] = f"{site['label']}: " + (
+        "a comment waits for your decision" if not shown
+        else "a comment was changed" if edited
+        else "new comment on the site"
+    )
     mail["From"] = formataddr(("Zun Synthesis Academy", mailer.from_address()))
     mail["To"] = site["to"]()
     mail.set_content("\n".join(lines))

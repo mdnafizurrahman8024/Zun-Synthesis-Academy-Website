@@ -2434,7 +2434,7 @@
   // ---------------------------------------------------------------------------
   // Tab: Student Feedback & Reviews Moderation
   // ---------------------------------------------------------------------------
-  var REVIEW_HELD = { words: 'may contain abuse', contact: 'has a link, email or phone number', advert: 'looks like an advert', nonsense: 'looks meaningless' };
+  var REVIEW_HELD = { edited: 'changed by its writer after you took it down', words: 'may contain abuse', contact: 'has a link, email or phone number', advert: 'looks like an advert', nonsense: 'looks meaningless' };
   async function loadReviews() {
     var msg = $('zsaRevModMsg');
     hideEl(msg);
@@ -2442,15 +2442,41 @@
       var ctx = await getSupabaseAndSession();
       var res = await ctx.client
         .from('course_reviews')
-        .select('*')
+        .select('*, photo:course_review_photos(review_id)')
         .order('created_at', { ascending: false })
         .limit(300);
       if (res.error) throw res.error;
-      allReviews = res.data || [];
+      allReviews = (res.data || []).map(function (r) { r.photo = [].concat(r.photo || [])[0] || null; return r; });
       renderReviews();
     } catch (err) {
       showToast(msg, err.message || 'Could not load reviews.', 'error');
     }
+  }
+
+  // The picture of a review: shown with it at once, taken down here.
+  function reviewPhoto(r) {
+    var row = document.createElement('div');
+    row.className = 'flex flex-wrap items-start gap-3';
+    var img = document.createElement('img');
+    img.alt = 'Picture sent with this review';
+    img.className = 'w-48 max-h-56 min-h-16 object-contain rounded-xl bg-slate-200/60 dark:bg-white/5';
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300';
+    b.textContent = 'Delete picture only';
+    b.addEventListener('click', async function () {
+      if (!confirm('Delete this picture for good? The review stays.')) return;
+      var ctx = await getSupabaseAndSession();
+      var res = await ctx.client.from('course_review_photos').delete().eq('review_id', r.id).select('review_id');
+      if (res.error || !res.data.length) return showToast($('zsaRevModMsg'), res.error ? res.error.message : 'Nothing was changed.', 'error');
+      await loadReviews();
+      showToast($('zsaRevModMsg'), 'Deleted the picture.', 'success');
+    });
+    row.append(img, b);
+    getSupabaseAndSession().then(function (ctx) {
+      return ctx.client.from('course_review_photos').select('data').eq('review_id', r.id);
+    }).then(function (res) { if (res.data && res.data[0]) img.src = res.data[0].data; }).catch(function () {});
+    return row;
   }
 
   function renderReviews() {
@@ -2483,7 +2509,9 @@
         '</div>' +
         (!r.is_approved && REVIEW_HELD[r.held_for] ? '<p class="text-xs font-semibold text-amber-800 dark:text-amber-300">Held back: ' + REVIEW_HELD[r.held_for] + '</p>' : '') +
         '<p class="text-sm text-slate-800 dark:text-slate-200">' + (r.comment ? '&ldquo;' + esc(r.comment) + '&rdquo;' : 'Rating only') + '</p>' +
-        '<p class="text-xs text-slate-500"><strong>' + esc(r.student_name) + '</strong>' + (r.course_title ? ' · ' + esc(r.course_title) : '') + (r.affiliation ? ' · ' + esc(r.affiliation) : '') + '</p>';
+        '<p class="text-xs text-slate-500"><strong>' + esc(r.student_name) + '</strong>' + (r.scope === 'overall' ? ' · The academy as a whole' : r.course_title ? ' · ' + esc(r.course_title) : '') + (r.affiliation ? ' · ' + esc(r.affiliation) : '') +
+        (r.district ? ' · ' + esc([r.upazila, r.district].filter(Boolean).join(', ')) : '') + '</p>';
+      if (r.photo) card.appendChild(reviewPhoto(r));
 
       var btns = document.createElement('div');
       btns.className = 'flex flex-wrap gap-2 pt-1';

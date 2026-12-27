@@ -27,17 +27,23 @@
     return String(value || '').replace(/[\\%_]/g, '\\$&');
   }
 
+  // "Md Nafizur Rahman" is known as Nafizur, not as Md: titles and first parts that many people share are passed over.
+  var COMMON_FIRST = /^(md|mohd|mohammad|mohammed|muhammad|mst|most|mosa|mosammat|musammat|mr|mrs|ms|miss|dr|prof|engr|মো|মোঃ|মোহাম্মদ|মুহাম্মদ|মোছা|মোছাঃ|মোসা|মোসাঃ|মোসাম্মৎ|ডা|ডাঃ|ড|প্রফেসর)[.:]*$/i;
+  function nameWords(name) {
+    var words = String(name || '').replace(/(\.)(?=\S)/g, '. ').trim().split(/\s+/).filter(Boolean);
+    while (words.length > 1 && COMMON_FIRST.test(words[0])) words.shift();
+    return words;
+  }
+
   function initialsFrom(name, email) {
-    var base = String(name || email || 'ZS').trim();
-    var parts = base.split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-    return base.slice(0, 2).toUpperCase();
+    var words = nameWords(name);
+    if (!words.length) return String(email || 'ZS').slice(0, 2).toUpperCase();
+    var first = Array.from(words[0])[0];
+    return (first + (words.length > 1 ? Array.from(words[words.length - 1])[0] : '')).toUpperCase();
   }
 
   function shortDisplayName(name, email) {
-    var clean = String(name || '').trim();
-    if (clean) return clean.split(/\s+/)[0];
-    return String(email || 'Account').split('@')[0];
+    return nameWords(name)[0] || String(email || 'Account').split('@')[0];
   }
 
   function evaluatePasswordStrength(pw) {
@@ -616,9 +622,11 @@
       '<div class="min-w-0 flex-1 space-y-1.5">' +
       '<div class="flex flex-wrap items-center gap-2">' +
       '<label for="profileAvatarInput" class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold hover:border-primary transition-colors"><i class="fas fa-camera text-primary"></i><span>Upload Profile Photo</span></label>' +
+      '<button id="profileAvatarRemove" type="button" class="' + (profile.avatar_url ? '' : 'hidden ') + 'px-3.5 py-1.5 rounded-full border border-slate-300 dark:border-white/15 text-xs font-semibold hover:border-red-400">Remove Photo</button>' +
       '<input id="profileAvatarInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">' +
       '<span class="text-[11px] text-slate-500">JPEG, PNG or WebP &middot; Max 1 MB (auto-optimized to WebP)</span>' +
       '</div>' +
+      '<p class="text-[11px] text-slate-500">Your photo, or the first letters of your name, appears beside your reviews and in the community.</p>' +
       '<p id="profileAvatarStatus" class="hidden text-xs font-medium" role="status"></p>' +
       '</div></div>' +
       '<form id="zsaProfileForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">' +
@@ -769,7 +777,9 @@
             .single();
           if (upRes.error) throw upRes.error;
           currentProfile = upRes.data;
+          $('profileAvatarRemove').classList.remove('hidden');
           updateNavbar();
+          if (global.ZSA.reviews) global.ZSA.reviews.loadApprovedReviews();
           st.textContent = compressed.summary + ' · Photo updated!';
           st.className = 'text-xs font-medium text-emerald-600 dark:text-emerald-400';
         } catch (err) {
@@ -777,6 +787,28 @@
           st.className = 'text-xs font-medium text-red-600 dark:text-red-400';
         } finally {
           avatarInput.value = '';
+        }
+      });
+      $('profileAvatarRemove').addEventListener('click', async function () {
+        var btn = this;
+        var st = $('profileAvatarStatus');
+        btn.disabled = true;
+        try {
+          var client = await getAuthClient();
+          var res = await client.from('profiles').update({ avatar_url: '' }).eq('id', currentSession.user.id).select(PROFILE_SELECT).single();
+          if (res.error) throw res.error;
+          currentProfile = res.data;
+          previewBox.textContent = initialsFrom(currentProfile.full_name, currentProfile.email);
+          btn.classList.add('hidden');
+          updateNavbar();
+          if (global.ZSA.reviews) global.ZSA.reviews.loadApprovedReviews();
+          st.textContent = 'Photo removed. The first letters of your name are shown instead.';
+          st.className = 'text-xs font-medium text-emerald-600 dark:text-emerald-400';
+        } catch (err) {
+          st.textContent = friendlyError(err);
+          st.className = 'text-xs font-medium text-red-600 dark:text-red-400';
+        } finally {
+          btn.disabled = false;
         }
       });
     }
@@ -1602,6 +1634,7 @@
     getClient: getAuthClient,
     getSession: function () { return currentSession; },
     getProfile: function () { return currentProfile; },
+    initials: initialsFrom,
     openDashboard: global.openStudentDashboard,
     openAuthModal: openJoinModal,
     signOut: handleSignOut,

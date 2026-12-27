@@ -5,6 +5,21 @@
   var BAD = 'text-sm rounded-xl px-3.5 py-2.5 mb-4 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300 border border-red-200 dark:border-red-500/20';
   var GOOD = 'text-sm rounded-xl px-3.5 py-2.5 mb-4 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/20';
 
+  var FIELD = 'w-full rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white';
+  var LABEL = 'block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1';
+  // What save_course_review() refuses: supabase/reviews_courses_photos_upgrade.sql
+  var ERRORS = {
+    review_too_many: 'No more reviews or changes can be sent today. Please come back tomorrow.',
+    review_photo_full: 'No more pictures can be taken today. Send your review without one, or try tomorrow.',
+    review_place: 'Choose your district and upazila from the list.',
+    review_course: 'This course is no longer open for new reviews.',
+    review_sign_in: 'Please sign in again to send your review.',
+  };
+  var mine = []; // this student's own reviews
+  var current = null; // the one in the form
+  var photo = null; // null keeps the picture, '' takes it away, anything else is new
+  var places = [];
+
   function $(id) {
     return document.getElementById(id);
   }
@@ -16,6 +31,118 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  function say(en) {
+    return global.ZSA && global.ZSA.i18n ? global.ZSA.i18n.t(en) : en;
+  }
+
+  function database(path) {
+    var cfg = global.ZSA_SUPABASE_CONFIG;
+    return fetch(cfg.url.replace(/\/+$/, '') + '/rest/v1/' + path, { headers: { apikey: cfg.publishableKey } }).then(function (resp) {
+      if (!resp.ok) throw new Error('fetch failed');
+      return resp.json();
+    });
+  }
+
+  // ---- Places: [English, Bangla, [[English, Bangla]]], loaded only when a card or the form needs them ----
+  var OUTSIDE = ['Outside', 'বাংলাদেশের বাইরে', []];
+  var placesReady = null;
+  function loadPlaces() {
+    placesReady = placesReady || new Promise(function (done) {
+      var tag = document.createElement('script');
+      tag.src = '/js/zsa-places.js';
+      tag.onload = function () { places = global.ZSA_PLACES || []; done(); };
+      tag.onerror = function () { placesReady = null; done(); };
+      document.head.appendChild(tag);
+    });
+    return placesReady;
+  }
+  function inBangla() {
+    return Boolean(global.ZSA && global.ZSA.i18n && global.ZSA.i18n.getLang() === 'bn');
+  }
+  function placeLabel(x, bangla) {
+    return bangla ? x[1] : x[0] === 'Outside' ? 'Outside Bangladesh' : x[0];
+  }
+  function pick(list, text) {
+    var want = String(text || '').trim().toLowerCase();
+    return want && list.find(function (x) { return x[0].toLowerCase() === want || x[1].toLowerCase() === want || placeLabel(x, false).toLowerCase() === want; });
+  }
+  function district(text) {
+    return pick(places.concat([OUTSIDE]), text);
+  }
+  function placeText(r, bangla) {
+    var d = district(r.district);
+    if (!d) return '';
+    var u = pick(d[2], r.upazila);
+    return (u ? placeLabel(u, bangla) + ', ' : '') + placeLabel(d, bangla);
+  }
+  function fillOptions(box, list) {
+    box.replaceChildren.apply(box, list.map(function (x) {
+      var o = document.createElement('option');
+      o.value = placeLabel(x, inBangla()); // the other language beside it, so either can be typed
+      o.label = placeLabel(x, !inBangla());
+      return o;
+    }));
+  }
+  function showUpazilas() {
+    var d = district($('zsaReviewDistrict').value);
+    var box = $('zsaReviewUpazila');
+    fillOptions($('zsaReviewUpazilas'), d ? d[2] : []);
+    box.disabled = !d || !d[2].length;
+    if (box.disabled) box.value = '';
+  }
+
+  // ---- Pictures ----
+  // A small copy, redrawn so that the place and camera details inside the photo are gone.
+  async function shrink(file) {
+    var img = await createImageBitmap(file);
+    for (var side = 1000; side >= 400; side -= 200) {
+      var k = Math.min(1, side / Math.max(img.width, img.height));
+      var c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * k));
+      c.height = Math.max(1, Math.round(img.height * k));
+      var g = c.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      var data = c.toDataURL('image/webp', 0.78);
+      if (data.indexOf('data:image/webp') !== 0) data = c.toDataURL('image/jpeg', 0.78);
+      if (data.length <= 270000) return data;
+    }
+    throw new Error('too big');
+  }
+  function enlarge(src) {
+    var box = document.createElement('dialog');
+    box.className = 'review-big';
+    var shut = document.createElement('button');
+    shut.type = 'button';
+    shut.setAttribute('aria-label', say('Close the picture'));
+    shut.innerHTML = '<i class="fas fa-times" aria-hidden="true"></i>';
+    var img = document.createElement('img');
+    img.src = src;
+    img.alt = '';
+    box.append(img, shut);
+    box.addEventListener('click', function (e) { if (e.target !== img) box.close(); });
+    box.addEventListener('close', function () { box.remove(); });
+    document.body.appendChild(box);
+    box.showModal();
+  }
+  // The cards get their pictures when the section comes near the screen.
+  function loadPictures(grid) {
+    var seen = new IntersectionObserver(function (entries) {
+      if (!entries.some(function (e) { return e.isIntersecting; })) return;
+      seen.disconnect();
+      var ids = Array.from(new Set(Array.from(grid.querySelectorAll('[data-photo]')).map(function (b) { return b.dataset.photo; })));
+      ids.forEach(function (id) {
+        var boxes = grid.querySelectorAll('[data-photo="' + id + '"]');
+        database('course_review_photos?select=data&review_id=eq.' + encodeURIComponent(id)).then(function (rows) {
+          if (!rows[0]) throw new Error('no picture');
+          boxes.forEach(function (b) { b.firstElementChild.src = rows[0].data; b.onclick = function () { enlarge(rows[0].data); }; });
+        }).catch(function () { boxes.forEach(function (b) { b.remove(); }); });
+      });
+    }, { rootMargin: '300px' });
+    seen.observe($('reviews') || grid);
   }
 
   function renderStars(rating) {
@@ -53,7 +180,10 @@
       '<h3 class="text-xl sm:text-2xl font-heading font-bold text-slate-900 dark:text-white mb-1">Share Your Feedback</h3>' +
       '<p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-5">Give a rating, a comment, or both. Your name appears with it on the homepage.</p>' +
       '<div id="zsaReviewFormMsg" class="hidden text-sm rounded-xl px-3.5 py-2.5 mb-4" role="status"></div>' +
-      '<form id="zsaReviewForm" class="space-y-4">' +
+      '<form id="zsaReviewForm" class="space-y-4" novalidate>' +
+      '<div><label for="zsaReviewCourse" class="' + LABEL + '">What is it about?</label>' +
+      '<select id="zsaReviewCourse" class="' + FIELD + '"></select>' +
+      '<p id="zsaReviewMine" class="hidden mt-2 text-xs font-semibold text-slate-600 dark:text-slate-300"></p></div>' +
       '<div>' +
       '<label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Rating</label>' +
       '<div class="flex flex-wrap items-center -ml-2">' +
@@ -62,13 +192,21 @@
       }).join('') +
       '<span id="zsaReviewRatingLabel" class="ml-2 text-xs font-semibold text-slate-600 dark:text-slate-300">No rating</span>' +
       '</div></div>' +
-      '<div><label for="zsaReviewCourse" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Course / Program (optional)</label>' +
-      '<input id="zsaReviewCourse" type="text" maxlength="160" placeholder="e.g. Next Generation Sequencing" class="w-full rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"></div>' +
       '<div><label for="zsaReviewAffiliation" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Role / Institution (optional)</label>' +
       '<input id="zsaReviewAffiliation" type="text" maxlength="160" placeholder="e.g. DVM Student, University of Rajshahi" class="w-full rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"></div>' +
       '<div><label for="zsaReviewComment" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Your Feedback</label>' +
       '<textarea id="zsaReviewComment" rows="4" maxlength="1000" placeholder="What helped you, and what should we improve?" class="w-full rounded-xl px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-dark-900/60 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"></textarea></div>' +
-      '<button id="zsaReviewSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-bold text-sm hover:opacity-95 disabled:opacity-60">Submit Feedback</button>' +
+      '<div class="grid sm:grid-cols-2 gap-4">' +
+      '<div><label for="zsaReviewDistrict" class="' + LABEL + '">District</label>' +
+      '<input id="zsaReviewDistrict" list="zsaReviewDistricts" maxlength="60" autocomplete="off" placeholder="Type or choose" class="' + FIELD + '"><datalist id="zsaReviewDistricts"></datalist></div>' +
+      '<div><label for="zsaReviewUpazila" class="' + LABEL + '">Upazila (optional)</label>' +
+      '<input id="zsaReviewUpazila" list="zsaReviewUpazilas" maxlength="60" autocomplete="off" placeholder="District first" class="' + FIELD + ' disabled:opacity-60"><datalist id="zsaReviewUpazilas"></datalist></div></div>' +
+      '<div><label for="zsaReviewPhoto" class="' + LABEL + '">Picture (optional)</label>' +
+      '<input id="zsaReviewPhoto" type="file" accept="image/jpeg,image/png,image/webp" class="w-full text-sm text-slate-600 dark:text-slate-300 file:mr-3 file:min-h-11 file:px-4 file:rounded-xl file:border file:border-solid file:border-slate-300 dark:file:border-white/20 file:bg-transparent file:text-slate-700 dark:file:text-slate-200 file:font-semibold">' +
+      '<img id="zsaReviewShot" alt="" class="hidden mt-3 max-h-48 rounded-xl">' +
+      '<button id="zsaReviewDrop" type="button" class="hidden min-h-11 text-sm font-semibold underline text-slate-600 dark:text-slate-300">Remove picture</button></div>' +
+      '<div class="flex flex-wrap gap-3"><button id="zsaReviewSubmitBtn" type="submit" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-bold text-sm hover:opacity-95 disabled:opacity-60">Submit Feedback</button>' +
+      '<button id="zsaReviewDelete" type="button" class="hidden py-3 px-5 rounded-xl border border-red-300 dark:border-red-500/40 text-red-600 dark:text-red-300 font-semibold text-sm">Delete review</button></div>' +
       '</form></div>';
     document.body.appendChild(modal);
 
@@ -78,6 +216,11 @@
       btn.addEventListener('click', function () { var n = Number(btn.dataset.reviewStar); updateModalStars(n === selectedRating ? 0 : n); });
     });
     $('zsaReviewForm').addEventListener('submit', handleSubmit);
+    $('zsaReviewCourse').addEventListener('change', function () { hideMessage(); fill(this.value); });
+    $('zsaReviewDistrict').addEventListener('input', function () { $('zsaReviewUpazila').value = ''; showUpazilas(); });
+    $('zsaReviewPhoto').addEventListener('change', choosePhoto);
+    $('zsaReviewDrop').addEventListener('click', function () { photo = current && current.photo ? '' : null; $('zsaReviewPhoto').value = ''; showShot(''); $('zsaReviewPhoto').focus(); });
+    $('zsaReviewDelete').addEventListener('click', handleDelete);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
     updateModalStars(0);
     return modal;
@@ -91,68 +234,174 @@
     }
   }
 
-  function openModal() {
-    var session = global.ZSA && global.ZSA.auth && global.ZSA.auth.getSession();
+  function message(text, good) {
+    var msg = $('zsaReviewFormMsg');
+    msg.textContent = text;
+    msg.className = good ? GOOD : BAD;
+    msg.scrollIntoView({ block: 'nearest' });
+  }
+  function hideMessage() {
+    $('zsaReviewFormMsg').classList.add('hidden');
+  }
+  function showShot(src) {
+    var img = $('zsaReviewShot');
+    img.classList.toggle('hidden', !src);
+    $('zsaReviewDrop').classList.toggle('hidden', !src);
+    if (src) img.src = src; else img.removeAttribute('src');
+  }
+  async function choosePhoto() {
+    var file = $('zsaReviewPhoto').files[0];
+    if (!file) return;
+    try {
+      photo = await shrink(file);
+      showShot(photo);
+      hideMessage();
+    } catch (_) {
+      $('zsaReviewPhoto').value = '';
+      message('This picture cannot be opened. Use a JPG, PNG or WebP.');
+    }
+  }
+
+  // One account: one review of the academy as a whole, and one for each course.
+  function fill(scope) {
+    var before = current;
+    current = mine.find(function (r) { return r.scope === scope; }) || null;
+    var note = $('zsaReviewMine');
+    note.classList.toggle('hidden', !current);
+    $('zsaReviewDelete').classList.toggle('hidden', !current);
+    $('zsaReviewSubmitBtn').textContent = current ? 'Save changes' : 'Submit Feedback';
+    if (current) {
+      note.textContent = !current.shown ? 'This is your earlier review. It appears after our team has read it.'
+        : 'This is your earlier review. You can change or delete it here.';
+    } else if (!before) {
+      return; // another course chosen while writing: the text stays
+    }
+    var place = current || mine[0] || {};
+    var d = district(place.district);
+    $('zsaReviewComment').value = current ? current.comment : '';
+    if (current) $('zsaReviewAffiliation').value = current.affiliation;
+    updateModalStars(current && current.rating ? current.rating : 0);
+    $('zsaReviewDistrict').value = d ? placeLabel(d, inBangla()) : '';
+    showUpazilas();
+    var u = d && pick(d[2], place.upazila);
+    $('zsaReviewUpazila').value = u ? placeLabel(u, inBangla()) : '';
+    photo = null;
+    $('zsaReviewPhoto').value = '';
+    showShot(current && current.photo);
+  }
+
+  async function loadMine() {
+    var client = await global.ZSA.auth.getClient();
+    var res = await client.rpc('my_course_reviews');
+    if (res.error) throw res.error;
+    mine = res.data || [];
+  }
+
+  function listCourses(programs, chosen) {
+    var box = $('zsaReviewCourse');
+    var rows = [['overall', say('The academy as a whole')]].concat(programs.map(function (p) { return [p.id, p.title]; }));
+    mine.forEach(function (r) { // a course that is closed now
+      if (!rows.some(function (x) { return x[0] === r.scope; })) rows.push([r.scope, r.course_title]);
+    });
+    box.replaceChildren.apply(box, rows.map(function (x) { return new Option(x[1], x[0]); }));
+    box.value = rows.some(function (x) { return x[0] === chosen; }) ? chosen : 'overall';
+  }
+
+  async function openModal() {
+    var auth = global.ZSA && global.ZSA.auth;
+    var session = auth && auth.getSession();
     if (!session || !session.user) {
-      if (global.ZSA && global.ZSA.auth) {
-        global.ZSA.auth.openAuthModal('login');
-      }
+      if (auth) auth.openAuthModal('login');
       return;
     }
     var modal = ensureModal();
-    var msg = $('zsaReviewFormMsg');
-    if (msg) msg.classList.add('hidden');
-    var profile = global.ZSA.auth.getProfile && global.ZSA.auth.getProfile();
-    if (profile && profile.institution && !$('zsaReviewAffiliation').value) {
-      $('zsaReviewAffiliation').value = profile.institution;
-    }
-    updateModalStars(0);
+    var chosen = $('zsaReviewCourse').value || 'overall';
+    hideMessage();
+    $('zsaReviewForm').reset();
+    mine = [];
+    current = {}; // so that fill() starts from an empty form
+    listCourses([], 'overall');
+    fill('overall');
+    var profile = auth.getProfile && auth.getProfile();
+    $('zsaReviewAffiliation').value = (profile && profile.institution) || '';
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    var btn = $('zsaReviewSubmitBtn');
+    btn.disabled = true; // until this student's own reviews are here
+    try {
+      var got = await Promise.all([global.ZSA.checkout && global.ZSA.checkout.loadPrograms ? global.ZSA.checkout.loadPrograms() : [], loadMine(), loadPlaces()]);
+      if (!places.length) throw new Error('no places');
+      fillOptions($('zsaReviewDistricts'), places.concat([OUTSIDE]));
+      listCourses(got[0], chosen);
+      current = current || {};
+      fill($('zsaReviewCourse').value);
+      btn.disabled = false;
+    } catch (_) {
+      message('Your reviews could not be loaded. Check the internet and open this window again.');
+    }
+  }
+
+  function explain(err, other) {
+    var text = String((err && err.message) || '');
+    var known = Object.keys(ERRORS).find(function (k) { return text.indexOf(k) !== -1; });
+    return known ? ERRORS[known] : other;
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
-    var msg = $('zsaReviewFormMsg');
     var btn = $('zsaReviewSubmitBtn');
-    var course = $('zsaReviewCourse').value.trim();
-    var aff = $('zsaReviewAffiliation').value.trim();
+    var scope = $('zsaReviewCourse').value;
     var comment = $('zsaReviewComment').value.trim();
+    var d = district($('zsaReviewDistrict').value);
+    var typed = $('zsaReviewUpazila').value.trim();
+    var u = d && pick(d[2], typed);
 
-    if (!selectedRating && !comment) {
-      msg.textContent = 'Please choose a rating or write something.';
-      msg.className = BAD;
-      return;
-    }
+    if (!selectedRating && !comment) return message('Please choose a rating or write something.');
+    if (!d) { $('zsaReviewDistrict').focus(); return message('Choose your district from the list.'); }
+    if (typed && !u) { $('zsaReviewUpazila').focus(); return message('That upazila is not in the list. Choose one from the list or leave it empty.'); }
 
+    var changing = Boolean(current);
     btn.disabled = true;
     btn.textContent = 'Submitting…';
     try {
-      var session = global.ZSA.auth.getSession();
-      var profile = (global.ZSA.auth.getProfile && global.ZSA.auth.getProfile()) || {};
       var client = await global.ZSA.auth.getClient();
-      var res = await client.from('course_reviews').insert({
-        user_id: session.user.id,
-        student_name: profile.full_name || (session.user.user_metadata && session.user.user_metadata.full_name) || session.user.email.split('@')[0],
-        affiliation: aff,
-        course_title: course,
-        rating: selectedRating || null,
-        comment: comment,
-        is_approved: false, // the database decides: supabase/reviews_instant_upgrade.sql
-      }).select('is_approved');
+      var res = await client.rpc('save_course_review', {
+        p_scope: scope, p_rating: selectedRating || null, p_comment: comment, p_affiliation: $('zsaReviewAffiliation').value,
+        p_district: d[0], p_upazila: u ? u[0] : '', p_photo: photo,
+      });
       if (res.error) throw res.error;
-      $('zsaReviewForm').reset();
-      updateModalStars(0);
-      var live = Boolean(res.data && res.data[0] && res.data[0].is_approved);
-      msg.textContent = live ? 'Thank you! Your feedback is on the homepage now.' : 'Thank you! Our team will read your feedback before it appears.';
-      if (live) loadApprovedReviews();
-      msg.className = GOOD;
+      try { await loadMine(); } catch (_) {} // it is saved; only the form could not be refreshed
+      current = current || {};
+      fill(scope);
+      var live = res.data.status === 'shown';
+      message(!live ? 'Thank you! Our team will read your feedback before it appears.'
+        : changing ? 'Your changes are saved.' : 'Thank you! Your feedback is on the homepage now.', true);
+      loadApprovedReviews();
     } catch (err) {
-      msg.textContent = (err && err.message) || 'Could not submit feedback right now.';
-      msg.className = BAD;
+      message(explain(err, 'Could not send your feedback. Your text is still here: check the internet and try again.'));
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Submit Feedback';
+      btn.textContent = current ? 'Save changes' : 'Submit Feedback';
+    }
+  }
+
+  async function handleDelete() {
+    if (!global.confirm(say('This review and its picture will be deleted for good. Delete them?'))) return;
+    var btn = $('zsaReviewDelete');
+    var scope = $('zsaReviewCourse').value;
+    btn.disabled = true;
+    try {
+      var client = await global.ZSA.auth.getClient();
+      var res = await client.rpc('delete_my_course_review', { p_scope: scope });
+      if (res.error) throw res.error;
+      mine = mine.filter(function (r) { return r.scope !== scope; });
+      fill(scope);
+      message('Your review has been deleted.', true);
+      loadApprovedReviews();
+    } catch (_) {
+      message('It was not deleted. Check the internet and try again.');
+    } finally {
+      btn.disabled = false;
     }
   }
 
@@ -165,13 +414,27 @@
     strip.classList.toggle('is-moving', moving);
     pause.hidden = !moving;
     if (!moving) return;
+    strip.classList.remove('is-still');
+    pause.textContent = 'Pause';
     Array.prototype.slice.call(grid.children).forEach(function (card) {
       var twin = card.cloneNode(true);
       twin.setAttribute('aria-hidden', 'true');
+      twin.querySelectorAll('button').forEach(function (b) { b.tabIndex = -1; });
       grid.appendChild(twin);
     });
     grid.style.setProperty('--time', count * 9 + 's');
     pause.onclick = function () { pause.textContent = strip.classList.toggle('is-still') ? 'Move again' : 'Pause'; };
+  }
+
+  // The writer's profile picture, or the first letters of the name.
+  function face(r) {
+    var letters = global.ZSA.auth && global.ZSA.auth.initials ? global.ZSA.auth.initials(r.student_name) : String(r.student_name || '').slice(0, 1);
+    return '<span class="review-face bg-gradient-to-br from-primary to-secondary" aria-hidden="true"><span data-no-i18n>' + esc(letters) + '</span>' +
+      (r.avatar ? '<img src="' + esc(r.avatar) + '" alt="" referrerpolicy="no-referrer">' : '') + '</span>';
+  }
+
+  function hasPhoto(r) {
+    return Array.isArray(r.photo) ? r.photo.length > 0 : Boolean(r.photo);
   }
 
   async function loadApprovedReviews() {
@@ -183,14 +446,10 @@
     if (!cfg || !cfg.url || !cfg.publishableKey) return;
 
     try {
-      var resp = await fetch(
-        cfg.url.replace(/\/+$/, '') + '/rest/v1/course_reviews?is_approved=eq.true&select=student_name,affiliation,course_title,rating,comment,is_featured,created_at&order=is_featured.desc,created_at.desc&limit=300',
-        { headers: { apikey: cfg.publishableKey } }
-      );
-      if (!resp.ok) throw new Error('fetch failed');
-      var rows = await resp.json();
+      var rows = await database('course_reviews?is_approved=eq.true&select=id,student_name,affiliation,course_title,scope,rating,comment,district,upazila,is_featured,created_at,avatar,photo:course_review_photos(review_id)&order=is_featured.desc,created_at.desc&limit=300');
       if (!Array.isArray(rows) || rows.length === 0) {
         if (summary) summary.textContent = '0 Reviews';
+        setMoving(grid, 0);
         grid.innerHTML =
           '<div class="col-span-full rounded-3xl border border-dashed border-slate-300 dark:border-white/15 bg-white/55 dark:bg-slate-800/45 p-8 text-center">' +
           '<p class="font-semibold text-slate-700 dark:text-slate-200">No learner reviews yet.</p>' +
@@ -202,29 +461,37 @@
       var rated = rows.filter(function (r) { return r.rating; });
       var avg = rated.reduce(function (acc, r) { return acc + Number(r.rating); }, 0) / (rated.length || 1);
       if (summary) summary.textContent = (rated.length ? avg.toFixed(1) + ' / 5 · ' : '') + rows.length + (rows.length === 1 ? ' Review' : ' Reviews');
-      var cards = rows.filter(function (r) { return r.comment; }).slice(0, 12);
+      var cards = rows.filter(function (r) { return r.comment || hasPhoto(r); }).slice(0, 12);
+      if (cards.some(function (r) { return r.district; })) await loadPlaces();
       if (!cards.length) return; // ratings only: the total above tells it
 
       grid.innerHTML = '';
       cards.forEach(function (r) {
         var card = document.createElement('article');
-        card.className = 'min-w-0 rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-800/75 backdrop-blur-xl p-6 sm:p-7 shadow-lg shadow-slate-900/5 flex flex-col justify-between';
+        card.className = 'min-w-0 rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-800/75 backdrop-blur-xl shadow-lg shadow-slate-900/5 overflow-hidden flex flex-col' + (hasPhoto(r) ? ' has-photo' : '');
+        var about = r.scope === 'overall' ? 'The academy as a whole' : r.course_title;
+        var bangla = placeText(r, true);
         card.innerHTML =
-          '<div>' +
+          (hasPhoto(r) ? '<button type="button" class="review-pic" aria-label="Enlarge the picture" data-photo="' + esc(r.id) + '"><img alt=""></button>' : '') +
+          '<div class="min-w-0 flex-1 flex flex-col justify-between p-6 sm:p-7"><div>' +
           '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
           (r.rating ? '<div class="flex items-center gap-1 text-sm" role="img" aria-label="Rated ' + esc(r.rating) + ' out of 5">' + renderStars(r.rating) + '</div>' : '') +
           (r.is_featured ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-700 dark:text-sky-300">Featured</span>' : '') +
           '</div>' +
-          '<blockquote class="review-text text-base leading-relaxed text-slate-700 dark:text-slate-200">&ldquo;' + esc(r.comment) + '&rdquo;</blockquote>' +
+          (r.comment ? '<blockquote class="review-text text-base leading-relaxed text-slate-700 dark:text-slate-200">&ldquo;' + esc(r.comment) + '&rdquo;</blockquote>' : '') +
           '</div>' +
-          '<div class="mt-6 border-t border-slate-200 dark:border-white/10 pt-4">' +
+          '<div class="mt-6 border-t border-slate-200 dark:border-white/10 pt-4 flex items-start gap-3">' + face(r) + '<div class="min-w-0">' +
           '<p class="font-bold text-slate-900 dark:text-white">' + esc(r.student_name) + '</p>' +
-          (r.course_title ? '<p class="mt-0.5 text-sm text-primary">' + esc(r.course_title) + '</p>' : '') +
+          (about ? '<p class="mt-0.5 text-sm text-primary">' + esc(about) + '</p>' : '') +
           (r.affiliation ? '<p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">' + esc(r.affiliation) + '</p>' : '') +
-          '</div>';
+          (bangla ? '<p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400" data-zsa-html-bn="' + esc(bangla) + '">' + esc(placeText(r, false)) + '</p>' : '') +
+          '</div></div></div>';
+        var own = card.querySelector('.review-face img');
+        if (own) own.onerror = function () { this.remove(); }; // the letters are underneath
         grid.appendChild(card);
       });
       setMoving(grid, cards.length);
+      loadPictures(grid);
     } catch (_) {
       if (summary) summary.textContent = '0 Reviews';
     }

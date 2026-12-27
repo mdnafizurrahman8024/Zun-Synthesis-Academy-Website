@@ -32,6 +32,16 @@ class ReviewAlertTest(unittest.TestCase):
         self.assertIn("waits for your decision", mail["Subject"])
         self.assertIn("may contain abuse", mail.get_content())
 
+    def test_a_picture_and_a_change_are_named(self):
+        _, _, post = self.send({"name": "a", "rating": 5, "comment": "hi", "shown": True, "place": "Sreepur, Magura", "picture": True, "edited": True})
+        mail = post.call_args[0][0]
+        self.assertIn("was changed", mail["Subject"])
+        self.assertIn("has a picture", mail.get_content())
+        self.assertIn("Sreepur, Magura", mail.get_content())
+        self.assertIn("changed version", mail.get_content())
+        _, _, post = self.send({"name": "a", "rating": 5, "comment": "hi", "shown": True, "edited": True})
+        self.assertIn("was changed", post.call_args[0][0]["Subject"])
+
     def test_a_visitor_cannot_write_into_the_mail_headers(self):
         _, _, post = self.send({"name": "a\r\nBcc: b@c.d", "about": "x\nTo: e@f.g", "rating": 1, "comment": "hi", "shown": True})
         mail = post.call_args[0][0]
