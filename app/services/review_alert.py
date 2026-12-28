@@ -101,10 +101,31 @@ def build_payment_message(site: dict, pay: dict) -> EmailMessage:
             "",
             f"অ্যাডমিন: {site['where']}",
         ]
-    else:
-        subject = f"৳{pay.get('amount')} পেমেন্ট আপনার অনুমোদনের অপেক্ষায়"
+    elif pay.get("kind") == "refund":
+        subject = f"৳{pay.get('amount')} টাকা ফেরত দিতে হবে, {pay.get('refund_due_on') or '-'}-এর মধ্যে"
         lines = [
-            f"৳{pay.get('amount')} পেয়েছেন কি না, আপনার {METHODS.get(pay.get('method'), 'অ্যাকাউন্ট')} অ্যাপ বা এসএমএসে মিলিয়ে দেখুন। তারপর অনুমোদন বা বাতিল করুন।",
+            "একটি বুকিং বাতিল হয়েছে, টাকা আগেই নেওয়া ছিল। ৭ কর্মদিবসের মধ্যে টাকা ফেরত পাঠান।",
+            "",
+            f"কোথায় পাঠাবেন: {pay.get('refund_to') or '-'}",
+            f"শেষ তারিখ: {pay.get('refund_due_on') or '-'}",
+            f"কারণ: {pay.get('reason') or '-'}",
+            "",
+            f"এসেছিল: {METHODS.get(pay.get('method'), '-')}, {pay.get('sender') or '-'}, TrxID {pay.get('trx')}",
+            f"বুকিং: {pay.get('booking')}",
+            f"নাম: {pay.get('caller') or '-'}",
+            "",
+            f"টাকা পাঠানোর পর TrxID এখানে লিখুন: {site['where'].split('#')[0]}#refunds",
+        ]
+    else:
+        cancelled = pay.get("kind") == "cancelled"
+        subject = (
+            f"৳{pay.get('amount')} পেমেন্টের বুকিং বাতিল হয়েছে, টাকা এসেছে কি না দেখুন"
+            if cancelled
+            else f"৳{pay.get('amount')} পেমেন্ট আপনার অনুমোদনের অপেক্ষায়"
+        )
+        lines = [
+            *(["বুকিংটি তিনি বাতিল করেছেন। টাকা এসে থাকলে প্যানেলে “টাকা এসেছে, ফেরত দেব” চাপুন, না এলে “টাকা আসেনি”।", ""] if cancelled else []),
+            f"৳{pay.get('amount')} পেয়েছেন কি না, আপনার {METHODS.get(pay.get('method'), 'অ্যাকাউন্ট')} অ্যাপ বা এসএমএসে মিলিয়ে দেখুন।" + ("" if cancelled else " তারপর অনুমোদন বা বাতিল করুন।"),
             "",
             f"TrxID: {pay.get('trx')}",
             f"যেখান থেকে পাঠানো: {pay.get('sender') or '-'}",

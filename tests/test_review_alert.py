@@ -56,6 +56,16 @@ class ReviewAlertTest(unittest.TestCase):
         self.assertIn("300", mail["Subject"])
         self.assertIn("9BC4D7XYZ1", mail.get_content())
         self.assertIn("https://pranimedix.app/admin/#payment=p1", mail.get_content())
+        base = {"amount": 500, "method": "bkash", "sender": "01700000000", "trx": "9BC4D7XYZ1", "booking": "PMX-BK-AAAAA1", "caller": "Karim"}
+        _, _, post = self.send({**base, "kind": "refund", "refund_to": "Nagad 01800000000", "refund_due_on": "06 Jan 2027", "reason": "a\r\nBcc: b@c.d"}, site="pranimedix-payment")
+        mail = post.call_args[0][0]
+        self.assertIsNone(mail["Bcc"])
+        self.assertIn("06 Jan 2027", mail["Subject"])
+        self.assertIn("Nagad 01800000000", mail.get_content())
+        self.assertIn("https://pranimedix.app/admin/#refunds", mail.get_content())
+        _, _, post = self.send({**base, "kind": "cancelled", "id": "p2"}, site="pranimedix-payment")
+        self.assertIn("বাতিল", post.call_args[0][0]["Subject"])
+        self.assertIn("#payment=p2", post.call_args[0][0].get_content())
         _, _, post = self.send({"kind": "settings"}, site="pranimedix-payment")
         self.assertIn("নম্বর", post.call_args[0][0]["Subject"])
 
