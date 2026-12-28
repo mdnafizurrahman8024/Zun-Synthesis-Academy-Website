@@ -48,6 +48,24 @@ class ReviewAlertTest(unittest.TestCase):
         self.assertIsNone(mail["Bcc"])
         self.assertEqual(mail.get_all("To"), ["pranimedix@gmail.com"])
 
+    def test_a_payment_and_changed_numbers(self):
+        _, _, post = self.send({"kind": "payment", "id": "p1", "amount": 300, "method": "bkash", "sender": "01700000000", "trx": "9BC4D7XYZ1", "booking": "PMX-BK-AAAAA1", "caller": "a\r\nBcc: b@c.d", "doctor": "Dr. One", "slot": "x"}, site="pranimedix-payment")
+        mail = post.call_args[0][0]
+        self.assertEqual(mail.get_all("To"), ["pranimedix@gmail.com"])
+        self.assertIsNone(mail["Bcc"])
+        self.assertIn("300", mail["Subject"])
+        self.assertIn("9BC4D7XYZ1", mail.get_content())
+        self.assertIn("https://pranimedix.app/admin/#payment=p1", mail.get_content())
+        _, _, post = self.send({"kind": "settings"}, site="pranimedix-payment")
+        self.assertIn("নম্বর", post.call_args[0][0]["Subject"])
+
+    def test_the_database_function_of_each_site(self):
+        for site, name in (("pranimedix", "read_review_alert"), ("zsa", "read_review_alert"), ("pranimedix-payment", "read_payment_alert")):
+            with mock.patch.object(alert.urlrequest, "urlopen") as net:
+                net.return_value.__enter__.return_value.read.return_value = b"null"
+                self.assertIsNone(alert.read_review(alert.SITES[site], uuid4()))
+            self.assertTrue(net.call_args[0][0].full_url.endswith("/rpc/" + name))
+
     def test_nothing_is_sent_for_a_used_token_or_without_a_mail_server(self):
         done, _, post = self.send(None)
         self.assertFalse(done)

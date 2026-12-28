@@ -130,7 +130,7 @@ def send_contact_message(
 
 
 class ReviewAlertInput(BaseModel):
-    site: Literal["pranimedix", "zsa"]
+    site: Literal["pranimedix", "pranimedix-payment", "zsa"]
     token: UUID
 
 

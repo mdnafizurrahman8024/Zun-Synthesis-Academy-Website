@@ -1,4 +1,4 @@
-"""One email to the owner when somebody leaves a comment on this site or on pranimedix.app.
+"""One email to the owner when somebody leaves a comment on this site or on pranimedix.app, or pays in PoultryMedix.
 
 The database calls /api/review-alert with a one-time token (supabase/reviews_courses_photos_upgrade.sql). The comment itself
 is read back from that database with the token, so nobody can use the address to send text of their own.
@@ -34,6 +34,8 @@ SITES = {
         "where": "https://www.zunsynthesisacademy.me/ (Admin > Reviews)",
     },
 }
+SITES["pranimedix-payment"] = {**SITES["pranimedix"], "rpc": "read_payment_alert", "where": "https://pranimedix.app/admin/#payments"}
+METHODS = {"bkash": "bKash", "nagad": "Nagad", "rocket": "Rocket", "bank": "Bank"}
 REASONS = {
     "words": "It may contain abuse.",
     "contact": "It has a link, an email address or a phone number.",
@@ -46,7 +48,7 @@ REASONS = {
 
 def read_review(site: dict, token: UUID) -> dict | None:
     call = urlrequest.Request(
-        f"{site['db']}/rest/v1/rpc/read_review_alert",
+        f"{site['db']}/rest/v1/rpc/{site.get('rpc', 'read_review_alert')}",
         data=json.dumps({"p_token": str(token)}).encode(),
         headers={"apikey": site["key"], "content-type": "application/json"},
         method="POST",
@@ -89,6 +91,43 @@ def build_message(site: dict, review: dict) -> EmailMessage:
     return mail
 
 
+def build_payment_message(site: dict, pay: dict) -> EmailMessage:
+    """A payment waits for the owner, or the receiving numbers were changed."""
+    if pay.get("kind") == "settings":
+        subject = "পেমেন্টের নম্বর বা ফি বদলানো হয়েছে"
+        lines = [
+            "অ্যাডমিন প্যানেল থেকে টাকা পাওয়ার নম্বর, ব্যাংকের তথ্য বা ফি বদলানো হয়েছে।",
+            "এটি আপনি না করে থাকলে এখনই প্যানেলে ঢুকে নম্বরগুলো ঠিক করুন এবং Google অ্যাকাউন্টের পাসওয়ার্ড বদলান।",
+            "",
+            f"অ্যাডমিন: {site['where']}",
+        ]
+    else:
+        subject = f"৳{pay.get('amount')} পেমেন্ট আপনার অনুমোদনের অপেক্ষায়"
+        lines = [
+            f"৳{pay.get('amount')} পেয়েছেন কি না, আপনার {METHODS.get(pay.get('method'), 'অ্যাকাউন্ট')} অ্যাপ বা এসএমএসে মিলিয়ে দেখুন। তারপর অনুমোদন বা বাতিল করুন।",
+            "",
+            f"TrxID: {pay.get('trx')}",
+            f"যেখান থেকে পাঠানো: {pay.get('sender') or '-'}",
+            f"মাধ্যম: {METHODS.get(pay.get('method'), '-')}",
+            "",
+            *(
+                [f"কোর্স: {pay['course']}"]
+                if pay.get("course")
+                else [f"বুকিং: {pay.get('booking')}", f"নাম: {pay.get('caller') or '-'}", f"ভেট: {pay.get('doctor') or '-'}", f"সময়: {pay.get('slot') or '-'}"]
+            ),
+            "",
+            f"অনুমোদন বা বাতিল: {site['where'].split('#')[0]}#payment={pay.get('id')}",
+            "",
+            "শুধু এই ইমেইল দেখে অনুমোদন করবেন না। টাকা সত্যিই এসেছে কি না আগে দেখুন।",
+        ]
+    mail = EmailMessage(policy=mailer._MAIL_POLICY)
+    mail["Subject"] = f"{site['label']}: {subject}"
+    mail["From"] = formataddr(("PraniMedix", mailer.from_address()))
+    mail["To"] = site["to"]()
+    mail.set_content("\n".join(lines))
+    return mail
+
+
 def send_review_alert(name: str, token: UUID) -> bool:
     site = SITES[name]
     if not mailer.email_delivery_configured():  # keep the token unused
@@ -97,5 +136,6 @@ def send_review_alert(name: str, token: UUID) -> bool:
     review = read_review(site, token)
     if not review:
         return False
-    mailer._send_email_message(build_message(site, review), timeout=15)
+    build = build_payment_message if "rpc" in site else build_message
+    mailer._send_email_message(build(site, review), timeout=15)
     return True
