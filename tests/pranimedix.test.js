@@ -12,7 +12,7 @@ test('links are https or pages of pranimedix.app, nothing else', () => {
 
 test('posts that point back to the academy are not shown twice', () => {
   const row = (x) => ({ title_bn: 'ক', event_date: '2026-12-24', section: 'activity', ...x });
-  const rows = [row({ link_url: '/learn/' }), row({ link_url: 'https://www.zunsynthesisacademy.me/x' }), row({ link_url: 'https://zunsynthesisacademy.me.evil.com' }), row({}), row({ title_bn: '' }), row({ event_date: 'x' })];
+  const rows = [row({ link_url: '/learn/' }), row({ link_url: '/learn/advancing-poultry-health/' }), row({ link_url: 'https://www.zunsynthesisacademy.me/x' }), row({ link_url: 'https://zunsynthesisacademy.me.evil.com' }), row({}), row({ title_bn: '' }), row({ event_date: 'x' })];
   assert.equal(readPosts(rows).length, 2);
   assert.deepEqual(readPosts(null), []);
 });

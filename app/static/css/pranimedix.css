@@ -76,3 +76,14 @@ footer { margin-top: 72px; border-top: 1px solid var(--z-line); font-size: 15px;
 .pair .pt-letters { width: 56px; height: 56px; opacity: 1; background: var(--p-on); }
 .state { min-height: 52vh; } .state[hidden] { display: none; } .state p { margin: 12px 0 24px; color: var(--z-ink-2); }
 @media (max-width: 720px) { .work summary { grid-template-columns: minmax(0, 1fr) 20px; } .work-day { grid-column: 1; } .work strong { grid-column: 1; } .work summary::after { grid-column: 2; grid-row: 1 / 3; } .work-body { padding: 0 0 24px; } .hero-text { padding: 40px 0; } }
+
+/* Seminar pages */
+.sem-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 48px; align-items: center; padding: 56px 0; }
+.sem-poster { display: block; width: 100%; height: auto; border-radius: 16px; }
+.hero .sem-kind { margin-top: 24px; font-weight: 600; } .hero .sem-kind + h1 { margin-top: 8px; font-size: clamp(2rem, 3.6vw, 2.75rem); }
+.sem-state { padding: 12px 20px; border: 1px solid currentColor; border-radius: 12px; font-weight: 600; }
+.sem-facts { margin-top: 32px; max-width: 44rem; } .sem-facts > div { grid-template-columns: 200px minmax(0, 1fr); padding: 14px 0; } .sem-facts + .note { max-width: 44rem; } .note strong { font-weight: 600; color: var(--z-ink); }
+.sem-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .sem-grid li { padding: 24px 28px; border: 1px solid var(--z-line); border-radius: 16px; background: var(--z-card); } .sem-grid p { margin-top: 8px; color: var(--z-ink-2); }
+.sem-team { margin-top: 24px; } .sem-team li { padding: 16px 20px; } .sem-team h3 { font-size: 17px; }
+@media (max-width: 860px) { .sem-hero, .sem-grid { grid-template-columns: minmax(0, 1fr); } .sem-hero { gap: 32px; padding: 40px 0; } .sem-poster { order: -1; } }
+@media (max-width: 600px) { .sem-facts > div { grid-template-columns: minmax(0, 1fr); } }

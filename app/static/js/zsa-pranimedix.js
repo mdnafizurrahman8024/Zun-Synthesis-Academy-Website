@@ -19,7 +19,7 @@
   /** The seminar and course posts point back to this site, so they are left out here. */
   function readPosts(rows) {
     return (Array.isArray(rows) ? rows : []).filter(function (r) {
-      return r && r.title_bn && /^\d{4}-\d{2}-\d{2}$/.test(r.event_date || '') && (r.link_url || '') !== '/learn/' &&
+      return r && r.title_bn && /^\d{4}-\d{2}-\d{2}$/.test(r.event_date || '') && !/^\/learn\//.test(r.link_url || '') &&
         !/^https:\/\/([^/]+\.)?zunsynthesisacademy\.me(\/|$)/.test(r.link_url || '');
     });
   }

@@ -222,7 +222,7 @@
           var d = new Date(String(v).length <= 10 ? v + 'T00:00:00' : v);
           return isNaN(d.getTime()) ? String(v) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
         };
-        if (start && end) return f(start) + ' – ' + f(end);
+        if (start && end) return start === end ? f(start) : f(start) + ' – ' + f(end);
         return start ? 'Starts ' + f(start) : 'Ends ' + f(end);
       }
       function isExpired(iso) {
@@ -286,6 +286,8 @@
       }
 
       function openDetail(prog) {
+        // A seminar with its own page is read and registered for there.
+        if (/^\/seminars\/[a-z0-9-]+$/.test(prog.cta_url || '')) { window.location.href = prog.cta_url; return; }
         var isFree = String(prog.tier || 'free').toLowerCase() === 'free';
         var closed = isExpired(prog.enrollment_deadline);
         var offerActive = Boolean(prog.offer_deadline && !isExpired(prog.offer_deadline) && prog.offer_label);

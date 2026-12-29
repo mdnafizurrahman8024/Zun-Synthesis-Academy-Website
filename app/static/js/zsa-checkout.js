@@ -16,7 +16,7 @@
       if (isNaN(d.getTime())) return String(v);
       return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     };
-    if (start && end) return fmt(start) + ' – ' + fmt(end);
+    if (start && end) return start === end ? fmt(start) : fmt(start) + ' – ' + fmt(end);
     return start ? 'Starts ' + fmt(start) : 'Ends ' + fmt(end);
   }
 
@@ -944,7 +944,10 @@
     footer.className = 'pt-2 border-t border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-1.5';
 
     var detailLink = document.createElement('a');
-    detailLink.href = '/category.html?program=' + encodeURIComponent(prog.slug);
+    // A seminar with its own page is read and registered for there.
+    var ownPage = /^\/seminars\/[a-z0-9-]+$/.test(prog.cta_url || '') ? prog.cta_url : '';
+    var detailUrl = ownPage || '/category.html?program=' + encodeURIComponent(prog.slug);
+    detailLink.href = detailUrl;
     detailLink.className = 'text-[11px] sm:text-xs font-semibold text-primary hover:underline';
     detailLink.textContent = 'Details →';
     detailLink.addEventListener('click', function (e) { e.stopPropagation(); });
@@ -958,6 +961,7 @@
     actBtn.textContent = enrollClosed ? 'Closed' : (isFree ? 'Free' : 'Enroll');
     actBtn.addEventListener('click', function (e) {
       e.stopPropagation();
+      if (ownPage) { window.location.href = ownPage; return; }
       openForProgram(prog, 'pay');
     });
 
@@ -966,7 +970,7 @@
 
     if (compact) {
       card.addEventListener('click', function () {
-        window.location.href = '/category.html?program=' + encodeURIComponent(prog.slug);
+        window.location.href = detailUrl;
       });
     }
     return card;

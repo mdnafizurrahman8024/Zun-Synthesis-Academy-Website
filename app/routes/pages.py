@@ -1,7 +1,7 @@
 import re
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from app.settings import settings
@@ -9,7 +9,7 @@ from app.settings import settings
 router = APIRouter()
 templates = Jinja2Templates(directory=str(settings.templates_dir))
 SITE = "https://www.zunsynthesisacademy.me"
-PUBLIC_PAGES = ("/", "/seminars/layer-farming-excellence", "/partners/pranimedix", "/statistics", "/verify", "/community", "/privacy", "/terms")
+PUBLIC_PAGES = ("/", "/seminars/advancing-poultry-health", "/partners/pranimedix", "/statistics", "/verify", "/community", "/privacy", "/terms")
 
 
 @router.get("/robots.txt", include_in_schema=False)
@@ -85,10 +85,16 @@ async def category_html() -> FileResponse:
     return FileResponse(settings.static_dir / "category.html")
 
 
+@router.get("/seminars/advancing-poultry-health", include_in_schema=False)
+async def seminar_page() -> FileResponse:
+    return FileResponse(settings.static_dir / "advancing-poultry-health.html")
+
+
 @router.get("/seminars/layer-farming-excellence", include_in_schema=False)
 @router.get("/layer-farming-excellence.html", include_in_schema=False)
-async def layer_farming_seminar_page() -> FileResponse:
-    return FileResponse(settings.static_dir / "layer-farming-excellence.html")
+async def replaced_seminar_page() -> RedirectResponse:
+    """The first seminar was replaced; links shared earlier open the new one."""
+    return RedirectResponse("/seminars/advancing-poultry-health", status_code=302)
 
 
 @router.get("/partners/pranimedix", include_in_schema=False)
