@@ -169,3 +169,5 @@ html.dark .pm-card .btn-quiet { border-color: #eef3e84d; }
   #reviewsStrip.is-moving #reviewsGrid { animation: none; }
   #reviewsStrip.is-moving article[aria-hidden="true"], #reviewsPause { display: none; }
 }
+/* What is kept after a program, on its card. */
+.zsa-record { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 0; font-size: 12px; font-weight: 700; }

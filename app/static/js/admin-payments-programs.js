@@ -729,12 +729,21 @@
     $('zsaProgDesc').value = prog ? (prog.description || '') : '';
     $('zsaProgHighlights').value = prog ? (prog.highlights || '') : '';
     $('zsaProgCta').value = prog ? (prog.cta_url || '') : '';
+    RECORD_FIELDS.forEach(function (f) { $(f[0]).value = prog && prog[f[1]] != null ? prog[f[1]] : ''; });
+    $('zsaProgRecord').disabled = !recordReady();
+    $('zsaProgRecordNote').textContent = recordReady()
+      ? 'Leave empty what you do not know: it is not shown. Visitors see the numbers once the program is over. For a seminar run with PraniMedix, numbers written in the PraniMedix panel are shown first.'
+      : 'Run supabase/programs_record_upgrade.sql once in the Supabase SQL editor to switch this on.';
     $('zsaProgActive').checked = prog ? Boolean(prog.is_active) : true;
     $('zsaProgNotify').checked = prog ? Boolean(prog.launch_notify_enabled) : true;
     if ($('zsaProgPublishNews')) $('zsaProgPublishNews').checked = !prog;
     modal.classList.remove('hidden');
     modal.classList.add('flex');
   }
+
+  // [input, column] of the record kept after a program. The columns come with programs_record_upgrade.sql.
+  var RECORD_FIELDS = [['zsaProgRecRegistered', 'record_registered'], ['zsaProgRecAttended', 'record_attended'], ['zsaProgRecCertificates', 'record_certificates'], ['zsaProgRecNote', 'record_note']];
+  function recordReady() { return allPrograms.some(function (p) { return 'record_attended' in p; }); }
 
   async function saveProgramForm(e) {
     e.preventDefault();
@@ -771,6 +780,10 @@
       is_active: $('zsaProgActive').checked,
       launch_notify_enabled: $('zsaProgNotify').checked,
     };
+    if (recordReady()) {
+      RECORD_FIELDS.forEach(function (f) { var v = $(f[0]).value.trim(); payload[f[1]] = f[1] === 'record_note' ? v : v === '' ? null : Number(v); });
+      if (payload.record_attended !== null && payload.record_certificates > payload.record_attended) return showToast(msg, 'There cannot be more certificates than people who attended.', 'error');
+    }
     if (!payload.title || !payload.slug) {
       return showToast(msg, 'Title and slug are required.', 'error');
     }
@@ -2919,6 +2932,14 @@
       '<div><label class="block text-xs font-semibold mb-1">Discount / Offer Deadline</label><input id="zsaProgOfferDeadline" type="datetime-local" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Offer Label</label><input id="zsaProgOfferLabel" placeholder="e.g. Early Bird 40% Off" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>' +
       '</div></div>' +
+      '<fieldset id="zsaProgRecord" class="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-dark-900/40 p-3.5 space-y-3">' +
+      '<legend class="px-1 text-xs font-bold text-slate-600 dark:text-slate-300">Record after the program</legend>' +
+      '<p id="zsaProgRecordNote" class="text-xs text-slate-500"></p>' +
+      '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' +
+      [['Registered', 'Filled in the form'], ['Attended', 'Attended'], ['Certificates', 'Got a certificate']].map(function (f) { return '<div><label for="zsaProgRec' + f[0] + '" class="block text-xs font-semibold mb-1">' + f[1] + '</label><input id="zsaProgRec' + f[0] + '" type="number" min="0" max="1000000" step="1" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></div>'; }).join('') +
+      '</div>' +
+      '<div><label for="zsaProgRecNote" class="block text-xs font-semibold mb-1">Anything else (optional)</label><textarea id="zsaProgRecNote" rows="2" maxlength="1000" class="w-full rounded-xl px-3 py-2 text-sm bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10"></textarea></div>' +
+      '</fieldset>' +
       '<div><label class="block text-xs font-semibold mb-1">Description</label><textarea id="zsaProgDesc" rows="2" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Highlights (one bullet per line)</label><textarea id="zsaProgHighlights" rows="2" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Details / CTA URL (optional)</label><input id="zsaProgCta" type="text" pattern="(https://|/[^/]).*" title="Starts with https:// or /" placeholder="https://... or /seminars/..." class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +

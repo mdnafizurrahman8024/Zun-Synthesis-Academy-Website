@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <title>Programs | Zun Synthesis Academy</title>
   <script src="/js/supabase-config.js"></script>
+  <script src="/js/zsa-record.js"></script>
   <script>
     (function () {
       var states = ['light', 'dark', 'system'];
@@ -61,6 +62,9 @@
     .card h2{font-family:Georgia,"Times New Roman",serif;font-size:clamp(17px,2.2vw,22px);line-height:1.25;margin:0;color:var(--navy)}
     html.dark .card h2{color:#EAF1FA}
     .brief{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .zsa-record{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;font-size:13px;font-weight:700;color:var(--text)}
+    .record-box{margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--panel-2)}
+    .record-box p+p{margin:6px 0 0}
     .meta-line{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 14px}
     .card-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
     .code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--muted)}
@@ -233,10 +237,7 @@
       function getLifecycle(prog) {
         var today = new Date();
         today.setHours(0, 0, 0, 0);
-        if (prog.end_date) {
-          var endD = new Date(String(prog.end_date).slice(0, 10) + 'T23:59:59');
-          if (!isNaN(endD.getTime()) && endD.getTime() < today.getTime()) return 'previous';
-        }
+        if (window.ZSARecord.isOver(prog)) return 'previous';
         if (prog.enrollment_deadline && !isExpired(prog.enrollment_deadline)) return 'current';
         if (prog.start_date) {
           var startD = new Date(String(prog.start_date).slice(0, 10) + 'T00:00:00');
@@ -258,6 +259,7 @@
       var programParam = (params.get('program') || '').trim().toLowerCase();
       var categoryLabel = CORE_TRACK_SLUGS[rawSlug] || params.get('name') || (rawSlug ? rawSlug.replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : 'All Programs');
       var matchingPrograms = [];
+      var pranimedixEvents = []; // the numbers of seminars run with PraniMedix, see zsa-record.js
       var activeTab = 'current';
       var cdTimer = null;
 
@@ -293,6 +295,8 @@
         var offerActive = Boolean(prog.offer_deadline && !isExpired(prog.offer_deadline) && prog.offer_label);
         var dateRange = fmtDateRange(prog.start_date, prog.end_date);
         var dtLine = [prog.class_days, prog.class_time].filter(Boolean).join(' · ');
+        var over = window.ZSARecord.isOver(prog);
+        var record = over ? window.ZSARecord.recordOf(prog, pranimedixEvents, false) : null;
         var hlLines = String(prog.highlights || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
 
         var metaLines = [];
@@ -326,10 +330,11 @@
             (prog.short_summary ? '<p class="summary">' + esc(prog.short_summary) + '</p>' : '') +
             (prog.description && prog.description.trim() !== String(prog.short_summary || '').trim() ? '<p class="desc">' + esc(prog.description) + '</p>' : '') +
             (hlLines.length ? '<ul class="highlights">' + hlLines.map(function (h) { return '<li>' + esc(h.replace(/^[-*•]\s*/, '')) + '</li>'; }).join('') + '</ul>' : '') +
+            (record ? '<div class="record-box">' + (record.counts.length ? window.ZSARecord.line(record).outerHTML : '') + (record.note ? '<p>' + esc(record.note) + '</p>' : '') + '</div>' : '') +
             '<div class="card-foot" style="margin-top:10px">' +
               '<span class="code">' + esc(prog.program_code || '') + '</span>' +
-              (closed
-                ? '<span class="cta disabled">Enrollment Closed</span>'
+              (over || closed
+                ? '<span class="cta disabled">' + (over ? 'Completed' : 'Enrollment Closed') + '</span>'
                 : '<a class="cta" href="/?enroll=' + encodeURIComponent(prog.slug) + '">' + (isFree ? 'Register Free' : 'Enroll Now') + ' →</a>') +
             '</div>' +
           '</div>';
@@ -383,6 +388,7 @@
           var offerActive = Boolean(prog.offer_deadline && !isExpired(prog.offer_deadline) && prog.offer_label);
           var dateRange = fmtDateRange(prog.start_date, prog.end_date) || prog.schedule_text || '';
           var isSingle = list.length === 1;
+          var record = activeTab === 'previous' ? window.ZSARecord.recordOf(prog, pranimedixEvents, false) : null;
 
           var card = document.createElement('article');
           card.className = isSingle ? 'card featured' : 'card';
@@ -401,6 +407,7 @@
               '<h2>' + esc(prog.title || 'Program') + '</h2>' +
               (prog.short_summary || prog.description ? '<p class="brief">' + esc(prog.short_summary || prog.description) + '</p>' : '') +
               (dateRange ? '<div class="meta-line"><span>📅 ' + esc(dateRange) + '</span></div>' : '') +
+              (record && record.counts.length ? window.ZSARecord.line(record).outerHTML : '') +
               '<div class="card-foot">' +
                 '<span class="code">' + esc(prog.program_code || '') + '</span>' +
                 '<span class="cta">View Details →</span>' +
@@ -437,11 +444,14 @@
           if (!res.ok) throw new Error('Could not fetch programs.');
           var rows = await res.json();
           var real = (Array.isArray(rows) ? rows : []).filter(function (p) { return p && p.slug && !RESERVED_SLUGS[p.slug]; });
+          // The numbers written in the PraniMedix panel come a moment later; the page does not wait for them.
+          var withEvents = function (redraw) { window.ZSARecord.events(real).then(function (rows) { if (rows.length) { pranimedixEvents = rows; redraw(); } }); };
           if (programParam) {
             var direct = real.find(function (p) { return String(p.slug).toLowerCase() === programParam; });
             if (direct) {
               matchingPrograms = [direct];
               openDetail(direct);
+              withEvents(function () { openDetail(direct); });
               return;
             }
           }
@@ -460,8 +470,9 @@
           }
           var hasCurrent = matchingPrograms.some(function (p) { return getLifecycle(p) === 'current'; });
           var hasSoon = matchingPrograms.some(function (p) { return getLifecycle(p) === 'coming_soon'; });
-          activeTab = hasCurrent ? 'current' : hasSoon ? 'coming_soon' : 'current';
+          activeTab = hasCurrent ? 'current' : hasSoon ? 'coming_soon' : matchingPrograms.length ? 'previous' : 'current';
           render();
+          withEvents(render);
         } catch (err) {
           grid.innerHTML = '<div class="empty"><strong>Could not load programs</strong>' + esc(err.message || 'Please try again later.') + '</div>';
         }

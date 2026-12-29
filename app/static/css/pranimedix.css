@@ -82,6 +82,10 @@ footer { margin-top: 72px; border-top: 1px solid var(--z-line); font-size: 15px;
 .sem-poster { display: block; width: 100%; height: auto; border-radius: 16px; }
 .hero .sem-kind { margin-top: 24px; font-weight: 600; } .hero .sem-kind + h1 { margin-top: 8px; font-size: clamp(2rem, 3.6vw, 2.75rem); }
 .sem-state { padding: 12px 20px; border: 1px solid currentColor; border-radius: 12px; font-weight: 600; }
+.sem-record { flex-basis: 100%; }
+.sem-record ul { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 0; padding: 0; list-style: none; }
+.sem-record strong { display: block; font-size: 28px; line-height: 1.2; }
+.sem-record ul + p { margin-top: 12px; }
 .sem-facts { margin-top: 32px; max-width: 44rem; } .sem-facts > div { grid-template-columns: 200px minmax(0, 1fr); padding: 14px 0; } .sem-facts + .note { max-width: 44rem; } .note strong { font-weight: 600; color: var(--z-ink); }
 .sem-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .sem-grid li { padding: 24px 28px; border: 1px solid var(--z-line); border-radius: 16px; background: var(--z-card); } .sem-grid p { margin-top: 8px; color: var(--z-ink-2); }
 .sem-team { margin-top: 24px; } .sem-team li { padding: 16px 20px; } .sem-team h3 { font-size: 17px; }

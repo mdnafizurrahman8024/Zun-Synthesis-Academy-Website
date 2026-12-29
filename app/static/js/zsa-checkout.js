@@ -2,6 +2,7 @@
   'use strict';
 
   var cachedPrograms = [];
+  var pranimedixEvents = []; // the numbers of seminars run with PraniMedix, see zsa-record.js
   var cachedSettings = null;
   var activeProgram = null;
   var currentRefCode = '';
@@ -200,6 +201,11 @@
       var data = await resp.json();
       if (Array.isArray(data)) {
         cachedPrograms = data;
+        global.ZSARecord.events(data).then(function (rows) {
+          if (!rows.length) return;
+          pranimedixEvents = rows;
+          renderActiveProgramsShowcase();
+        });
         return data;
       }
     } catch (_) {}
@@ -793,10 +799,7 @@
   function getProgramLifecycle(prog) {
     var today = new Date();
     today.setHours(0, 0, 0, 0);
-    if (prog.end_date) {
-      var endD = new Date(String(prog.end_date).slice(0, 10) + 'T23:59:59');
-      if (!isNaN(endD.getTime()) && endD.getTime() < today.getTime()) return 'previous';
-    }
+    if (window.ZSARecord.isOver(prog)) return 'previous';
     var hasOpenDeadline = Boolean(prog.enrollment_deadline && !isExpired(prog.enrollment_deadline));
     if (hasOpenDeadline) return 'current';
     if (prog.start_date) {
@@ -940,6 +943,16 @@
       }
     }
 
+    var over = getProgramLifecycle(prog) === 'previous';
+    var record = over ? window.ZSARecord.recordOf(prog, pranimedixEvents, false) : null;
+    if (record && record.counts.length) top.appendChild(window.ZSARecord.line(record));
+    if (record && record.note && !compact) {
+      var np = document.createElement('p');
+      np.className = 'text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed';
+      np.textContent = record.note;
+      top.appendChild(np);
+    }
+
     var footer = document.createElement('div');
     footer.className = 'pt-2 border-t border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-1.5';
 
@@ -954,11 +967,11 @@
 
     var actBtn = document.createElement('button');
     actBtn.type = 'button';
-    actBtn.disabled = enrollClosed;
-    actBtn.className = enrollClosed
+    actBtn.disabled = enrollClosed || over;
+    actBtn.className = enrollClosed || over
       ? 'px-2.5 sm:px-3.5 py-1 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 text-[10.5px] sm:text-xs font-semibold'
       : 'px-2.5 sm:px-3.5 py-1 rounded-full bg-gradient-to-r from-primary to-secondary text-white text-[10.5px] sm:text-xs font-bold hover:opacity-95 transition-opacity';
-    actBtn.textContent = enrollClosed ? 'Closed' : (isFree ? 'Free' : 'Enroll');
+    actBtn.textContent = over ? 'Completed' : enrollClosed ? 'Closed' : (isFree ? 'Free' : 'Enroll');
     actBtn.addEventListener('click', function (e) {
       e.stopPropagation();
       if (ownPage) { window.location.href = ownPage; return; }
@@ -1053,7 +1066,11 @@
       return;
     }
 
-    list.forEach(function (prog) {
+    // What is still to come first, the record of finished ones after it, newest first.
+    list.slice().sort(function (a, b) {
+      var oa = getProgramLifecycle(a) === 'previous', ob = getProgramLifecycle(b) === 'previous';
+      return oa - ob || (oa ? (window.ZSARecord.lastDay(b) > window.ZSARecord.lastDay(a) ? 1 : -1) : 0);
+    }).forEach(function (prog) {
       grid.appendChild(buildProgramCard(prog, { inModal: false }));
     });
     startCardCountdowns();
