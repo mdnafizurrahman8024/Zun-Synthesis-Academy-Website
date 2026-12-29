@@ -2921,7 +2921,7 @@
       '</div></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Description</label><textarea id="zsaProgDesc" rows="2" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea></div>' +
       '<div><label class="block text-xs font-semibold mb-1">Highlights (one bullet per line)</label><textarea id="zsaProgHighlights" rows="2" class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></textarea></div>' +
-      '<div><label class="block text-xs font-semibold mb-1">Details / CTA URL (optional)</label><input id="zsaProgCta" type="url" placeholder="https://..." class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
+      '<div><label class="block text-xs font-semibold mb-1">Details / CTA URL (optional)</label><input id="zsaProgCta" type="text" pattern="(https://|/[^/]).*" title="Starts with https:// or /" placeholder="https://... or /seminars/..." class="w-full rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-white/10"></div>' +
       '<div class="flex flex-wrap gap-4 text-xs">' +
       '<label class="flex items-center gap-2"><input id="zsaProgActive" type="checkbox" checked> Active (visible on site)</label>' +
       '<label class="flex items-center gap-2"><input id="zsaProgNotify" type="checkbox" checked> Notify all registered accounts on launch</label>' +
